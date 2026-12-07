@@ -1,0 +1,3711 @@
+<!DOCTYPE html>
+<!--
+  index.html — Visual Wallet アプリのエントリポイント
+  すべての画面はこの1ファイルの中の <div id="app"> に JS で描画します。
+  外部フォント・外部ライブラリは一切読み込みません。
+-->
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual Wallet</title>
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-aI0cR/kldlAOvBl13xKpreTyEHpkfe5qV3nSflCVH4s=' 'sha256-fyKQiA4zVuG9scNVrW1Mqq+qrQ36GIEEaE472VYACdg=' 'sha256-CkiTdu5C5Vs8cyo7cxO0EuGCwqSAnKzoGnNKThGZ7Ig=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-k4aUj7Rh007UdUQnZMhG+qTG2xDNVR+399Ae3b+PMXs=' 'sha256-KRX6NFHELkamNVmeYYyP6xB5B+MkF5M6opjNj+B5rUk='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+    <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
+    <link rel="icon" href="data:,">
+
+    <!-- アプリ全体のスタイル -->
+    <style>
+*,*:before,*:after{box-sizing:border-box;margin:0;padding:0}:root{--color-bg: #f5f7fa;--color-surface: #ffffff;--color-border: #d1d9e0;--color-primary: #2563eb;--color-primary-dk: #1d4ed8;--color-danger: #dc2626;--color-danger-dk: #b91c1c;--color-text: #1e293b;--color-text-sub: #64748b;--color-success: #16a34a;--radius: 8px;--radius-lg: 12px;--shadow: 0 1px 4px rgba(0, 0, 0, .08);--shadow-md: 0 4px 16px rgba(0, 0, 0, .12);--font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;--min-touch: 44px}html{font-size:100%}body{font-family:var(--font-sans);background:var(--color-bg);color:var(--color-text);line-height:1.6;min-height:100dvh}.loading-msg{padding:2rem;text-align:center;color:var(--color-text-sub)}.page{display:flex;flex-direction:column;min-height:100dvh}.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:1.5rem}.container{width:100%;max-width:480px;margin:0 auto;padding:1rem}.page-title{font-size:1.25rem;font-weight:700;color:var(--color-text);margin-bottom:.25rem}.page-subtitle{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.5rem}.app-header{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}.app-header__title{font-size:1rem;font-weight:700;color:var(--color-primary)}.field{margin-bottom:1.25rem}.category-field{border:0;min-width:0}.field__label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin-bottom:.375rem}.field__hint{font-size:.8125rem;color:var(--color-text-sub);margin-bottom:.375rem;display:block}.field__input{display:block;width:100%;min-height:var(--min-touch);padding:.625rem .75rem;font-size:1rem;font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1.5px solid var(--color-border);border-radius:var(--radius);transition:border-color .15s;appearance:none}.field__input:focus{outline:3px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}.field__input--error{border-color:var(--color-danger)}.field__input--error:focus{outline-color:var(--color-danger)}.field__error{display:block;font-size:.8125rem;color:var(--color-danger);margin-top:.375rem}.error-summary{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1.25rem}.error-summary__title{font-size:.9375rem;font-weight:700;color:var(--color-danger);margin-bottom:.375rem}.error-summary__list{list-style:disc;padding-left:1.25rem;font-size:.875rem;color:var(--color-danger)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--min-touch);padding:.625rem 1.25rem;font-size:1rem;font-family:inherit;font-weight:600;border-radius:var(--radius);border:1.5px solid transparent;cursor:pointer;transition:background .15s,opacity .15s;text-decoration:none;white-space:nowrap}.btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.btn--primary{background:var(--color-primary);color:#fff;width:100%}.btn--primary:hover{background:var(--color-primary-dk)}.btn--danger{background:var(--color-danger);color:#fff}.btn--danger:hover{background:var(--color-danger-dk)}.btn--outline{background:transparent;color:var(--color-text-sub);border-color:var(--color-border)}.btn--outline:hover{background:var(--color-bg)}.btn-group{display:flex;gap:.75rem;flex-wrap:wrap}.setup-page{padding-top:2.5rem}.setup-page .container{display:flex;flex-direction:column;gap:0}.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:#1e40af;margin-bottom:1.25rem}.info-box p+p{margin-top:.375rem}.home-page{flex:1;display:flex;flex-direction:column}.home-page .container{display:flex;flex-direction:column;gap:1rem}.balance-card{text-align:center;padding:2rem 1.5rem}.balance-card__label{font-size:.875rem;color:var(--color-text-sub);margin-bottom:.5rem}.balance-card__amount{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--color-text);letter-spacing:-.02em}.balance-card__currency{font-size:1.25rem;font-weight:600;color:var(--color-text-sub);margin-left:.25rem}.coming-soon{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:var(--color-success);text-align:center}.reset-section{margin-top:auto;padding-top:.5rem}.reset-section__title{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);margin-bottom:.5rem}.confirm-box{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:1rem;margin-top:.75rem}.confirm-box__text{font-size:.875rem;color:var(--color-danger);margin-bottom:.75rem}.corruption-page{padding-top:2.5rem}.corruption-card{border-color:var(--color-danger);border-width:2px}.corruption-card__icon{font-size:2rem;margin-bottom:.75rem;display:block}.corruption-card__title{font-size:1.125rem;font-weight:700;color:var(--color-danger);margin-bottom:.5rem}.corruption-card__desc{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.25rem}.corruption-card__actions{display:flex;flex-direction:column;gap:.75rem}.app-tabs{display:flex;gap:.25rem;margin-top:.625rem}.app-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-text-sub);font:inherit;font-size:.875rem;font-weight:600;padding:.375rem .75rem;cursor:pointer}.app-tab--active{color:var(--color-primary);border-bottom-color:var(--color-primary)}.app-tab:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-summary{display:flex;flex-direction:column;gap:1rem}.review-summary__title,.review-distribution__title,.review-feedback__title{color:var(--color-text);font-size:1rem;font-weight:700}.review-summary__lead,.review-caution,.review-empty{color:var(--color-text-sub);font-size:.875rem;line-height:1.6}.review-summary__lead strong{color:var(--color-text)}.review-distribution,.review-category-card,.review-candidates{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem}.review-feedback{display:flex;flex-direction:column;gap:.75rem}.review-feedback__cards{display:grid;gap:.75rem}.review-feedback__card{background:var(--color-surface);border:1px solid var(--color-border);border-left:4px solid var(--color-primary);border-radius:var(--radius);padding:.875rem}.review-feedback__card--satisfied{border-left-color:#16a34a}.review-feedback__card--insight{border-left-color:#d97706}.review-feedback__card--action,.review-feedback__card--insufficient{border-left-color:#64748b}.review-feedback__card-title{color:var(--color-text);font-size:.875rem;margin:0}.review-feedback__text{color:var(--color-text-sub);font-size:.8125rem;line-height:1.6;margin-top:.375rem}.review-bars{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}.review-bar__label{display:flex;justify-content:space-between;gap:.75rem;font-size:.8125rem;color:var(--color-text);line-height:1.4}.review-bar__track{background:#e2e8f0;border-radius:99px;height:.625rem;margin-top:.25rem;overflow:hidden}.review-bar__fill{display:block;width:100%;height:.625rem;border:0;border-radius:inherit;background:#e2e8f0}.review-bar__fill::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}.review-bar__fill::-webkit-progress-value{border-radius:inherit}.review-bar__fill::-moz-progress-bar{border-radius:inherit}.review-bar__fill--value3::-webkit-progress-value{background:#16a34a}.review-bar__fill--value2::-webkit-progress-value{background:#d97706}.review-bar__fill--value1::-webkit-progress-value{background:#dc2626}.review-bar__fill--pending::-webkit-progress-value{background:#64748b}.review-bar__fill--value3::-moz-progress-bar{background:#16a34a}.review-bar__fill--value2::-moz-progress-bar{background:#d97706}.review-bar__fill--value1::-moz-progress-bar{background:#dc2626}.review-bar__fill--pending::-moz-progress-bar{background:#64748b}.review-categories{display:flex;flex-direction:column;gap:.625rem}.review-category-card{padding:.75rem}.review-category-card h4{color:var(--color-text);font-size:.875rem;margin:0}.review-category-card__amount{color:var(--color-text-sub);font-size:.8125rem;margin-top:.25rem}.review-category-card .review-bars{gap:.5rem}.review-category-card .review-bar__track{height:.5rem}.review-caution{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);color:#92400e;padding:.75rem}.review-candidates{border-left:4px solid #94a3b8}.review-candidates__title{color:var(--color-text);font-size:.875rem;margin:0}.review-candidates__note,.review-candidates__item{color:var(--color-text-sub);font-size:.8125rem;line-height:1.5;margin-top:.375rem}.settings-section{display:flex;flex-direction:column;gap:.75rem;margin-top:1.25rem}.settings-section__title{font-size:.9375rem;color:var(--color-text)}.settings-toggle{display:flex;align-items:center;gap:.625rem;min-height:var(--min-touch);font-size:.875rem;font-weight:600}.settings-toggle input{width:1.25rem;height:1.25rem;accent-color:var(--color-primary)}.settings-inline{display:flex;align-items:center;gap:.5rem}.settings-inline .field__input{flex:1}.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem}.file-label{display:inline-flex;align-items:center;justify-content:center}.settings-message{color:var(--color-text-sub);font-size:.8125rem}.settings-message--error{color:var(--color-danger)}.feedback-section{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--color-border)}.feedback-section__description{color:var(--color-text-sub);font-size:.875rem}.feedback-section .btn:disabled{cursor:not-allowed;opacity:.5}.storage-update-notice{position:fixed;z-index:1100;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:480px;margin:auto;padding:.75rem 1rem;background:var(--color-text);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow-md);font-size:.8125rem}.storage-update-notice .btn{white-space:nowrap}.modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#0f172a8c}.modal{width:min(100%,420px);max-height:calc(100dvh - 2rem);overflow:auto;background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:1.25rem}.modal h2{font-size:1.125rem;margin-bottom:.625rem}.modal p{font-size:.875rem;color:var(--color-text-sub)}.import-summary{display:grid;grid-template-columns:1fr auto;gap:.375rem 1rem;margin:1rem 0;font-size:.875rem}.import-summary dd{font-weight:700}.modal-warning{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:.625rem}.modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}@media(max-width:360px){.app-header{align-items:flex-start;flex-direction:column}.settings-actions .btn{flex:1 1 100%}}@media(min-width:480px){.card{padding:2rem}.container{padding:1.5rem}.balance-card__amount{font-size:3rem}}@media(min-width:768px){.setup-page,.corruption-page{padding-top:4rem}.home-page .container{gap:1.5rem}}.wallet-section{padding:1.125rem 1rem 1rem}.wallet-section__header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}.wallet-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);line-height:1.2}.wallet-badge{font-size:.6875rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d;white-space:nowrap;flex-shrink:0}.wallet-visual{display:flex;flex-direction:column;gap:.875rem}.wallet-notes{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:flex-end}.wallet-divider{height:1px;background:var(--color-border);opacity:.6;margin:0}.wallet-coins{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end}.wallet-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1rem 0 .5rem}.note-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.note-stack,.coin-stack{position:relative}.note-item,.coin-item{position:absolute}.note-stack--1{width:160px;height:76px}.note-stack--2{width:165px;height:80px}.note-stack--3{width:170px;height:84px}.note-stack--4{width:175px;height:88px}.note-stack--5{width:180px;height:92px}.note-stack--6{width:185px;height:96px}.note-item--denom-10000,.note-item--denom-5000,.note-item--denom-1000{width:160px}.note-item--offset-0{left:0;top:0}.note-item--offset-1{left:5px;top:4px}.note-item--offset-2{left:10px;top:8px}.note-item--offset-3{left:15px;top:12px}.note-item--offset-4{left:20px;top:16px}.note-item--offset-5{left:25px;top:20px}.note-item--z-1{z-index:1}.note-item--z-2{z-index:2}.note-item--z-3{z-index:3}.note-item--z-4{z-index:4}.note-item--z-5{z-index:5}.note-item--z-6{z-index:6}.note-item svg{width:160px;height:auto;display:block;border-radius:3px;box-shadow:0 1px 4px #271f192e;transition:box-shadow .15s}.coin-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.coin-stack--denom-500{--coin-size: 52px}.coin-stack--denom-100{--coin-size: 44px}.coin-stack--denom-50{--coin-size: 40px}.coin-stack--denom-10{--coin-size: 46px}.coin-stack--denom-5{--coin-size: 42px}.coin-stack--denom-1{--coin-size: 38px}.coin-stack--1{width:var(--coin-size);height:var(--coin-size)}.coin-stack--2{width:calc(var(--coin-size) + 4px);height:calc(var(--coin-size) + 3px)}.coin-stack--3{width:calc(var(--coin-size) + 8px);height:calc(var(--coin-size) + 6px)}.coin-stack--4{width:calc(var(--coin-size) + 12px);height:calc(var(--coin-size) + 9px)}.coin-stack--5{width:calc(var(--coin-size) + 16px);height:calc(var(--coin-size) + 12px)}.coin-stack--6{width:calc(var(--coin-size) + 20px);height:calc(var(--coin-size) + 15px)}.coin-item--denom-500{width:52px;height:52px}.coin-item--denom-100{width:44px;height:44px}.coin-item--denom-50{width:40px;height:40px}.coin-item--denom-10{width:46px;height:46px}.coin-item--denom-5{width:42px;height:42px}.coin-item--denom-1{width:38px;height:38px}.coin-item--offset-0{left:0;top:0}.coin-item--offset-1{left:4px;top:3px}.coin-item--offset-2{left:8px;top:6px}.coin-item--offset-3{left:12px;top:9px}.coin-item--offset-4{left:16px;top:12px}.coin-item--offset-5{left:20px;top:15px}.coin-item--z-1{z-index:1}.coin-item--z-2{z-index:2}.coin-item--z-3{z-index:3}.coin-item--z-4{z-index:4}.coin-item--z-5{z-index:5}.coin-item--z-6{z-index:6}.coin-item svg{width:100%;height:100%;display:block}.denom-label{font-size:.6875rem;color:var(--color-text-sub);white-space:nowrap}.count-badge{background:#0f172ac7;color:#fff;font-size:.8125rem;font-weight:700;padding:2px 7px;border-radius:5px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);position:absolute;top:4px;right:4px;z-index:99}.count-badge--coin{font-size:.75rem;padding:1px 5px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.spend-page{display:flex;flex-direction:column;min-height:100dvh}.spend-page .container{display:flex;flex-direction:column;gap:1rem;padding-top:1.25rem}.btn-back{background:none;border:none;color:var(--color-primary);font-size:.9375rem;font-family:inherit;cursor:pointer;padding:0;min-height:var(--min-touch);display:flex;align-items:center}.btn-back:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}.balance-hint{font-size:.875rem;color:var(--color-text-sub)}.balance-hint strong{color:var(--color-text)}.field__required{color:var(--color-danger);margin-left:.2em}.field__optional{font-size:.8125rem;color:var(--color-text-sub);font-weight:400}.category-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.cat-btn{font-size:.875rem;font-family:inherit;font-weight:500;padding:.4375rem .875rem;border-radius:99px;border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;min-height:var(--min-touch);transition:background .12s,border-color .12s,color .12s}.cat-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}.cat-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.cat-btn--selected{background:var(--color-primary);border-color:var(--color-primary);color:#fff}.btn--spend{width:100%;margin-top:1rem;font-size:1rem}.btn--sm{min-height:36px;font-size:.875rem;padding:.3125rem .875rem}.wallet-anim-wrapper{position:relative}.wallet-overlay{position:absolute;inset:0;z-index:10;border-radius:var(--radius-lg);overflow:hidden;opacity:1;transition:opacity .6s ease;pointer-events:none}.wallet-overlay--fade{opacity:0}.spend-tray{background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius);padding:.875rem 1rem 1rem;opacity:1;transition:opacity .6s ease}.spend-tray__label{font-size:1rem;font-weight:700;color:var(--color-text);margin-bottom:.625rem}.spend-tray--fade{opacity:0}@media(prefers-reduced-motion:reduce){.wallet-overlay,.spend-tray{transition:none}}.history-section{margin-top:.25rem}.history-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);margin-bottom:.75rem}.history-date-group{margin-bottom:1rem}.history-date-group__date{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);padding-bottom:.375rem;border-bottom:1px solid var(--color-border);margin-bottom:.375rem}.history-items{list-style:none;display:flex;flex-direction:column;gap:.125rem}.history-item{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.625rem .75rem}.history-item__row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.history-item__time{font-size:.75rem;color:var(--color-text-sub);white-space:nowrap;min-width:2.75rem}.history-item__amount{font-size:1rem;font-weight:700;color:var(--color-text);white-space:nowrap}.history-item__category{font-size:.75rem;font-weight:600;padding:.1875rem .5625rem;border-radius:99px;white-space:nowrap;flex-shrink:0}.cat--essential{background:#eff6ff;color:#1d4ed8}.cat--fun{background:#f0fdf4;color:#15803d}.cat--memory{background:#faf5ff;color:#7e22ce}.cat--invest{background:#fff7ed;color:#c2410c}.history-item__actions{display:flex;gap:.375rem;margin-left:auto}.btn-action{font-size:.75rem;font-family:inherit;font-weight:500;padding:.25rem .625rem;border-radius:4px;border:1px solid var(--color-border);background:transparent;cursor:pointer;min-height:32px;transition:background .1s}.btn-action:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}.btn-action--edit{color:var(--color-primary);border-color:#bfdbfe}.btn-action--edit:hover{background:#eff6ff}.btn-action--delete{color:var(--color-danger);border-color:#fecaca}.btn-action--delete:hover{background:#fef2f2}.history-item__memo{font-size:.8125rem;color:var(--color-text-sub);margin-top:.25rem;line-height:1.4}.history-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1.5rem 0}.edit-area{margin-top:.625rem}.edit-form{background:#f8fafc;border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem;display:flex;flex-direction:column;gap:0}.edit-form .field{margin-bottom:.875rem}.edit-form .category-picker{gap:.375rem}.edit-form .cat-btn{font-size:.8125rem;padding:.3125rem .75rem;min-height:36px}.edit-form__note{font-size:.75rem;color:var(--color-text-sub);margin-bottom:.625rem}.edit-form__actions{margin-top:.25rem}.review-card{display:flex;flex-direction:column;gap:.875rem;border-left:4px solid var(--color-primary)}.review-card--rest{border-left-color:var(--color-text-sub);background:#f8fafc}.review-card__rest-title{font-size:.9375rem;font-weight:700;color:var(--color-text)}.review-card__rest-desc{font-size:.875rem;color:var(--color-text-sub)}.review-card__question{font-size:.9375rem;font-weight:600;color:var(--color-text);line-height:1.5}.review-card__memo-area{display:flex;flex-direction:column;gap:.375rem}.btn-memo-toggle{font-size:.8125rem;font-family:inherit;font-weight:500;color:var(--color-primary);background:none;border:none;padding:0;cursor:pointer;text-align:left;min-height:var(--min-touch);width:fit-content}.btn-memo-toggle:hover{text-decoration:underline}.btn-memo-toggle:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-card__memo{font-size:.875rem;color:var(--color-text-sub);background:#f1f5f9;border-radius:var(--radius);padding:.5rem .75rem;line-height:1.5}.review-card__answers{display:flex;flex-direction:column;gap:.5rem}.review-ans-btn{width:100%;font-size:.9375rem;font-family:inherit;font-weight:500;padding:.6875rem 1rem;border-radius:var(--radius);border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;text-align:left;min-height:var(--min-touch);transition:background .1s,border-color .1s,color .1s}.review-ans-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.review-ans-btn--positive{border-color:#bbf7d0;color:#15803d}.review-ans-btn--positive:hover{background:#f0fdf4;border-color:#86efac}.review-ans-btn--neutral{border-color:#fde68a;color:#92400e}.review-ans-btn--neutral:hover{background:#fffbeb;border-color:#fbbf24}.review-ans-btn--negative{border-color:#fecaca;color:var(--color-danger)}.review-ans-btn--negative:hover{background:#fef2f2;border-color:#f87171}.review-ans-btn--later{color:var(--color-text-sub);font-size:.875rem}.review-ans-btn--later:hover{background:#f8fafc}.review-card__remaining{font-size:.8125rem;color:var(--color-text-sub);text-align:right}.undo-toast{position:fixed;bottom:1.25rem;left:50%;transform:translate(-50%) translateY(120%);z-index:1000;display:flex;align-items:center;gap:.875rem;background:#1e293b;color:#f8fafc;border-radius:var(--radius);padding:.75rem 1rem;box-shadow:var(--shadow-md);min-width:240px;max-width:calc(100vw - 2rem);transition:transform .28s ease;pointer-events:none}.undo-toast--visible{transform:translate(-50%) translateY(0);pointer-events:auto}.undo-toast__msg{font-size:.875rem;flex:1}.undo-toast__btn{font-size:.875rem;font-family:inherit;font-weight:700;color:#7dd3fc;background:none;border:none;cursor:pointer;padding:.25rem .375rem;border-radius:4px;min-height:var(--min-touch);white-space:nowrap}.undo-toast__btn:hover{color:#bae6fd}.undo-toast__btn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}@media(prefers-reduced-motion:reduce){.undo-toast{transition:none}}
+
+</style>
+  </head>
+  <body>
+    <!--
+      #app: すべての画面をここに描画します。
+      aria-live="polite" により、画面が切り替わったときに
+      スクリーンリーダーが変化を通知します。
+    -->
+    <div id="app" aria-live="polite" aria-atomic="true">
+      <!-- JavaScript が画面を描画するまでの読み込み表示 -->
+      <p class="loading-msg">読み込み中…</p>
+    </div>
+
+    <!--
+      スクリプトは依存順に読み込みます。
+      type="module" を使わず通常の <script> で読み込むことで、
+      グローバル変数として各ファイルから参照できます。
+    -->
+    <script>
+/*
+  constants.js — アプリ全体で使う定数を定義します。
+  他のファイルからグローバル変数として参照されます。
+
+  命名規則:
+  - アルファベット大文字とアンダースコアで書きます（例: AMOUNT_MAX）。
+  - 定数は変更しないため const で宣言します。
+*/
+
+// ---- バージョン情報 --------------------------------------------------
+
+/** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
+const APP_VERSION = '1.0.0';
+
+/**
+ * データ構造のバージョン。
+ * データの形を変えるときに数字を上げ、古いデータを移行できるようにします。
+ */
+const SCHEMA_VERSION = 2;
+
+// ---- localStorage のキー名 -------------------------------------------
+
+/**
+ * 本キー: アプリデータをここに保存します。
+ * 名前が衝突しないよう、アプリ名・バージョンを含めています。
+ */
+const STORAGE_KEY      = 'visualWallet.app.v1';
+
+/**
+ * 一時キー: 保存処理の途中でクラッシュしても本キーを壊さないために使います。
+ * 先にここへ書いてから本キーへ移します。
+ */
+const STORAGE_KEY_TMP  = 'visualWallet.app.v1.tmp';
+
+/**
+ * 前回キー: 本キーを上書きする前に古い値をここへ退避します。
+ * 保存後に本キーが壊れた場合、ここから復元できます。
+ */
+const STORAGE_KEY_PREV = 'visualWallet.app.v1.prev';
+
+// ---- 金額の制限 -------------------------------------------------------
+
+/** 入力できる最小金額（円） */
+const AMOUNT_MIN = 1;
+
+/** 入力できる最大金額（円） */
+const AMOUNT_MAX = 999999;
+
+/** メモの最大文字数 */
+const MEMO_MAX_LENGTH = 60;
+
+/** JSON 読み込みの最大サイズ（1MiB） */
+const IMPORT_MAX_BYTES = 1024 * 1024;
+
+// ---- 開発者フィードバック ---------------------------------------------
+
+/**
+ * 開発者へのフィードバックを受け付けるGoogleフォームURL。
+ * フォームを用意したら、空文字をそのURLに置き換えてください。
+ */
+const FEEDBACK_FORM_URL = '';
+
+</script>
+    <script>
+/*
+  domain.js — ビジネスロジック（データの検証・生成）を担当します。
+  DOM や localStorage には触れません。純粋な計算・変換だけを行います。
+
+  依存: constants.js（APP_VERSION, SCHEMA_VERSION, AMOUNT_MIN, AMOUNT_MAX）
+*/
+
+// ---- 金種定義 --------------------------------------------------------
+
+/**
+ * サポートする9金種（大きい順）。
+ * decomposeYen はこの順番で貪欲に割り当てます。
+ */
+const DENOMINATIONS = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1];
+
+// ---- 金額分解 --------------------------------------------------------
+
+/**
+ * 金額を9金種に分解します（純粋関数 — 副作用なし）。
+ *
+ * @param {number} amount - 分解する金額（0 以下・非整数は {} を返す）
+ * @returns {Object.<number, number>}
+ *   キー = 額面、値 = 枚数。0枚の金種はキーに含まない。
+ *
+ * @example
+ *   decomposeYen(1500)  // => { 1000: 1, 500: 1 }
+ *   decomposeYen(0)     // => {}
+ */
+function decomposeYen(amount) {
+  // 非整数・0以下は分解できない
+  if (!Number.isInteger(amount) || amount <= 0) return {};
+
+  const result = {};
+  let remaining = amount;
+
+  for (let i = 0; i < DENOMINATIONS.length; i++) {
+    const denom = DENOMINATIONS[i];
+    const count = Math.floor(remaining / denom);
+    if (count > 0) {
+      result[denom] = count;
+      remaining -= count * denom;
+    }
+  }
+
+  return result;
+}
+
+// ---- 入力値の正規化 --------------------------------------------------
+
+/**
+ * 全角数字を半角数字に変換します。
+ * 例: '１２３' → '123'
+ *
+ * @param {string} str - 変換前の文字列
+ * @returns {string} 半角に変換した文字列
+ */
+function toHalfWidth(str) {
+  // 全角数字のコードポイントは半角 + 0xFEE0 の差があります
+  return str.replace(/[０-９]/g, function (ch) {
+    return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+  });
+}
+
+/**
+ * 入力文字列を正規化します（全角→半角、カンマ・空白を除去）。
+ *
+ * @param {string} raw - ユーザーが入力した生の文字列
+ * @returns {string} 正規化後の文字列
+ */
+function normalizeInput(raw) {
+  if (typeof raw !== 'string') return '';
+  let s = toHalfWidth(raw);
+  // 半角・全角カンマ、半角・全角スペースを除去
+  s = s.replace(/[,，\s　]/g, '');
+  return s;
+}
+
+// ---- 金額バリデーション ---------------------------------------------
+
+/**
+ * 金額文字列を検証します。
+ * 全角数字・カンマ・空白を前処理してから検証します。
+ *
+ * @param {string} raw - ユーザーの入力文字列
+ * @returns {{ ok: true, value: number } | { ok: false, error: string }}
+ *   ok=true なら value に整数値が入ります。
+ *   ok=false なら error に日本語のエラーメッセージが入ります。
+ */
+function validateAmount(raw) {
+  // --- 前処理 ---
+  const s = normalizeInput(raw);
+
+  // --- 空チェック ---
+  if (s === '') {
+    return { ok: false, error: '金額を入力してください。' };
+  }
+
+  // --- 禁止文字チェック（小数点・指数表記・マイナス） ---
+  if (s.includes('.')) {
+    return { ok: false, error: '小数は入力できません。整数で入力してください。' };
+  }
+  if (/[eE]/.test(s)) {
+    return { ok: false, error: '指数表記は入力できません。数字のみで入力してください。' };
+  }
+  if (s.startsWith('-') || s.startsWith('+')) {
+    return { ok: false, error: '0 より大きい金額を入力してください。' };
+  }
+
+  // --- 数字以外の文字チェック ---
+  if (!/^\d+$/.test(s)) {
+    return { ok: false, error: '数字のみで入力してください（例: 10000）。' };
+  }
+
+  // --- 数値変換 ---
+  const n = Number(s);
+
+  // Number() が NaN を返す場合（通常は上の正規表現で弾かれるが念のため）
+  if (!Number.isFinite(n)) {
+    return { ok: false, error: '無効な数値です。もう一度入力してください。' };
+  }
+
+  // --- 0 チェック ---
+  if (n === 0) {
+    return { ok: false, error: '0 円は入力できません。1 円以上を入力してください。' };
+  }
+
+  // --- 上限チェック ---
+  if (n > AMOUNT_MAX) {
+    return {
+      ok: false,
+      error: AMOUNT_MAX.toLocaleString('ja-JP') + ' 円以下で入力してください。',
+    };
+  }
+
+  // --- 整数チェック（念のため） ---
+  if (!Number.isInteger(n)) {
+    return { ok: false, error: '整数で入力してください。' };
+  }
+
+  return { ok: true, value: n };
+}
+
+// ---- データ構造 ------------------------------------------------------
+
+/**
+ * 初期データを生成します。
+ * 設定前の状態では settings.monthlyBudget は null にしておきます。
+ *
+ * @returns {object} アプリの初期データオブジェクト
+ */
+function createDefaultData() {
+  return {
+    schemaVersion: SCHEMA_VERSION, // データ構造のバージョン
+    appVersion:    APP_VERSION,    // アプリのバージョン
+    settings: {
+      monthlyBudget: null, // null = 初回設定がまだ
+    },
+    periods:      [],  // 月ごとの期間（段階2以降で使用）
+    transactions: [],  // 支出記録（段階2以降で使用）
+    events:       [],  // イベントログ（段階2以降で使用）
+  };
+}
+
+// ---- カテゴリー ---------------------------------------------------------
+
+/**
+ * 支出カテゴリーの許可リスト（この配列以外は受け付けない）。
+ */
+const CATEGORIES = ['生活に必要', '楽しみ', '経験・思い出', '自己投資'];
+
+// ---- ID 生成 ----------------------------------------------------------
+
+/**
+ * 簡易ユニークID を生成します（タイムスタンプ + ランダム文字列）。
+ *
+ * @returns {string}
+ */
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// ---- eligibleAt 計算 -------------------------------------------------
+
+/**
+ * 支出ローカル日の翌暦日 6:00（ローカル時刻）を ISO 文字列で返します。
+ *
+ * @param {string} localDate - 'YYYY-MM-DD' 形式のローカル日付
+ * @returns {string} ISO 8601 文字列
+ */
+function computeEligibleAt(localDate) {
+  var parts = localDate.split('-');
+  var year  = parseInt(parts[0], 10);
+  var month = parseInt(parts[1], 10) - 1; // Date は 0-indexed
+  var day   = parseInt(parts[2], 10);
+  // new Date(y, m, d, h) はローカルタイムで生成 → toISOString() で UTC 変換
+  return new Date(year, month, day + 1, 6, 0, 0, 0).toISOString();
+}
+
+// ---- 月ごとの期間 ----------------------------------------------------
+
+/**
+ * ローカル年月を YYYY-MM 形式で返します。
+ *
+ * @param {Date} [date]
+ * @returns {string}
+ */
+function getLocalYearMonth(date) {
+  var target = date || new Date();
+  return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0');
+}
+
+/**
+ * 指定したローカル年月のperiodを返します。
+ *
+ * @param {object} data
+ * @param {Date} [date]
+ * @returns {object|null}
+ */
+function getCurrentPeriod(data, date) {
+  if (!data.periods) return null;
+  var yearMonth = getLocalYearMonth(date);
+  for (var i = 0; i < data.periods.length; i++) {
+    if (data.periods[i].yearMonth === yearMonth) return data.periods[i];
+  }
+  return null;
+}
+
+/**
+ * schema 1のperiodへ年月を補完してschema 2へ移行します。
+ * transactionのperiodIdは変更しません。
+ *
+ * @param {object} data
+ * @param {Date} [date]
+ * @returns {{ok: boolean, data?: object, migrated?: boolean, error?: string}}
+ */
+function migrateData(data, date) {
+  if (!data || typeof data !== 'object') {
+    return { ok: false, error: 'データ形式が不正です。' };
+  }
+  if (data.schemaVersion === SCHEMA_VERSION) {
+    return { ok: true, data: data, migrated: false };
+  }
+  if (data.schemaVersion !== 1) {
+    return { ok: false, error: '対応していないデータバージョンです。' };
+  }
+
+  var migrated = JSON.parse(JSON.stringify(data));
+  var fallbackYearMonth = getLocalYearMonth(date);
+  var transactions = Array.isArray(migrated.transactions) ? migrated.transactions : [];
+  var periods = Array.isArray(migrated.periods) ? migrated.periods : [];
+
+  periods.forEach(function (period) {
+    if (typeof period.yearMonth === 'string') return;
+    var latestYearMonth = '';
+    transactions.forEach(function (tx) {
+      if (tx.periodId !== period.id || typeof tx.localDate !== 'string') return;
+      var match = tx.localDate.match(/^(\d{4}-(?:0[1-9]|1[0-2]))-\d{2}$/);
+      if (match && match[1] > latestYearMonth) latestYearMonth = match[1];
+    });
+    period.yearMonth = latestYearMonth || fallbackYearMonth;
+  });
+
+  migrated.schemaVersion = SCHEMA_VERSION;
+  return { ok: true, data: migrated, migrated: true };
+}
+
+// ---- 残高計算 --------------------------------------------------------
+
+/**
+ * 現在の残高を毎回再計算します（残高そのものは保存しない）。
+ *
+ * 計算式: opening + carryover + added − 削除されていない支出の合計
+ *
+ * @param {object} data - アプリデータ
+ * @param {string} [periodId] - 対象period ID。省略時は現在のローカル月
+ * @returns {number} 残高（円）
+ */
+function calcBalance(data, periodId) {
+  var period = null;
+  if (data.periods) {
+    if (periodId) {
+      for (var i = 0; i < data.periods.length; i++) {
+        if (data.periods[i].id === periodId) {
+          period = data.periods[i];
+          break;
+        }
+      }
+    } else {
+      period = getCurrentPeriod(data);
+    }
+  }
+  if (!period) return 0;
+
+  var spent = 0;
+  if (data.transactions) {
+    for (var j = 0; j < data.transactions.length; j++) {
+      var tx = data.transactions[j];
+      if (tx.periodId === period.id && tx.deletedAt === null) {
+        spent += tx.amount;
+      }
+    }
+  }
+
+  return period.opening + period.carryover + period.added - spent;
+}
+
+// ---- 期間の確保 ------------------------------------------------------
+
+/**
+ * 現在のローカル年月のperiodを取得し、なければ作成します。
+ *
+ * @param {object} data - アプリデータ（直接変更します）
+ * @param {Date} [date] - 判定するローカル日時
+ * @param {number} [opening] - 新規periodの予算
+ * @returns {object} period オブジェクト
+ */
+function ensurePeriod(data, date, opening) {
+  if (!Array.isArray(data.periods)) data.periods = [];
+  var existing = getCurrentPeriod(data, date);
+  if (existing) return existing;
+
+  var period = {
+    id:        generateId(),
+    yearMonth: getLocalYearMonth(date),
+    opening:   typeof opening === 'number' ? opening : data.settings.monthlyBudget,
+    carryover: 0,
+    added:     0,
+  };
+  data.periods.unshift(period);
+  return period;
+}
+
+// ---- 支出バリデーション ---------------------------------------------
+
+/**
+ * 支出フォームの入力値を検証します。
+ *
+ * @param {string} rawAmount  - 金額の生入力文字列
+ * @param {string} category   - カテゴリー文字列
+ * @param {string} rawMemo    - メモの生入力文字列
+ * @param {number} balance    - 現在の残高（この値以下でなければならない）
+ * @returns {{ ok: true, amount, category, memo } | { ok: false, field, error }}
+ */
+function validateTransaction(rawAmount, category, rawMemo, balance) {
+  // 金額バリデーション
+  var amountResult = validateAmount(rawAmount);
+  if (!amountResult.ok) {
+    return { ok: false, field: 'amount', error: amountResult.error };
+  }
+  var amount = amountResult.value;
+
+  // 残高超過チェック
+  if (amount > balance) {
+    return {
+      ok: false, field: 'amount',
+      error: '残高（' + balance.toLocaleString('ja-JP') + '円）を超えています。',
+    };
+  }
+
+  // カテゴリー許可リストチェック
+  if (CATEGORIES.indexOf(category) === -1) {
+    return { ok: false, field: 'category', error: 'カテゴリーを選んでください。' };
+  }
+
+  // メモ長さチェック
+  var memo = (typeof rawMemo === 'string') ? rawMemo.trim() : '';
+  if (memo.length > MEMO_MAX_LENGTH) {
+    return {
+      ok: false, field: 'memo',
+      error: 'メモは' + MEMO_MAX_LENGTH + '文字以内で入力してください。',
+    };
+  }
+
+  return { ok: true, amount: amount, category: category, memo: memo };
+}
+
+// ---- 支出トランザクション生成 ----------------------------------------
+
+/**
+ * 新しい支出トランザクションオブジェクトを生成します。
+ *
+ * @param {string} periodId  - 紐付ける期間 ID
+ * @param {number} amount    - 支出額（正の整数）
+ * @param {string} category  - カテゴリー（CATEGORIES の値）
+ * @param {string} memo      - メモ（空文字も可）
+ * @returns {object} transaction オブジェクト
+ */
+function createTransaction(periodId, amount, category, memo) {
+  var now       = new Date();
+  var localDate = now.getFullYear() + '-' +
+    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0');
+  var nowISO = now.toISOString();
+
+  return {
+    id:                    generateId(),
+    periodId:              periodId,
+    amount:                amount,
+    category:              category,
+    memo:                  memo,
+    occurredAt:            nowISO,
+    localDate:             localDate,
+    timezoneOffsetMinutes: now.getTimezoneOffset(),
+    eligibleAt:            computeEligibleAt(localDate),
+    satisfaction: {
+      status:      'pending',
+      value:       null,       // null | 1 | 2 | 3
+      answeredAt:  null,
+      needsReview: false,
+    },
+    createdAt:             nowISO,
+    updatedAt:             nowISO,
+    deletedAt:             null,
+  };
+}
+
+// ---- データ検証 ------------------------------------------------------
+
+/**
+ * localStorage から読み込んだデータが正しい形かチェックします。
+ * 型と必須フィールドのみ検証します（値の範囲は別途チェック）。
+ *
+ * @param {*} data - 検証するオブジェクト
+ * @returns {boolean} 正しい形なら true
+ */
+// ---- 満足度オブジェクト正規化 ------------------------------------
+
+/**
+ * tx.satisfaction を必ずオブジェクト形式で返します。
+ * 旧データ（文字列 'pending'）との後方互換を保ちます（純粋関数）。
+ *
+ * @param {object} tx - トランザクション
+ * @returns {{ status: string, value: number|null, answeredAt: string|null, needsReview: boolean }}
+ */
+function getSatisfactionObj(tx) {
+  if (!tx.satisfaction || typeof tx.satisfaction !== 'object') {
+    var status = (typeof tx.satisfaction === 'string') ? tx.satisfaction : 'pending';
+    return { status: status, value: null, answeredAt: null, needsReview: false };
+  }
+  return tx.satisfaction;
+}
+
+// ---- 日付の相対表記 -------------------------------------------------
+
+/**
+ * ローカル日付（'YYYY-MM-DD'）を「昨日」「2日前」などの相対表記に変換します（純粋関数）。
+ *
+ * @param {string} localDate - 'YYYY-MM-DD' 形式
+ * @param {Date}   now       - 現在時刻（テストで差し替え可能）
+ * @returns {string}
+ */
+function formatRelativeDate(localDate, now) {
+  var parts = localDate.split('-');
+  var txDay = new Date(
+    parseInt(parts[0], 10),
+    parseInt(parts[1], 10) - 1,
+    parseInt(parts[2], 10)
+  );
+  var nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var diffDays = Math.round((nowDay.getTime() - txDay.getTime()) / 86400000);
+
+  if (diffDays <= 0) return '今日';
+  if (diffDays === 1) return '昨日';
+  return diffDays + '日前';
+}
+
+// ---- 未回答満足度の取得 --------------------------------------------
+
+/**
+ * 回答を待っているトランザクションを返します（副作用のない純粋関数）。
+ *
+ * 対象条件:
+ *   1. deletedAt が null
+ *   2. satisfaction.status が 'pending'
+ *   3. eligibleAt が now 以前
+ *
+ * @param {object}    state - アプリデータ
+ * @param {Date}      now   - 現在時刻（テスト時に差し替え可能）
+ * @returns {object[]} eligibleAt の昇順（古い順）に並んだ配列
+ */
+function getPendingReviews(state, now) {
+  var nowMs = now.getTime();
+  var result = [];
+  var txs = state.transactions || [];
+
+  for (var i = 0; i < txs.length; i++) {
+    var tx = txs[i];
+
+    // 削除済みは除外
+    if (tx.deletedAt !== null) continue;
+
+    // satisfaction.status が 'pending' のものだけ対象
+    var sat = getSatisfactionObj(tx);
+    if (sat.status !== 'pending') continue;
+
+    // eligibleAt が now より未来なら除外
+    var eligMs = new Date(tx.eligibleAt).getTime();
+    if (eligMs > nowMs) continue;
+
+    result.push(tx);
+  }
+
+  // 古い順（eligibleAt 昇順）
+  result.sort(function (a, b) {
+    return new Date(a.eligibleAt).getTime() - new Date(b.eligibleAt).getTime();
+  });
+
+  return result;
+}
+
+// ---- 振り返り集計 ----------------------------------------------------
+
+/**
+ * 指定期間の支出と満足度をカテゴリー別に集計します（副作用なし）。
+ *
+ * 割合の分母は、その期間の削除されていない支出件数です。
+ * そのため未回答も含めて各状態の割合を理解できます。
+ *
+ * @param {object} state    - アプリデータ
+ * @param {string} periodId - 集計対象の期間 ID
+ * @returns {object} 期間全体とカテゴリー別の集計結果
+ */
+function aggregateReview(state, periodId) {
+  var categories = {};
+  for (var c = 0; c < CATEGORIES.length; c++) {
+    categories[CATEGORIES[c]] = createReviewBucket(CATEGORIES[c]);
+  }
+
+  var total = createReviewBucket('全体');
+  var transactions = state.transactions || [];
+
+  for (var i = 0; i < transactions.length; i++) {
+    var tx = transactions[i];
+    if (tx.deletedAt !== null || tx.periodId !== periodId) continue;
+
+    var category = categories[tx.category];
+    // 古いデータや許可外カテゴリーは集計対象から除外せず、
+    // 全体には含める。表示対象のカテゴリー別には許可リストのみ出す。
+    var sat = getSatisfactionObj(tx);
+    addReviewTransaction(total, tx, sat);
+    if (category) addReviewTransaction(category, tx, sat);
+  }
+
+  finalizeReviewBucket(total);
+  var categoryResults = [];
+  for (var j = 0; j < CATEGORIES.length; j++) {
+    var bucket = categories[CATEGORIES[j]];
+    finalizeReviewBucket(bucket);
+    categoryResults.push(bucket);
+  }
+
+  return {
+    periodId: periodId,
+    total: total,
+    categories: categoryResults,
+  };
+}
+
+// ---- 振り返りフィードバック ------------------------------------------
+
+/**
+ * 保存済みの支出と翌日の満足度から、利用者向けフィードバックを生成します。
+ * DOM・localStorage・現在時刻には触れない純粋関数です。
+ *
+ * 判定ルール:
+ * - 回答済みが5件未満なら傾向を判定しない。
+ * - カテゴリー別の傾向は、回答済みが3件以上あるカテゴリーだけを対象にする。
+ * - 満足度3・満足度1の割合が最も高いカテゴリーを固定カテゴリー順で選ぶ。
+ * - 時系列比較は回答済み6件以上を前半・後半に分け、各3件以上で比較する。
+ *   同率時の選択順と並び順を固定し、同じ入力から常に同じ結果を返す。
+ *
+ * @param {object} state    - アプリデータ
+ * @param {string} periodId - 対象期間 ID
+ * @returns {{status: string, answeredCount: number, cards: Array<object>}}
+ */
+function generateReviewFeedback(state, periodId) {
+  var summary = aggregateReview(state, periodId);
+  var answeredCount = getAnsweredCount(summary.total);
+  var result = {
+    status: answeredCount < 5 ? 'insufficient' : 'ready',
+    answeredCount: answeredCount,
+    cards: [],
+  };
+
+  if (answeredCount < 5) {
+    result.cards.push({
+      type: 'insufficient',
+      title: '記録を続ける',
+      text: 'まだ記録が少ないため、もう少し記録すると傾向が見えてきます',
+    });
+    return result;
+  }
+
+  var categoryFacts = [];
+  for (var i = 0; i < summary.categories.length; i++) {
+    var bucket = summary.categories[i];
+    var categoryAnswered = getAnsweredCount(bucket);
+    if (categoryAnswered < 3) continue;
+    categoryFacts.push({
+      category: bucket.category,
+      answered: categoryAnswered,
+      satisfied: bucket.satisfaction.value3,
+      low: bucket.satisfaction.value1,
+      satisfiedPercent: reviewPercent(bucket.satisfaction.value3, categoryAnswered),
+      lowPercent: reviewPercent(bucket.satisfaction.value1, categoryAnswered),
+    });
+  }
+
+  var satisfiedFact = chooseHighestFact(categoryFacts, 'satisfiedPercent', 'satisfied');
+  if (satisfiedFact) {
+    result.cards.push({
+      type: 'satisfied',
+      title: '満足が続いている支出傾向',
+      text: 'この期間の回答済み記録では、' + satisfiedFact.category + 'への支出は' +
+        satisfiedFact.answered + '件あり、そのうち' + satisfiedFact.satisfied + '件（' +
+        satisfiedFact.satisfiedPercent + '%）で翌日も満足していました。',
+    });
+  }
+
+  var lowFact = chooseHighestFact(categoryFacts, 'lowPercent', 'low');
+  if (lowFact) {
+    result.cards.push({
+      type: 'insight',
+      title: '気づきになりそうな支出傾向',
+      text: 'この期間の回答済み記録では、' + lowFact.category + 'への支出' +
+        lowFact.answered + '件のうち' + lowFact.low + '件（' + lowFact.lowPercent +
+        '%）で、翌日の満足度が低くなっていました。記録を見返す際の手がかりの一つにできます。',
+    });
+  }
+
+  result.cards.push({
+    type: 'action',
+    title: '次に試せる小さな行動',
+    text: buildReviewActionText(getAnsweredTransactions(state, periodId)),
+  });
+
+  // 表示上限は3枚。固定された優先順で切り詰める。
+  result.cards = result.cards.slice(0, 3);
+  return result;
+}
+
+function getAnsweredCount(bucket) {
+  return bucket.satisfaction.value3 +
+    bucket.satisfaction.value2 +
+    bucket.satisfaction.value1;
+}
+
+function reviewPercent(count, total) {
+  return total === 0 ? 0 : Math.round(count * 1000 / total) / 10;
+}
+
+/**
+ * 指定割合が最大で、該当件数が1件以上の事実を選びます。
+ * categoryFacts は CATEGORIES の固定順なので、同率時も決定的です。
+ */
+function chooseHighestFact(categoryFacts, percentKey, countKey) {
+  var best = null;
+  for (var i = 0; i < categoryFacts.length; i++) {
+    var fact = categoryFacts[i];
+    if (fact[countKey] < 1) continue;
+    if (!best || fact[percentKey] > best[percentKey]) best = fact;
+  }
+  return best;
+}
+
+/**
+ * 比較対象となる回答済み支出を、支出日時・IDの固定順で返します。
+ * 入力配列を変更しないよう、新しい配列だけを並べ替えます。
+ */
+function getAnsweredTransactions(state, periodId) {
+  var answered = [];
+  var transactions = state.transactions || [];
+  for (var i = 0; i < transactions.length; i++) {
+    var tx = transactions[i];
+    if (tx.deletedAt !== null || tx.periodId !== periodId) continue;
+    var satisfaction = getSatisfactionObj(tx);
+    if (satisfaction.status !== 'answered' || [1, 2, 3].indexOf(satisfaction.value) === -1) continue;
+    answered.push({
+      id: typeof tx.id === 'string' ? tx.id : '',
+      occurredAt: typeof tx.occurredAt === 'string' ? tx.occurredAt : '',
+      value: satisfaction.value,
+    });
+  }
+  return answered.sort(function(a, b) {
+    if (a.occurredAt !== b.occurredAt) return a.occurredAt < b.occurredAt ? -1 : 1;
+    if (a.id === b.id) return 0;
+    return a.id < b.id ? -1 : 1;
+  });
+}
+
+/**
+ * 回答済み6件以上なら前半と後半の満足度1の割合を比較します。
+ * 比較できない場合も、支出を制限せず記録の継続だけを選択肢として示します。
+ */
+function buildReviewActionText(answeredTransactions) {
+  var midpoint = Math.floor(answeredTransactions.length / 2);
+  var recentCount = answeredTransactions.length - midpoint;
+  if (midpoint < 3 || recentCount < 3) {
+    return '次の支出でもカテゴリーと翌日の満足度を記録すると、同じ見方で傾向を確認できます。続けるかどうかは、自分に合う方法で選べます。';
+  }
+
+  var older = answeredTransactions.slice(0, midpoint);
+  var recent = answeredTransactions.slice(midpoint);
+  var olderLow = older.filter(function(tx) { return tx.value === 1; }).length;
+  var recentLow = recent.filter(function(tx) { return tx.value === 1; }).length;
+  var olderPercent = reviewPercent(olderLow, older.length);
+  var recentPercent = reviewPercent(recentLow, recent.length);
+  var comparison;
+
+  if (recentPercent < olderPercent) {
+    comparison = '最近の記録では、以前より満足度の低い支出の割合が減っています。';
+  } else if (recentPercent > olderPercent) {
+    comparison = '最近の記録では、以前より満足度の低い支出の割合が増えています。';
+  } else {
+    comparison = '最近の記録と以前の記録で、満足度の低い支出の割合は同じでした。';
+  }
+
+  return comparison + '以前は' + older.length + '件中' + olderLow + '件（' +
+    olderPercent + '%）、最近は' + recent.length + '件中' + recentLow + '件（' +
+    recentPercent + '%）です。次の記録でも同じ視点で比べるかどうかを選べます。';
+}
+
+function createReviewBucket(category) {
+  return {
+    category: category,
+    amount: 0,
+    count: 0,
+    satisfaction: {
+      value3: 0,
+      value2: 0,
+      value1: 0,
+      pending: 0,
+    },
+    percentages: {
+      value3: 0,
+      value2: 0,
+      value1: 0,
+      pending: 0,
+    },
+  };
+}
+
+function addReviewTransaction(bucket, tx, satisfaction) {
+  bucket.amount += typeof tx.amount === 'number' ? tx.amount : 0;
+  bucket.count += 1;
+
+  if (satisfaction.status === 'answered' && satisfaction.value === 3) {
+    bucket.satisfaction.value3 += 1;
+  } else if (satisfaction.status === 'answered' && satisfaction.value === 2) {
+    bucket.satisfaction.value2 += 1;
+  } else if (satisfaction.status === 'answered' && satisfaction.value === 1) {
+    bucket.satisfaction.value1 += 1;
+  } else {
+    bucket.satisfaction.pending += 1;
+  }
+}
+
+function finalizeReviewBucket(bucket) {
+  var denominator = bucket.count;
+  var keys = ['value3', 'value2', 'value1', 'pending'];
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    bucket.percentages[key] = denominator === 0
+      ? 0
+      : Math.round(bucket.satisfaction[key] * 1000 / denominator) / 10;
+  }
+  return bucket;
+}
+
+// ---- データ検証 -------------------------------------------------------
+
+function isValidData(data) {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    return false;
+  }
+  // 現行または移行可能なschemaVersionだけを受け入れる
+  if ([1, SCHEMA_VERSION].indexOf(data.schemaVersion) === -1) return false;
+  // appVersion は文字列
+  if (typeof data.appVersion !== 'string') return false;
+  // settings はオブジェクト
+  if (data.settings === null || typeof data.settings !== 'object') return false;
+  // 配列フィールド
+  if (!Array.isArray(data.periods))      return false;
+  if (!Array.isArray(data.transactions)) return false;
+  if (!Array.isArray(data.events))       return false;
+  return true;
+}
+
+/**
+ * JSON インポート用の厳格な全体検証を行います。
+ * 入力オブジェクトを変更せず、エラー一覧を返します。
+ */
+function validateImportData(data) {
+  var errors = [];
+  function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+  function requiredString(value, label, max) {
+    if (typeof value !== 'string' || value.length > max) errors.push(label + 'が不正です。');
+  }
+  function validDate(value, label) {
+    if (typeof value !== 'string' || isNaN(new Date(value).getTime())) errors.push(label + 'が不正です。');
+  }
+  function validAmount(value, label) {
+    if (!Number.isInteger(value) || value < AMOUNT_MIN || value > AMOUNT_MAX) {
+      errors.push(label + 'が不正です。');
+    }
+  }
+
+  if (!isPlainObject(data)) return { ok: false, errors: ['JSONの形式が不正です。'] };
+  if (data.schemaVersion !== SCHEMA_VERSION) errors.push('schemaVersionが対応していません。');
+  if (typeof data.appVersion !== 'string' || data.appVersion.length > 30) errors.push('appVersionが不正です。');
+  if (!isPlainObject(data.settings)) errors.push('settingsが不正です。');
+  else {
+    if (data.settings.monthlyBudget !== null) validAmount(data.settings.monthlyBudget, 'monthlyBudget');
+    if (data.settings.reduceMotion !== undefined && typeof data.settings.reduceMotion !== 'boolean') {
+      errors.push('reduceMotionが不正です。');
+    }
+  }
+
+  if (!Array.isArray(data.periods)) errors.push('periodsが不正です。');
+  else data.periods.forEach(function (period, index) {
+    if (!isPlainObject(period)) { errors.push('periods[' + index + ']が不正です。'); return; }
+    requiredString(period.id, 'periods[' + index + '].id', 100);
+    if (typeof period.yearMonth !== 'string' ||
+        !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(period.yearMonth)) {
+      errors.push('periods[' + index + '].yearMonthが不正です。');
+    }
+    ['opening', 'carryover', 'added'].forEach(function (key) {
+      if (!Number.isInteger(period[key]) || period[key] < 0 || period[key] > Number.MAX_SAFE_INTEGER) {
+        errors.push('periods[' + index + '].' + key + 'が不正です。');
+      }
+    });
+  });
+
+  if (!Array.isArray(data.transactions)) errors.push('transactionsが不正です。');
+  else data.transactions.forEach(function (tx, index) {
+    var prefix = 'transactions[' + index + '].';
+    if (!isPlainObject(tx)) { errors.push(prefix + 'が不正です。'); return; }
+    requiredString(tx.id, prefix + 'id', 100);
+    requiredString(tx.periodId, prefix + 'periodId', 100);
+    validAmount(tx.amount, prefix + 'amount');
+    if (CATEGORIES.indexOf(tx.category) === -1) errors.push(prefix + 'categoryが不正です。');
+    if (typeof tx.memo !== 'string' || tx.memo.length > MEMO_MAX_LENGTH) errors.push(prefix + 'memoが不正です。');
+    validDate(tx.occurredAt, prefix + 'occurredAt');
+    requiredString(tx.localDate, prefix + 'localDate', 10);
+    if (!Number.isInteger(tx.timezoneOffsetMinutes)) errors.push(prefix + 'timezoneOffsetMinutesが不正です。');
+    validDate(tx.eligibleAt, prefix + 'eligibleAt');
+    validDate(tx.createdAt, prefix + 'createdAt');
+    validDate(tx.updatedAt, prefix + 'updatedAt');
+    if (tx.deletedAt !== null) validDate(tx.deletedAt, prefix + 'deletedAt');
+    var sat = tx.satisfaction;
+    if (!isPlainObject(sat) || ['pending', 'answered'].indexOf(sat.status) === -1) {
+      errors.push(prefix + 'satisfactionが不正です。');
+    } else {
+      if (sat.status === 'pending' && sat.value !== null) errors.push(prefix + 'satisfaction.valueが不正です。');
+      if (sat.status === 'answered' && [1, 2, 3].indexOf(sat.value) === -1) errors.push(prefix + 'satisfaction.valueが不正です。');
+      if (sat.answeredAt !== null) validDate(sat.answeredAt, prefix + 'satisfaction.answeredAt');
+      if (typeof sat.needsReview !== 'boolean') errors.push(prefix + 'satisfaction.needsReviewが不正です。');
+    }
+  });
+  if (!Array.isArray(data.events)) errors.push('eventsが不正です。');
+  return { ok: errors.length === 0, errors: errors };
+}
+
+</script>
+    <script>
+/*
+  storage.js — localStorage の読み書きを担当します。
+
+  保存戦略（3キー方式）:
+    1. 一時キー(TMP)   に新データを書く
+    2. 本キー(PRIMARY) の現在値を前回キー(PREV)へ退避
+    3. 本キー(PRIMARY) に新データを書く
+    4. 一時キー(TMP)   を削除
+
+  読み込み戦略:
+    1. 本キー(PRIMARY) を試みる → 成功なら返す
+    2. 失敗なら TMP キーを試みる → 成功なら返す
+    3. 失敗なら PREV キーを試みる → 成功なら返す
+    4. 三つとも失敗 → {ok:false, corrupted:true} を返す（自動上書きしない）
+
+  依存: constants.js, domain.js
+*/
+
+// ---- JSON の安全なパース ----------------------------------------
+
+/**
+ * JSON 文字列をパースします。パースに失敗しても例外を投げません。
+ *
+ * @param {string} str - JSON 文字列
+ * @returns {{ ok: true, data: * } | { ok: false }}
+ */
+function safeJsonParse(str) {
+  try {
+    return { ok: true, data: JSON.parse(str) };
+  } catch (_) {
+    return { ok: false };
+  }
+}
+
+// ---- 単一キーの読み込み -----------------------------------------
+
+/**
+ * 指定したキーから有効なアプリデータを読み込みます。
+ *
+ * @param {string} key - localStorage のキー名
+ * @returns {{ ok: true, data: object } | { ok: false, raw: string|null }}
+ */
+function readKey(key) {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch (_) {
+    return { ok: false, raw: null };
+  }
+  if (raw === null) return { ok: false, raw: null };
+
+  const parsed = safeJsonParse(raw);
+  if (!parsed.ok) return { ok: false, raw };
+
+  if (!isValidData(parsed.data)) return { ok: false, raw };
+
+  return { ok: true, data: parsed.data };
+}
+
+// ---- データの読み込み -------------------------------------------
+
+/**
+ * アプリデータを読み込みます。
+ *
+ * 返り値のパターン:
+ *   { status: 'empty'     }              — データなし（初回起動）
+ *   { status: 'ok',       data: object } — 正常に読めた
+ *   { status: 'recovered',data: object } — バックアップから復元した
+ *   { status: 'corrupted',raw:  string } — すべてのキーが破損（raw = 本キーの生文字列）
+ *
+ * @returns {object}
+ */
+function loadData() {
+  // 1. 本キーを試みる
+  const primary = readKey(STORAGE_KEY);
+  if (primary.ok) {
+    return { status: 'ok', data: primary.data };
+  }
+
+  // 本キー自体が存在しない → 初回起動
+  let primaryRaw = null;
+  try {
+    primaryRaw = localStorage.getItem(STORAGE_KEY);
+  } catch (_) { /* 無視 */ }
+
+  if (primaryRaw === null) {
+    // TMP や PREV も確認する（中断した保存の残骸を拾う）
+    const tmp = readKey(STORAGE_KEY_TMP);
+    if (tmp.ok) return { status: 'recovered', data: tmp.data };
+    const prev = readKey(STORAGE_KEY_PREV);
+    if (prev.ok) return { status: 'recovered', data: prev.data };
+    return { status: 'empty' };
+  }
+
+  // 本キーは存在するが読み込み失敗 → バックアップを試みる
+  const tmp = readKey(STORAGE_KEY_TMP);
+  if (tmp.ok) return { status: 'recovered', data: tmp.data };
+
+  const prev = readKey(STORAGE_KEY_PREV);
+  if (prev.ok) return { status: 'recovered', data: prev.data };
+
+  // すべて失敗 → 破損として扱う（自動上書きしない）
+  return { status: 'corrupted', raw: primaryRaw };
+}
+
+// ---- データの保存 -----------------------------------------------
+
+/**
+ * アプリデータを3キー方式で保存します。
+ *
+ * @param {object} data - 保存するデータオブジェクト
+ * @returns {{ ok: true } | { ok: false, error: string }}
+ */
+function saveData(data) {
+  let json;
+  try {
+    json = JSON.stringify(data);
+  } catch (_) {
+    return { ok: false, error: 'データの変換に失敗しました。' };
+  }
+
+  try {
+    // ステップ1: 一時キーに書く（本キーを壊さない）
+    localStorage.setItem(STORAGE_KEY_TMP, json);
+
+    // ステップ2: 現在の本キーの値を前回キーへ退避
+    const currentPrimary = localStorage.getItem(STORAGE_KEY);
+    if (currentPrimary !== null) {
+      localStorage.setItem(STORAGE_KEY_PREV, currentPrimary);
+    }
+
+    // ステップ3: 本キーに書く
+    localStorage.setItem(STORAGE_KEY, json);
+
+    // ステップ4: 一時キーを削除（不要になった）
+    localStorage.removeItem(STORAGE_KEY_TMP);
+
+    return { ok: true };
+  } catch (err) {
+    // localStorage が満杯 or アクセス拒否などの場合
+    const message = err instanceof DOMException && err.name === 'QuotaExceededError'
+      ? 'ストレージの空き容量が不足しています。不要なデータを削除してください。'
+      : 'データの保存に失敗しました。';
+    return { ok: false, error: message };
+  }
+}
+
+/**
+ * 支出編集を候補データへ適用し、保存成功後だけメモリ上へ確定します。
+ *
+ * @param {object} data - アプリデータ
+ * @param {string} txId - 編集対象の支出ID
+ * @param {object} edit - 検証済みの編集内容
+ * @param {string} updatedAt - 更新日時
+ * @param {Function} [saveFn] - テスト時に差し替える保存関数
+ * @returns {object}
+ */
+function saveTransactionEdit(data, txId, edit, updatedAt, saveFn) {
+  var txIndex = data.transactions.findIndex(function (item) {
+    return item.id === txId;
+  });
+  if (txIndex === -1) return { ok: false, error: '編集対象が見つかりません。' };
+
+  var originalTx = data.transactions[txIndex];
+  var amountChanged = originalTx.amount !== edit.amount;
+  var categoryChanged = originalTx.category !== edit.category;
+  var satisfactionReset = amountChanged || categoryChanged;
+  var editedTx = Object.assign({}, originalTx, {
+    amount: edit.amount,
+    category: edit.category,
+    memo: edit.memo,
+    updatedAt: updatedAt,
+  });
+
+  if (satisfactionReset) {
+    editedTx.satisfaction = {
+      status: 'pending',
+      value: null,
+      answeredAt: null,
+      needsReview: true,
+    };
+  }
+
+  var candidateData = Object.assign({}, data, {
+    transactions: data.transactions.slice(),
+  });
+  candidateData.transactions[txIndex] = editedTx;
+
+  var persist = saveFn || saveData;
+  var saveResult = persist(candidateData);
+  if (!saveResult.ok) return saveResult;
+
+  data.transactions[txIndex] = editedTx;
+  return { ok: true, satisfactionReset: satisfactionReset };
+}
+
+// ---- アプリキーの削除（リセット）-------------------------------
+
+/**
+ * このアプリが使用する localStorage のキーだけを削除します。
+ * localStorage.clear() は使いません（他のサイトのデータを消さないため）。
+ *
+ * @returns {{ ok: true } | { ok: false, error: string }}
+ */
+function deleteAppKeys() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY_TMP);
+    localStorage.removeItem(STORAGE_KEY_PREV);
+    return { ok: true };
+  } catch (_) {
+    return { ok: false, error: 'データの削除に失敗しました。' };
+  }
+}
+
+function exportDataJson(data) {
+  return JSON.stringify(data, null, 2);
+}
+
+function importDataJson(raw) {
+  if (typeof raw !== 'string') return { ok: false, error: 'JSONデータがありません。' };
+  if (new Blob([raw]).size > IMPORT_MAX_BYTES) {
+    return { ok: false, error: 'ファイルは1MiB以内にしてください。' };
+  }
+  var parsed = safeJsonParse(raw);
+  if (!parsed.ok) return { ok: false, error: 'JSONを読み込めませんでした。' };
+  var migration = migrateData(parsed.data);
+  if (!migration.ok) return { ok: false, error: migration.error };
+  var validation = validateImportData(migration.data);
+  if (!validation.ok) return { ok: false, error: validation.errors.slice(0, 3).join(' ') };
+  return { ok: true, data: migration.data };
+}
+
+</script>
+    <script>
+/*
+  wallet-svg.js — 学習用オリジナルマネーの SVG 生成
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ◆ 設計方針
+  - 実物の日本銀行券・硬貨を複製・模倣しない
+  - 日本円らしい雰囲気は持たせつつ、架空の「VW BANK」シリーズとして制作
+  - 「SAMPLE」「学習用」を複数箇所に明記
+  - 実在人物・実在建築・実際の紋章・シリアル番号は使用しない
+  - 肖像は実在人物を使わないオリジナルの線画イラスト
+  - 背景は抽象幾何学模様のみ
+
+  ◆ 公開情報から抽出した一般的特徴（模倣しない範囲）
+  紙幣: 横長比率、二重枠、肖像枠（楕円）、左右の情報配置、背景模様
+  硬貨: 円形、金属色（本物に近い色）、5円・50円は中央穴、大きさの違い
+
+  依存: constants.js（DENOMINATIONS など）
+*/
+
+// ---- 表示定数 ------------------------------------------------
+
+/** 1金種ごとに個別表示する最大枚数。超えたら「×n」で表示 */
+const MAX_DISPLAY = 6;
+
+// 紙幣スタックのオフセット（奥に行くほど右・下にずれる）
+const NOTE_OFFSET_X = 5; // px
+const NOTE_OFFSET_Y = 4; // px
+
+// 硬貨スタックのオフセット
+const COIN_OFFSET_X = 4; // px
+const COIN_OFFSET_Y = 3; // px
+
+// CSS上での紙幣の表示サイズ（viewBox 320×152 を縮小）
+const NOTE_W = 160; // px
+const NOTE_H = 76;  // px (160 × 152/320)
+
+// ---- 紙幣デザイン設定 -----------------------------------------
+const BANKNOTE_CONFIG = {
+  10000: {
+    bg1: '#fcfaf2', bg2: '#f0e6d3',
+    ink: '#3e2723', inkSub: '#60463b',
+    watermark: '#e6d9c3',
+    kanji: '一万円', series: 'VW-Ⅰ', serial: 'AV000001Z',
+    pattern: '#d6c4a9'
+  },
+  5000: {
+    bg1: '#f8f3f9', bg2: '#e9dbe9',
+    ink: '#2a1a35', inkSub: '#4c345a',
+    watermark: '#decce0',
+    kanji: '五千円', series: 'VW-Ⅱ', serial: 'BV000001Z',
+    pattern: '#c9b1cc'
+  },
+  1000: {
+    bg1: '#f2f6fa', bg2: '#dce8f0',
+    ink: '#15293d', inkSub: '#2e4963',
+    watermark: '#c5d8e6',
+    kanji: '千円',  series: 'VW-Ⅲ', serial: 'CV000001Z',
+    pattern: '#a9c5db'
+  },
+};
+
+// ---- 硬貨デザイン設定 -----------------------------------------
+const COIN_CONFIG = {
+  500: {
+    outerL: '#eedfa7', outerM: '#cfaa5c', outerD: '#947230',
+    innerL: '#e8eaed', innerM: '#c0c5cb', innerD: '#949ba6',
+    hasHole: false, d: 52, isBimetal: true
+  },
+  100: {
+    outerL: '#f0f2f5', outerM: '#c2c8d1', outerD: '#9098a6',
+    hasHole: false, d: 44, isBimetal: false
+  },
+   50: {
+    outerL: '#f0f2f5', outerM: '#c2c8d1', outerD: '#9098a6',
+    hasHole: true,  d: 40, isBimetal: false
+  },
+   10: {
+    outerL: '#e29a73', outerM: '#b6643c', outerD: '#853e1c',
+    hasHole: false, d: 46, isBimetal: false
+  },
+    5: {
+    outerL: '#ead698', outerM: '#c3a14e', outerD: '#8e6d2a',
+    hasHole: true,  d: 42, isBimetal: false
+  },
+    1: {
+    outerL: '#f8f9fa', outerM: '#dee2e6', outerD: '#bac1c9',
+    hasHole: false, d: 38, isBimetal: false
+  },
+};
+
+// ---- ヘルパー: オリジナル植物モチーフ -------------------------
+/**
+ * シンプルでオリジナルの植物モチーフ（硬貨用）
+ *
+ * @param {number} cx - 中心X
+ * @param {number} cy - 中心Y
+ * @param {number} r - サイズ半径
+ * @param {string} type - モチーフ種類 ('flower' | 'leaves' | 'sprouts')
+ * @param {string} stroke - 線色
+ * @param {number} opacity - 透明度
+ * @returns {string} SVG paths
+ */
+function botanicalMotif(cx, cy, r, type, stroke, opacity) {
+  let paths = '';
+  if (type === 'flower') {
+    for(let i=0; i<5; i++) {
+      let angle = (Math.PI * 2 * i) / 5;
+      let x = (cx + Math.cos(angle) * r).toFixed(1);
+      let y = (cy + Math.sin(angle) * r).toFixed(1);
+      paths += '<circle cx="' + x + '" cy="' + y + '" r="' + (r*0.6).toFixed(1) + '" fill="none" stroke="' + stroke + '" stroke-width="0.5" opacity="' + opacity + '"/>';
+    }
+    paths += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r*0.3).toFixed(1) + '" fill="none" stroke="' + stroke + '" stroke-width="0.5" opacity="' + opacity + '"/>';
+  } else if (type === 'leaves') {
+    paths += '<path d="M' + (cx-r).toFixed(1) + ',' + (cy+r*0.5).toFixed(1) +
+             ' Q' + (cx-r*0.5).toFixed(1) + ',' + (cy-r).toFixed(1) + ' ' + cx + ',' + (cy-r*1.2).toFixed(1) +
+             ' Q' + (cx+r*0.5).toFixed(1) + ',' + (cy-r).toFixed(1) + ' ' + (cx+r).toFixed(1) + ',' + (cy+r*0.5).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.7" opacity="' + opacity + '"/>';
+    paths += '<path d="M' + (cx-r*0.8).toFixed(1) + ',' + cy +
+             ' Q' + (cx-r*0.5).toFixed(1) + ',' + (cy-r*0.5).toFixed(1) + ' ' + cx + ',' + (cy-r*0.8).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.5" opacity="' + opacity + '"/>';
+    paths += '<path d="M' + (cx+r*0.8).toFixed(1) + ',' + cy +
+             ' Q' + (cx+r*0.5).toFixed(1) + ',' + (cy-r*0.5).toFixed(1) + ' ' + cx + ',' + (cy-r*0.8).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.5" opacity="' + opacity + '"/>';
+  } else if (type === 'sprouts') {
+    paths += '<path d="M' + cx + ',' + (cy+r).toFixed(1) + ' L' + cx + ',' + (cy-r*0.5).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.8" opacity="' + opacity + '"/>';
+    paths += '<path d="M' + cx + ',' + cy +
+             ' Q' + (cx-r*0.8).toFixed(1) + ',' + cy + ' ' + (cx-r*0.5).toFixed(1) + ',' + (cy-r*0.8).toFixed(1) +
+             ' Q' + (cx-r*0.2).toFixed(1) + ',' + (cy-r*0.2).toFixed(1) + ' ' + cx + ',' + (cy-r*0.3).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.6" opacity="' + opacity + '"/>';
+    paths += '<path d="M' + cx + ',' + cy +
+             ' Q' + (cx+r*0.8).toFixed(1) + ',' + cy + ' ' + (cx+r*0.5).toFixed(1) + ',' + (cy-r*0.8).toFixed(1) +
+             ' Q' + (cx+r*0.2).toFixed(1) + ',' + (cy-r*0.2).toFixed(1) + ' ' + cx + ',' + (cy-r*0.3).toFixed(1) +
+             '" fill="none" stroke="' + stroke + '" stroke-width="0.6" opacity="' + opacity + '"/>';
+  }
+  return paths;
+}
+
+// ---- 紙幣 SVG 生成 -------------------------------------------
+
+function banknoteSVG(denom, stackIndex) {
+  const c = BANKNOTE_CONFIG[denom];
+  if (!c) return '';
+
+  const opacity = Math.max(0.7, 1 - stackIndex * 0.06);
+  const pid = 'bp' + denom + '_' + stackIndex;
+  const denomText = denom.toLocaleString('ja-JP') + '円';
+
+  const portrait = {
+    10000: `
+      <!-- Elder scholar with beard (Engraved style) -->
+      <g stroke="${c.ink}" fill="none">
+        <path d="M225,60 C220,40 240,25 255,25 C270,25 285,45 275,70" stroke-width="1.2"/>
+        <path d="M230,55 Q245,35 255,30 M235,65 Q250,45 260,35 M275,65 Q265,45 260,40" stroke-width="0.5"/>
+        <path d="M230,65 C230,90 240,110 250,110 C265,110 270,95 270,70" stroke-width="1.2"/>
+        <path d="M232,85 C230,105 240,125 250,125 C260,125 270,105 268,85 Z" fill="${c.inkSub}" opacity="0.15"/>
+        <path d="M232,85 Q240,115 250,125 Q260,115 268,85" stroke-width="0.8"/>
+        <path d="M236,95 Q245,120 250,120 M242,100 Q248,115 252,110 M262,95 Q255,115 252,115" stroke-width="0.5"/>
+        <rect x="234" y="60" width="11" height="7" rx="2" stroke-width="0.8"/>
+        <rect x="251" y="60" width="11" height="7" rx="2" stroke-width="0.8"/>
+        <path d="M245,64 L251,64 M234,64 L229,64 M262,64 L272,64" stroke-width="0.8"/>
+        <circle cx="239.5" cy="63.5" r="1.2" fill="${c.ink}"/>
+        <circle cx="256.5" cy="63.5" r="1.2" fill="${c.ink}"/>
+        <path d="M248,64 L245,78 L250,78" stroke-width="0.8"/>
+        <path d="M242,88 Q248,90 254,88" stroke-width="0.8"/>
+        <path d="M248,82 C240,82 235,88 232,92 C240,90 245,86 248,86 C251,86 255,90 262,92 C259,88 255,82 248,82 Z" stroke-width="0.6" fill="${c.bg1}"/>
+        <path d="M230,105 C210,110 200,130 195,150 L305,150 C300,130 280,110 265,105" stroke-width="1.2"/>
+        <path d="M230,105 L245,130 L255,130 L265,105" stroke-width="1.0"/>
+        <path d="M245,130 L250,150 M255,130 L250,150" stroke-width="0.8"/>
+        <path d="M225,115 L215,150 M265,115 L275,150" stroke-width="1.0"/>
+        <path d="M220,130 L198,140 M270,130 L292,140" stroke-width="0.5"/>
+        <path d="M232,70 L238,76 M232,74 L238,80 M232,78 L238,84 M258,70 L264,76 M258,74 L264,80" stroke-width="0.3" opacity="0.6"/>
+      </g>
+    `,
+    5000: `
+      <!-- Elegant woman with traditional updo -->
+      <g stroke="${c.ink}" fill="none">
+        <path d="M235,55 C220,50 215,30 235,20 C255,10 275,25 270,45 C278,50 275,65 265,65" stroke-width="1.2" fill="${c.inkSub}" opacity="0.1"/>
+        <path d="M235,20 Q245,35 235,55 M245,15 Q255,35 245,55 M255,15 Q265,35 255,55 M265,25 Q275,45 260,55" stroke-width="0.6"/>
+        <path d="M225,35 Q235,25 250,30" stroke-width="0.6"/>
+        <path d="M220,45 Q235,35 250,40" stroke-width="0.6"/>
+        <line x1="205" y1="30" x2="245" y2="42" stroke-width="1.2"/>
+        <circle cx="205" cy="30" r="3.5" fill="${c.ink}"/>
+        <path d="M235,55 C230,70 235,90 250,95 C260,95 265,85 265,65" stroke-width="1.0"/>
+        <path d="M237,59 Q242,57 247,59 M253,59 Q258,57 263,59" stroke-width="1.0"/>
+        <path d="M237,65 Q242,62 247,65 M253,65 Q258,62 263,65" stroke-width="1.0"/>
+        <circle cx="242" cy="65.5" r="1.2" fill="${c.ink}"/>
+        <circle cx="258" cy="65.5" r="1.2" fill="${c.ink}"/>
+        <path d="M250,65 Q248,75 250,78 Q252,78 253,77" stroke-width="0.6"/>
+        <path d="M245,86 Q250,88 255,86" stroke-width="1.2"/>
+        <path d="M248,89 Q250,90 252,89" stroke-width="0.6"/>
+        <path d="M240,93 L235,115 M258,93 L265,115" stroke-width="0.8"/>
+        <path d="M235,115 L210,130 L195,150 M265,115 L285,130 L305,150" stroke-width="1.2"/>
+        <path d="M235,115 L250,135 L265,150 M265,115 L250,135" stroke-width="1.0"/>
+        <path d="M225,120 L240,140 L255,150 M275,120 L260,140" stroke-width="0.6"/>
+        <path d="M210,140 Q215,135 220,145 Q210,150 210,140" stroke-width="0.6"/>
+        <path d="M280,140 Q285,135 290,145 Q280,150 280,140" stroke-width="0.6"/>
+      </g>
+    `,
+    1000: `
+      <!-- Young scholar -->
+      <g stroke="${c.ink}" fill="none">
+        <path d="M230,45 C230,30 250,25 265,35 C275,45 270,60 265,65" stroke-width="1.0" fill="${c.inkSub}" opacity="0.1"/>
+        <path d="M245,28 C235,35 230,50 230,55 M245,28 C255,35 265,45 265,55" stroke-width="0.8"/>
+        <path d="M240,32 Q235,45 235,55 M250,32 Q260,45 260,55 M255,35 Q265,50 260,60" stroke-width="0.6"/>
+        <path d="M230,55 C228,80 235,100 248,105 C260,100 265,80 265,65" stroke-width="1.0"/>
+        <path d="M234,58 Q238,55 244,58 M252,58 Q258,55 262,58" stroke-width="1.2"/>
+        <path d="M234,65 Q239,62 244,65 M252,65 Q257,62 262,65" stroke-width="0.8"/>
+        <circle cx="239" cy="65" r="1.3" fill="${c.ink}"/>
+        <circle cx="257" cy="65" r="1.3" fill="${c.ink}"/>
+        <path d="M248,65 L248,78 L252,78" stroke-width="0.8"/>
+        <path d="M242,88 Q248,90 254,88" stroke-width="0.8"/>
+        <path d="M248,95 Q250,96 252,95" stroke-width="0.5"/>
+        <path d="M235,95 L235,115 M260,95 L260,115" stroke-width="0.8"/>
+        <path d="M235,110 L248,125 L248,135 M260,110 L248,125" stroke-width="1.0"/>
+        <path d="M245,125 L251,125 L253,150 L248,155 L243,150 Z" stroke-width="0.8"/>
+        <path d="M235,115 L200,130 L195,150 M260,115 L295,130 L300,150" stroke-width="1.2"/>
+        <path d="M235,115 L225,150 M260,115 L270,150" stroke-width="1.0"/>
+        <path d="M225,150 L243,120 M270,150 L253,120" stroke-width="0.6"/>
+      </g>
+    `,
+  }[denom] || '';
+
+  return [
+    '<svg viewBox="0 0 320 152" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">',
+    '<defs>',
+    // Background gradient
+    '<linearGradient id="' + pid + 'bg" x1="0%" y1="0%" x2="100%" y2="100%">',
+    '<stop offset="0%" stop-color="' + c.bg1 + '"/>',
+    '<stop offset="100%" stop-color="' + c.bg2 + '"/>',
+    '</linearGradient>',
+    // Guilloche pattern
+    '<pattern id="' + pid + 'pat" width="40" height="40" patternUnits="userSpaceOnUse">',
+    '<circle cx="20" cy="20" r="18" fill="none" stroke="' + c.pattern + '" stroke-width="0.5" opacity="0.5"/>',
+    '<circle cx="0" cy="20" r="18" fill="none" stroke="' + c.pattern + '" stroke-width="0.5" opacity="0.5"/>',
+    '<circle cx="40" cy="20" r="18" fill="none" stroke="' + c.pattern + '" stroke-width="0.5" opacity="0.5"/>',
+    '<circle cx="20" cy="0" r="18" fill="none" stroke="' + c.pattern + '" stroke-width="0.5" opacity="0.5"/>',
+    '<circle cx="20" cy="40" r="18" fill="none" stroke="' + c.pattern + '" stroke-width="0.5" opacity="0.5"/>',
+    '<path d="M0,0 L40,40 M0,40 L40,0" stroke="' + c.pattern + '" stroke-width="0.3" opacity="0.3"/>',
+    '</pattern>',
+    // Clip path for portrait
+    '<clipPath id="' + pid + 'clip">',
+    '<ellipse cx="250" cy="76" rx="45" ry="55"/>',
+    '</clipPath>',
+    '</defs>',
+
+    // Base background
+    '<rect width="320" height="152" rx="4" fill="url(#' + pid + 'bg)" opacity="' + opacity + '"/>',
+
+    // Pattern inside the main frame
+    '<rect x="16" y="16" width="288" height="120" fill="url(#' + pid + 'pat)" opacity="' + opacity + '"/>',
+
+    // Main frames
+    '<rect x="10" y="10" width="300" height="132" rx="2" fill="none" stroke="' + c.ink + '" stroke-width="1.5" opacity="' + opacity + '"/>',
+    '<rect x="13" y="13" width="294" height="126" rx="1" fill="none" stroke="' + c.inkSub + '" stroke-width="0.8" opacity="' + opacity + '"/>',
+    '<rect x="16" y="16" width="288" height="120" fill="none" stroke="' + c.ink + '" stroke-width="0.5" opacity="' + opacity + '"/>',
+
+    // Corner frame decorations
+    '<path d="M10,35 L25,35 L25,10 M10,117 L25,117 L25,142 M310,35 L295,35 L295,10 M310,117 L295,117 L295,142" stroke="' + c.ink + '" stroke-width="1.5" fill="none" opacity="' + opacity + '"/>',
+    '<path d="M16,42 L35,42 L35,16 M16,110 L35,110 L35,136 M304,42 L285,42 L285,16 M304,110 L285,110 L285,136" stroke="' + c.inkSub + '" stroke-width="0.8" fill="none" opacity="' + opacity + '"/>',
+    '<circle cx="25" cy="35" r="2" fill="' + c.ink + '" opacity="' + opacity + '"/>',
+    '<circle cx="25" cy="117" r="2" fill="' + c.ink + '" opacity="' + opacity + '"/>',
+    '<circle cx="295" cy="35" r="2" fill="' + c.ink + '" opacity="' + opacity + '"/>',
+    '<circle cx="295" cy="117" r="2" fill="' + c.ink + '" opacity="' + opacity + '"/>',
+
+    // Watermark Area
+    '<ellipse cx="140" cy="76" rx="45" ry="55" fill="' + c.bg1 + '" opacity="' + (opacity * 0.95) + '"/>',
+    '<ellipse cx="140" cy="76" rx="35" ry="45" fill="none" stroke="' + c.watermark + '" stroke-width="1" opacity="' + opacity + '"/>',
+    '<path d="M140,40 Q150,76 140,112 M110,76 Q140,86 170,76" stroke="' + c.watermark + '" stroke-width="0.8" fill="none" opacity="' + (opacity * 0.6) + '"/>',
+
+    // Portrait Area (Right)
+    '<ellipse cx="250" cy="76" rx="45" ry="55" fill="' + c.bg1 + '" opacity="' + opacity + '"/>',
+    '<ellipse cx="250" cy="76" rx="45" ry="55" fill="none" stroke="' + c.ink + '" stroke-width="1.2" opacity="' + opacity + '"/>',
+    '<ellipse cx="250" cy="76" rx="41" ry="51" fill="none" stroke="' + c.inkSub + '" stroke-width="0.6" opacity="' + opacity + '"/>',
+
+    // Portrait Drawings
+    '<g clip-path="url(#' + pid + 'clip)" opacity="' + opacity + '">',
+    portrait,
+    '</g>',
+
+    // Texts and Denominations
+    '<text x="25" y="42" font-size="19" font-weight="bold" fill="' + c.ink + '" font-family="serif" opacity="' + opacity + '">' + denomText + '</text>',
+    '<text x="295" y="42" font-size="16" font-weight="bold" fill="' + c.ink + '" font-family="serif" text-anchor="end" opacity="' + opacity + '">' + denom + '</text>',
+    '<text x="25" y="132" font-size="18" font-weight="bold" fill="' + c.ink + '" font-family="serif" opacity="' + opacity + '">' + denom + '</text>',
+    '<text x="295" y="132" font-size="14" font-weight="bold" fill="' + c.ink + '" font-family="serif" text-anchor="end" opacity="' + opacity + '">' + denom + '</text>',
+
+    // Kanji and Bank Info
+    '<text x="45" y="82" font-size="28" font-weight="bold" fill="' + c.ink + '" font-family="serif" opacity="' + opacity + '">' + c.kanji + '</text>',
+    '<text x="45" y="100" font-size="9" font-weight="bold" fill="' + c.inkSub + '" font-family="sans-serif" letter-spacing="1" opacity="' + opacity + '">VW BANK</text>',
+    '<text x="45" y="112" font-size="6" fill="' + c.inkSub + '" font-family="sans-serif" letter-spacing="1" opacity="' + opacity + '">' + c.series + ' ' + c.serial + '</text>',
+
+    // SAMPLE & Learning Use Marks
+    '<text x="140" y="76" font-size="36" font-weight="bold" fill="' + c.ink + '" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle" transform="rotate(-15 140 76)" opacity="' + (opacity * 0.1) + '">SAMPLE</text>',
+    '<text x="140" y="120" font-size="9" font-weight="bold" fill="' + c.inkSub + '" font-family="sans-serif" text-anchor="middle" opacity="' + (opacity * 0.6) + '">学習用</text>',
+
+    '</svg>',
+  ].join('');
+}
+
+// ---- 硬貨 SVG 生成 -------------------------------------------
+
+function coinSVG(denom, stackIndex) {
+  const c = COIN_CONFIG[denom];
+  if (!c) return '';
+
+  const r = c.d / 2;
+  const cx = r + 3;
+  const cy = r + 3;
+  const vSize = c.d + 6;
+
+  const opStr = Math.max(0.72, 1 - stackIndex * 0.05).toFixed(2);
+  const gid   = 'cg' + denom + '_' + stackIndex;
+  const maskId = 'cm' + denom + '_' + stackIndex;
+
+  const holeR = c.hasHole ? Math.round(r * 0.24) : 0;
+
+  const maskDef = c.hasHole ? [
+    '<mask id="' + maskId + '">',
+    '<rect width="' + vSize + '" height="' + vSize + '" fill="white"/>',
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + holeR + '" fill="black"/>',
+    '</mask>',
+  ].join('') : '';
+
+  const maskAttr = c.hasHole ? ' mask="url(#' + maskId + ')"' : '';
+
+  const innerGradDef = c.isBimetal ? [
+    '<radialGradient id="' + gid + 'i" cx="36%" cy="30%" r="62%">',
+    '<stop offset="0%" stop-color="' + c.innerL + '" stop-opacity="' + opStr + '"/>',
+    '<stop offset="58%" stop-color="' + c.innerM + '" stop-opacity="' + opStr + '"/>',
+    '<stop offset="100%" stop-color="' + c.innerD + '" stop-opacity="' + opStr + '"/>',
+    '</radialGradient>',
+  ].join('') : '';
+
+  const bimetalInner = c.isBimetal ? [
+    '<circle cx="' + cx + '" cy="' + cy + '"',
+    ' r="' + Math.round(r * 0.65) + '"',
+    ' fill="url(#' + gid + 'i)"/>',
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + Math.round(r * 0.65) + '" fill="none" stroke="' + c.outerD + '" stroke-width="0.5" opacity="0.3"/>'
+  ].join('') : '';
+
+  const denomStr = denom.toString();
+  const fontSize = denom === 5 ? Math.round(r * 0.5) : Math.round(r * 0.55);
+  const subFontSize = Math.round(r * 0.22);
+  const sampleSize = Math.max(3, Math.round(r * 0.16));
+
+  let motifStr = '';
+  if (denom === 500) {
+    motifStr = botanicalMotif(cx, cy + r*0.45, r*0.3, 'leaves', c.outerD, 0.45);
+  } else if (denom === 100) {
+    motifStr = botanicalMotif(cx, cy - r*0.3, r*0.25, 'flower', c.outerD, 0.5);
+  } else if (denom === 50) {
+    motifStr = botanicalMotif(cx, cy, r*0.55, 'flower', c.outerD, 0.4);
+  } else if (denom === 10) {
+    motifStr = botanicalMotif(cx, cy + r*0.35, r*0.4, 'leaves', c.outerD, 0.5);
+  } else if (denom === 5) {
+    motifStr = botanicalMotif(cx, cy, r*0.5, 'leaves', c.outerD, 0.45);
+  } else if (denom === 1) {
+    motifStr = botanicalMotif(cx, cy + r*0.2, r*0.4, 'sprouts', c.outerD, 0.5);
+  }
+
+  let textY = cy;
+  if (denom === 50 || denom === 5) {
+    textY = cy - r*0.4;
+  } else if (denom === 100) {
+    textY = cy + r*0.2;
+  }
+
+  const decor = [
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1.5).toFixed(1) + '" fill="none" stroke="' + c.outerL + '" stroke-width="1" opacity="0.8"/>',
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 3.5).toFixed(1) + '" fill="none" stroke="' + c.outerD + '" stroke-width="0.5" opacity="0.5"/>',
+    motifStr,
+    '<text x="' + cx + '" y="' + (textY + 1) + '" font-size="' + fontSize + '" fill="rgba(255,255,255,0.6)" font-family="serif" font-weight="bold" text-anchor="middle" dominant-baseline="middle">' + denomStr + '</text>',
+    '<text x="' + cx + '" y="' + textY + '" font-size="' + fontSize + '" fill="' + c.outerD + '" font-family="serif" font-weight="bold" text-anchor="middle" dominant-baseline="middle" opacity="0.9">' + denomStr + '</text>',
+    '<text x="' + cx + '" y="' + (cy + r * 0.65) + '" font-size="' + subFontSize + '" fill="' + c.outerD + '" font-family="sans-serif" text-anchor="middle" opacity="0.75">円</text>',
+    '<text x="' + cx + '" y="' + (cy - r * 0.72) + '" font-size="' + sampleSize + '" fill="' + c.outerD + '" font-family="sans-serif" text-anchor="middle" opacity="0.55">学習用</text>'
+  ].join('');
+
+  return [
+    '<svg viewBox="0 0 ' + vSize + ' ' + vSize + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">',
+    '<defs>',
+    '<radialGradient id="' + gid + 'f" cx="36%" cy="30%" r="62%">',
+    '<stop offset="0%" stop-color="' + c.outerL + '" stop-opacity="' + opStr + '"/>',
+    '<stop offset="58%" stop-color="' + c.outerM + '" stop-opacity="' + opStr + '"/>',
+    '<stop offset="100%" stop-color="' + c.outerD + '" stop-opacity="' + opStr + '"/>',
+    '</radialGradient>',
+    innerGradDef,
+    '<radialGradient id="' + gid + 'hi" cx="33%" cy="26%" r="50%">',
+    '<stop offset="0%" stop-color="rgba(255,255,255,0.3)"/>',
+    '<stop offset="100%" stop-color="rgba(255,255,255,0)"/>',
+    '</radialGradient>',
+    maskDef,
+    '</defs>',
+
+    '<ellipse cx="' + (cx + 1.5) + '" cy="' + (cy + 1.5) + '" rx="' + r + '" ry="' + (r * 0.94).toFixed(1) + '" fill="rgba(0,0,0,0.18)"/>',
+
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + gid + 'f)"' + maskAttr + '/>',
+    bimetalInner,
+
+    c.hasHole ? '<g mask="url(#' + maskId + ')">' + decor + '</g>' : decor,
+
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#' + gid + 'hi)"' + maskAttr + '/>',
+
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 0.6).toFixed(1) + '" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1.2"' + maskAttr + '/>',
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 0.6).toFixed(1) + '" fill="none" stroke="' + c.outerD + '" stroke-width="0.4" opacity="0.4"' + maskAttr + '/>',
+
+    c.hasHole ? [
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + holeR + '" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>',
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + holeR + '" fill="none" stroke="' + c.outerD + '" stroke-width="0.8" opacity="0.6"/>',
+    ].join('') : '',
+
+    '</svg>',
+  ].join('');
+}
+
+// ---- HTML 組み立て: 紙幣グループ ------------------------------
+
+/**
+ * 1金種分の紙幣グループHTML（スタック表示）を返します。
+ *
+ * @param {number} denom - 額面
+ * @param {number} count - 枚数
+ * @returns {string} HTML文字列
+ */
+function buildNoteGroupHtml(denom, count) {
+  const displayCount = Math.min(count, MAX_DISPLAY);
+  const showBadge   = count > MAX_DISPLAY;
+
+  // コンテナサイズ（スタックのオフセット分を加算）
+  const stackW = NOTE_W + (displayCount - 1) * NOTE_OFFSET_X;
+  const stackH = NOTE_H + (displayCount - 1) * NOTE_OFFSET_Y;
+
+  // 奥から手前の順に描画する（前の要素が後の要素に隠れないよう）
+  let items = '';
+  for (let i = displayCount - 1; i >= 0; i--) {
+    // i=0 が手前（オフセット0・最高z-index）、i=displayCount-1 が一番奥
+    const offsetX = i * NOTE_OFFSET_X;
+    const offsetY = i * NOTE_OFFSET_Y;
+    const zIndex  = displayCount - i;
+    items += [
+      '<div class="note-item note-item--offset-' + i + ' note-item--denom-' + denom +
+      ' note-item--z-' + zIndex + '">',
+      banknoteSVG(denom, i),   // i=0=手前=明るい、i=大=奥=暗い
+      '</div>',
+    ].join('');
+  }
+
+  // 枚数バッジ（MAX_DISPLAY超過時）
+  const badge = showBadge
+    ? '<div class="count-badge">'
+      + '\u00d7' + count + '</div>'  // ×
+    : '';
+
+  // 金種ラベル（アクセシビリティ用のvisible label）
+  const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
+
+  return [
+    '<div class="note-group" role="group" aria-label="' + label + '（紙幣）">',
+    '<div class="note-stack note-stack--' + displayCount + '">',
+    items,
+    badge,
+    '</div>',
+    '<p class="denom-label" aria-hidden="true">' + label + '</p>',
+    '</div>',
+  ].join('');
+}
+
+// ---- HTML 組み立て: 硬貨グループ ------------------------------
+
+/**
+ * 1金種分の硬貨グループHTML（スタック表示）を返します。
+ *
+ * @param {number} denom - 額面
+ * @param {number} count - 枚数
+ * @returns {string} HTML文字列
+ */
+function buildCoinGroupHtml(denom, count) {
+  const c = COIN_CONFIG[denom];
+  if (!c) return '';
+
+  const displayCount = Math.min(count, MAX_DISPLAY);
+  const showBadge   = count > MAX_DISPLAY;
+  const coinSize    = c.d;  // CSS表示サイズ（px）
+
+  // コンテナサイズ
+  const stackW = coinSize + (displayCount - 1) * COIN_OFFSET_X;
+  const stackH = coinSize + (displayCount - 1) * COIN_OFFSET_Y;
+
+  // 奥から手前の順に描画
+  let items = '';
+  for (let i = displayCount - 1; i >= 0; i--) {
+    const offsetX = i * COIN_OFFSET_X;
+    const offsetY = i * COIN_OFFSET_Y;
+    const zIndex  = displayCount - i;
+    items += [
+      '<div class="coin-item coin-item--offset-' + i + ' coin-item--denom-' + denom +
+      ' coin-item--z-' + zIndex + '">',
+      coinSVG(denom, i),
+      '</div>',
+    ].join('');
+  }
+
+  const badge = showBadge
+    ? '<div class="count-badge count-badge--coin"'
+       + '>'
+      + '\u00d7' + count + '</div>'
+    : '';
+
+  const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
+
+  return [
+    '<div class="coin-group" role="group" aria-label="' + label + '（硬貨）">',
+    '<div class="coin-stack coin-stack--denom-' + denom + ' coin-stack--' + displayCount + '">',
+    items,
+    badge,
+    '</div>',
+    '<p class="denom-label" aria-hidden="true">' + label + '</p>',
+    '</div>',
+  ].join('');
+}
+
+// ---- ウォレット全体の HTML 組み立て -------------------------
+
+/**
+ * ウォレット表示セクション全体のHTMLを返します。
+ * スクリーンリーダー向けテキストを視覚的に非表示で含みます。
+ *
+ * @param {object} data - アプリデータ（settings.monthlyBudget が数値）
+ * @returns {string} HTML文字列
+ */
+/**
+ * @param {object|number} dataOrAmount
+ *   数値を渡した場合はその金額を使います（アニメーション用）。
+ *   オブジェクトを渡した場合は data.settings.monthlyBudget を使います（後方互換）。
+ */
+function buildWalletHtml(dataOrAmount) {
+  const amount = (typeof dataOrAmount === 'number')
+    ? dataOrAmount
+    : dataOrAmount.settings.monthlyBudget;
+  const breakdown = decomposeYen(amount); // domain.js
+
+  const banknoteDenoms = [10000, 5000, 1000];
+  const coinDenoms     = [500, 100, 50, 10, 5, 1];
+
+  const hasNotes = banknoteDenoms.some(function(d) { return (breakdown[d] || 0) > 0; });
+  const hasCoins = coinDenoms.some(function(d)     { return (breakdown[d] || 0) > 0; });
+
+  // 紙幣グループHTML
+  const notesHtml = banknoteDenoms
+    .filter(function(d) { return (breakdown[d] || 0) > 0; })
+    .map(function(d)   { return buildNoteGroupHtml(d, breakdown[d]); })
+    .join('');
+
+  // 硬貨グループHTML
+  const coinsHtml = coinDenoms
+    .filter(function(d) { return (breakdown[d] || 0) > 0; })
+    .map(function(d)   { return buildCoinGroupHtml(d, breakdown[d]); })
+    .join('');
+
+  // スクリーンリーダー向けテキスト（金種と枚数を読み上げ）
+  const srParts = DENOMINATIONS
+    .filter(function(d) { return (breakdown[d] || 0) > 0; })
+    .map(function(d) {
+      return d.toLocaleString('ja-JP') + '円が' + breakdown[d] + '枚';
+    });
+  const srText = srParts.length > 0
+    ? '金種の内訳: ' + srParts.join('、')
+    : '所持金がありません';
+
+  return [
+    '<div class="wallet-section card">',
+
+    // ヘッダー
+    '<div class="wallet-section__header">',
+    '<h2 class="wallet-section__title">金額のイメージ</h2>',
+    '<span class="wallet-badge" aria-hidden="true">学習用</span>',
+    '</div>',
+
+    // スクリーンリーダー向けテキスト（視覚的に非表示）
+    '<p class="sr-only">' + srText + '</p>',
+
+    // 視覚表示エリア（装飾要素なので aria-hidden）
+    '<div class="wallet-visual" aria-hidden="true">',
+
+    hasNotes
+      ? '<div class="wallet-notes">' + notesHtml + '</div>'
+      : '',
+
+    hasNotes && hasCoins
+      ? '<div class="wallet-divider"></div>'
+      : '',
+
+    hasCoins
+      ? '<div class="wallet-coins">' + coinsHtml + '</div>'
+      : '',
+
+    !hasNotes && !hasCoins
+      ? '<p class="wallet-empty">所持金がありません</p>'
+      : '',
+
+    '</div>', // wallet-visual
+    '</div>', // wallet-section
+  ].join('');
+}
+
+</script>
+    <script>
+/*
+  ui.js — 画面の描画と DOM 操作を担当します。
+  ビジネスロジックは domain.js に、保存処理は storage.js に任せます。
+
+  依存: constants.js, domain.js, storage.js, wallet-svg.js
+*/
+
+// ---- アプリルート要素の取得 ------------------------------------
+
+function getAppRoot() {
+  return document.getElementById('app');
+}
+
+// ---- 画面の差し替え -------------------------------------------
+
+/**
+ * #app の内容を新しい HTML に置き換えます。
+ * ユーザー入力を直接渡してはいけません（XSS 対策）。
+ */
+function renderScreen(html) {
+  getAppRoot().innerHTML = html;
+}
+
+// ---- 金額フォーマット ----------------------------------------
+
+function formatCurrency(amount) {
+  return amount.toLocaleString('ja-JP');
+}
+
+// ---- フィールドエラーの表示・非表示 --------------------------
+
+function showFieldError(inputId, errorId, message) {
+  var input = document.getElementById(inputId);
+  var error = document.getElementById(errorId);
+  if (!input || !error) return;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', errorId);
+  input.classList.add('field__input--error');
+  error.textContent = message;
+  error.hidden = false;
+}
+
+function clearFieldError(inputId, errorId) {
+  var input = document.getElementById(inputId);
+  var error = document.getElementById(errorId);
+  if (!input || !error) return;
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
+  input.classList.remove('field__input--error');
+  error.textContent = '';
+  error.hidden = true;
+}
+
+// ---- 初回設定画面 --------------------------------------------
+
+function renderSetupScreen() {
+  renderScreen(`
+    <div class="page setup-page" role="main">
+      <div class="container">
+
+        <h1 class="page-title">今月の予算を設定</h1>
+        <p class="page-subtitle">今月の自由に使えるお金を入力します</p>
+
+        <div class="info-box" role="note">
+          <p>銀行残高ではなく、<strong>今月自分で使い道を決められる金額だけ</strong>を入力してください。</p>
+          <p>残った金額は次の月に持ち越せます。</p>
+        </div>
+
+        <div id="error-summary" class="error-summary" role="alert"
+          aria-live="assertive" hidden>
+          <p class="error-summary__title">入力内容を確認してください</p>
+          <ul class="error-summary__list" id="error-summary-list"></ul>
+        </div>
+
+        <form id="setup-form" class="card" novalidate>
+          <div class="field">
+            <label class="field__label" for="budget-input">今月の予算（円）</label>
+            <span class="field__hint" id="budget-hint">
+              1〜999,999 円の整数で入力してください（例: 30000 または 30,000）
+            </span>
+            <input class="field__input" type="text" id="budget-input" name="budget"
+              inputmode="numeric" autocomplete="off"
+              aria-describedby="budget-hint budget-error" aria-required="true"
+              placeholder="例: 30000"/>
+            <span class="field__error" id="budget-error" role="alert" hidden></span>
+          </div>
+          <button class="btn btn--primary" type="submit" id="setup-submit">
+            設定して始める
+          </button>
+        </form>
+
+      </div>
+    </div>
+  `);
+
+  var title = document.querySelector('.page-title');
+  if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
+}
+
+// ---- 支出フォーム画面 ----------------------------------------
+
+/**
+ * 支出記録フォーム画面を描画します。
+ * @param {number} balance - 現在の残高（バリデーション上限）
+ */
+function renderSpendScreen(balance) {
+  var formattedBalance = formatCurrency(balance);
+
+  renderScreen(`
+    <div class="page spend-page" role="main">
+      <header class="app-header">
+        <button class="btn-back" type="button" id="spend-back-btn"
+          aria-label="キャンセルしてホームへ戻る">
+          ← キャンセル
+        </button>
+        <h1 class="app-header__title">支出を記録</h1>
+      </header>
+
+      <div class="container">
+
+        <p class="balance-hint" role="note">
+          残高: <strong id="balance-hint-amount"></strong>
+        </p>
+
+        <div id="spend-error-summary" class="error-summary" role="alert"
+          aria-live="assertive" hidden>
+          <p class="error-summary__title">入力内容を確認してください</p>
+          <ul class="error-summary__list" id="spend-error-list"></ul>
+        </div>
+
+        <form id="spend-form" class="card" novalidate>
+
+          <!-- 金額 -->
+          <div class="field">
+            <label class="field__label" for="spend-amount-input">
+              金額（円）<span class="field__required" aria-hidden="true">*</span>
+            </label>
+            <span class="field__hint" id="spend-amount-hint">
+              1〜${formattedBalance} 円の整数
+            </span>
+            <input class="field__input" type="text" id="spend-amount-input"
+              inputmode="numeric" autocomplete="off"
+              aria-describedby="spend-amount-hint spend-amount-error"
+              aria-required="true" placeholder="例: 500"/>
+            <span class="field__error" id="spend-amount-error" role="alert" hidden></span>
+          </div>
+
+          <!-- カテゴリー -->
+          <fieldset class="field category-field">
+            <legend class="field__label" id="cat-legend">
+              カテゴリー<span class="field__required" aria-hidden="true">*</span>
+            </legend>
+            <div class="category-picker">
+              <button type="button" class="cat-btn" data-cat="生活に必要" aria-pressed="false">生活に必要</button>
+              <button type="button" class="cat-btn" data-cat="楽しみ" aria-pressed="false">楽しみ</button>
+              <button type="button" class="cat-btn" data-cat="経験・思い出" aria-pressed="false">経験・思い出</button>
+              <button type="button" class="cat-btn" data-cat="自己投資" aria-pressed="false">自己投資</button>
+            </div>
+            <span class="field__error" id="spend-cat-error" role="alert" hidden></span>
+          </fieldset>
+
+          <!-- メモ（任意） -->
+          <div class="field">
+            <label class="field__label" for="spend-memo-input">
+              メモ <span class="field__optional">（任意・60文字以内）</span>
+            </label>
+            <input class="field__input" type="text" id="spend-memo-input"
+              autocomplete="off" maxlength="80"
+              aria-describedby="spend-memo-error"
+              placeholder="例: コンビニ"/>
+            <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
+          </div>
+
+          <button class="btn btn--primary" type="submit" id="spend-submit-btn">
+            記録する
+          </button>
+
+        </form>
+
+      </div>
+    </div>
+  `);
+
+  // 残高をテキストで安全に設定
+  var hintEl = document.getElementById('balance-hint-amount');
+  if (hintEl) hintEl.textContent = formattedBalance + ' 円';
+
+  // フォーカス
+  var title = document.querySelector('.app-header__title');
+  if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
+}
+
+// ---- ホーム画面 -----------------------------------------------
+
+/**
+ * ホーム画面（残高・ウォレット・履歴）を描画します。
+ *
+ * @param {object}      data        - アプリデータ
+ * @param {object|null} reviewState - 満足度回答カードの状態（段階4）
+ *   { currentReview: tx|null, pendingCount: number, showRestMessage: boolean, now: Date }
+ */
+function renderHomeScreen(data, reviewState) {
+  var balance = calcBalance(data);
+  var walletHtml = buildWalletHtml(balance);
+  var historyHtml = buildHistoryHtml(data.transactions);
+  var reviewHtml = buildReviewSectionHtml(reviewState || null);
+
+  renderScreen(`
+    <div class="page home-page" role="main">
+
+      <header class="app-header">
+        <h1 class="app-header__title">今月の自由に使える金額</h1>
+        <nav class="app-tabs" aria-label="画面の切り替え">
+          <button class="app-tab app-tab--active" type="button" id="home-tab" aria-current="page">ホーム</button>
+          <button class="app-tab" type="button" id="review-tab">振り返り</button>
+        </nav>
+      </header>
+
+      <div class="container">
+
+        <!-- 満足度確認カード（段階4） -->
+        ${reviewHtml}
+
+        <!-- 残高カード -->
+        <div class="card balance-card" aria-label="今月の残高">
+          <p class="balance-card__label">今月の残高</p>
+          <p class="balance-card__amount" id="balance-amount"></p>
+          <button class="btn btn--primary btn--spend" type="button" id="spend-btn">
+            支出を記録
+          </button>
+        </div>
+
+        <!-- ウォレット表示（アニメーション用ラッパー付き） -->
+        <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">
+          ${walletHtml}
+        </div>
+
+        <!-- 支出トレイ（アニメーション時に挿入） -->
+        <div id="spend-tray-slot"></div>
+
+        <!-- 支出履歴 -->
+        ${historyHtml}
+
+        <section class="settings-section" aria-labelledby="settings-title">
+          <h2 class="settings-section__title" id="settings-title">設定・データ管理</h2>
+          <label class="settings-toggle">
+            <input type="checkbox" id="reduce-motion-toggle">
+            <span>動きを減らす</span>
+          </label>
+          <form id="add-funds-form" class="add-funds-form" novalidate>
+            <label class="field__label" for="add-funds-input">自由費を追加（円）</label>
+            <div class="settings-inline">
+              <input class="field__input" type="text" id="add-funds-input"
+                inputmode="numeric" autocomplete="off" aria-describedby="add-funds-error"
+                placeholder="例: 5000">
+              <button class="btn btn--outline btn--sm" type="submit">追加</button>
+            </div>
+            <span class="field__error" id="add-funds-error" role="alert" hidden></span>
+          </form>
+          <div class="settings-actions" aria-label="データの入出力">
+            <button class="btn btn--outline btn--sm" type="button" id="export-json-btn">JSONを書き出す</button>
+            <label class="btn btn--outline btn--sm file-label" for="import-json-input">JSONを読み込む</label>
+            <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+          </div>
+          <button class="btn btn--danger btn--sm" type="button" id="delete-all-data-btn">全データを削除</button>
+        </section>
+
+        <!-- リセット -->
+        <section class="reset-section" aria-label="データリセット">
+          <p class="reset-section__title">データ管理</p>
+          <button class="btn btn--outline" type="button" id="reset-step1-btn">
+            データをリセット
+          </button>
+
+          <div class="confirm-box" id="confirm-box" hidden>
+            <p class="confirm-box__text">
+              ⚠️ リセットすると保存したデータがすべて消えます。この操作は元に戻せません。
+            </p>
+            <span class="field__error" id="reset-error" role="alert" hidden></span>
+            <div class="btn-group">
+              <button class="btn btn--danger" type="button" id="reset-confirm-btn">
+                本当にリセットする
+              </button>
+              <button class="btn btn--outline" type="button" id="reset-cancel-btn">
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="feedback-section" aria-labelledby="feedback-title">
+          <h2 class="settings-section__title" id="feedback-title">ご意見・改善提案</h2>
+          <p class="feedback-section__description">このサイトをより使いやすくするための意見を送れます。</p>
+          <button class="btn btn--outline" type="button" id="feedback-btn"
+            ${FEEDBACK_FORM_URL ? '' : 'disabled'}
+          >フィードバックを送る</button>
+        </section>
+
+      </div>
+    </div>
+  `);
+
+  // 残高を textContent で安全に設定
+  var amountEl = document.getElementById('balance-amount');
+  if (amountEl) amountEl.textContent = formatCurrency(balance) + ' 円';
+  var motionToggle = document.getElementById('reduce-motion-toggle');
+  if (motionToggle) motionToggle.checked = !!(data.settings && data.settings.reduceMotion);
+
+  // メモをすべて textContent で安全に設定（ユーザー入力が含まれるため）
+  var memoEls = document.querySelectorAll('[data-memo-id]');
+  for (var i = 0; i < memoEls.length; i++) {
+    var el = memoEls[i];
+    var txId = el.getAttribute('data-memo-id');
+    var tx = findTransaction(data.transactions, txId);
+    if (tx && tx.memo) {
+      el.textContent = tx.memo;
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  // レビューカードのメモも textContent で安全に設定
+  if (reviewState && reviewState.currentReview && reviewState.currentReview.memo) {
+    var reviewMemoEl = document.getElementById('review-card-memo');
+    if (reviewMemoEl) reviewMemoEl.textContent = reviewState.currentReview.memo;
+  }
+
+  // フォーカス
+  var header = document.querySelector('.app-header__title');
+  if (header) { header.setAttribute('tabindex', '-1'); header.focus(); }
+}
+
+// ---- 振り返り画面 ----------------------------------------------
+
+function renderReviewScreen(data, periodId) {
+  var summary = aggregateReview(data, periodId);
+  var feedback = generateReviewFeedback(data, periodId);
+
+  renderScreen(`
+    <div class="page review-page" role="main">
+      <header class="app-header">
+        <h1 class="app-header__title">振り返り</h1>
+        <nav class="app-tabs" aria-label="画面の切り替え">
+          <button class="app-tab" type="button" id="home-tab">ホーム</button>
+          <button class="app-tab app-tab--active" type="button" id="review-tab" aria-current="page">振り返り</button>
+        </nav>
+      </header>
+      <div class="container">
+        <section class="review-summary" aria-labelledby="review-summary-title">
+          <h2 class="review-summary__title" id="review-summary-title">この期間の記録</h2>
+          ${buildReviewSummaryHtml(summary, feedback)}
+        </section>
+      </div>
+    </div>
+  `);
+}
+
+function buildReviewSummaryHtml(summary, feedback) {
+  var total = summary.total;
+  if (total.count === 0) {
+    return '<p class="review-empty" role="status">この期間の記録では、支出がまだありません。</p>' +
+      buildReviewFeedbackHtml(feedback);
+  }
+
+  var answered = total.count - total.satisfaction.pending;
+  var html = [
+    '<p class="review-summary__lead">この期間の記録では、支出は <strong>' +
+      formatCurrency(total.amount) + '円</strong>・<strong>' + total.count + '件</strong>です。</p>',
+    '<section class="review-distribution" aria-labelledby="review-distribution-title">',
+    '<h3 class="review-distribution__title" id="review-distribution-title">満足度の内訳</h3>',
+    buildDistributionHtml(total),
+    '</section>',
+  ];
+
+  if (answered < 3) {
+    html.push('<p class="review-caution" role="note">まだ記録が少ないため、傾向は表示しません</p>');
+  } else {
+    html.push(buildCandidateHtml(summary.categories));
+  }
+
+  html.push(buildReviewFeedbackHtml(feedback));
+  html.push('<section class="review-categories" aria-labelledby="review-categories-title">');
+  html.push('<h3 class="review-distribution__title" id="review-categories-title">カテゴリー別</h3>');
+  for (var i = 0; i < summary.categories.length; i++) {
+    html.push(buildCategorySummaryHtml(summary.categories[i]));
+  }
+  html.push('</section>');
+  return html.join('');
+}
+
+function buildReviewFeedbackHtml(feedback) {
+  var html = [
+    '<section class="review-feedback" aria-labelledby="review-feedback-title">',
+    '<h2 class="review-feedback__title" id="review-feedback-title">あなたの振り返り</h2>',
+    '<div class="review-feedback__cards">',
+  ];
+
+  for (var i = 0; i < feedback.cards.length && i < 3; i++) {
+    var card = feedback.cards[i];
+    html.push(
+      '<article class="review-feedback__card review-feedback__card--' + card.type + '">' +
+      '<h3 class="review-feedback__card-title">' + card.title + '</h3>' +
+      '<p class="review-feedback__text">' + card.text + '</p>' +
+      '</article>'
+    );
+  }
+
+  html.push('</div></section>');
+  return html.join('');
+}
+
+function buildDistributionHtml(bucket) {
+  var rows = [
+    { key: 'value3', label: '満足している' },
+    { key: 'value2', label: 'どちらともいえない' },
+    { key: 'value1', label: '満足していない' },
+    { key: 'pending', label: '未回答' },
+  ];
+  var html = ['<div class="review-bars" role="list" aria-label="満足度の件数と割合">'];
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    html.push(
+      '<div class="review-bar" role="listitem">' +
+      '<div class="review-bar__label"><span>' + row.label + '</span>' +
+      '<span>' + bucket.satisfaction[row.key] + '件・' + bucket.percentages[row.key] + '%</span></div>' +
+      '<div class="review-bar__track"><progress class="review-bar__fill review-bar__fill--' +
+      row.key + '" max="100" value="' + bucket.percentages[row.key] + '">' +
+      bucket.percentages[row.key] + '%</progress></div></div>'
+    );
+  }
+  html.push('</div>');
+  return html.join('');
+}
+
+function buildCategorySummaryHtml(bucket) {
+  return [
+    '<article class="review-category-card" aria-labelledby="review-cat-' + categoryKey(bucket.category) + '">',
+    '<h4 id="review-cat-' + categoryKey(bucket.category) + '">' + bucket.category + '</h4>',
+    '<p class="review-category-card__amount">' + formatCurrency(bucket.amount) + '円・' + bucket.count + '件</p>',
+    buildDistributionHtml(bucket),
+    '</article>',
+  ].join('');
+}
+
+function buildCandidateHtml(categories) {
+  var html = ['<aside class="review-candidates" aria-label="見直し候補">'];
+  html.push('<h3 class="review-candidates__title">見直し候補</h3>');
+  html.push('<p class="review-candidates__note">この期間の記録では、満足度1の回答があった支出を確認できます。</p>');
+  var hasCandidate = false;
+  for (var i = 0; i < categories.length; i++) {
+    if (categories[i].satisfaction.value1 > 0) {
+      hasCandidate = true;
+      html.push('<p class="review-candidates__item">' + categories[i].category + '：' +
+        categories[i].satisfaction.value1 + '件</p>');
+    }
+  }
+  if (!hasCandidate) html.push('<p class="review-candidates__item">該当する記録はありません。</p>');
+  html.push('</aside>');
+  return html.join('');
+}
+
+// ---- 満足度確認セクション HTML 生成 ---------------------------------
+
+/**
+ * 満足度確認セクション全体の HTML を返します。
+ * 表示すべきカードがない場合は空文字を返します（純粋関数）。
+ *
+ * @param {object|null} reviewState
+ * @returns {string}
+ */
+function buildReviewSectionHtml(reviewState) {
+  if (!reviewState) return '';
+
+  // 1回の訪問で3件回答済み → 休憩案内
+  if (reviewState.showRestMessage) {
+    var restCount = reviewState.pendingCount;
+    return [
+      '<section class="review-section" aria-label="満足度の確認">',
+      '  <div class="review-card review-card--rest card" role="note">',
+      '    <p class="review-card__rest-title">今日はここまでにしましょう ☕</p>',
+      '    <p class="review-card__rest-desc">残り <strong>' + restCount + '</strong> 件は後で確認できます。</p>',
+      '  </div>',
+      '</section>',
+    ].join('');
+  }
+
+  if (!reviewState.currentReview) return '';
+
+  return [
+    '<section class="review-section" aria-label="満足度の確認">',
+    buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now),
+    '</section>',
+  ].join('');
+}
+
+/**
+ * 満足度確認カード 1 枚分の HTML を返します。
+ * memo はプレースホルダーのみ置き、呼び出し元が textContent で埋めます。
+ *
+ * @param {object} tx           - 対象トランザクション
+ * @param {number} pendingCount - セッション内の残り件数（現在のカードを含む）
+ * @param {Date}   now          - 現在時刻（formatRelativeDate に渡す）
+ * @returns {string}
+ */
+function buildReviewCardHtml(tx, pendingCount, now) {
+  var relDate  = formatRelativeDate(tx.localDate, now);
+  // カテゴリーと金額は許可リスト由来 / 数値のみ → innerHTML に安全
+  var question = relDate + 'の' + formatCurrency(tx.amount) + '円（' + tx.category + '）の支出に、今も満足していますか？';
+  var txId     = tx.id; // 英数字のみ → 属性に安全
+
+  // 件数ラベル（2件以上のとき「他にN件」を表示）
+  var remaining = pendingCount - 1;
+  var remainingHtml = remaining > 0
+    ? '<p class="review-card__remaining">他に ' + remaining + ' 件の確認待ちがあります</p>'
+    : '';
+
+  // メモがある場合のトグルボタン＋プレースホルダー（hidden）
+  // memo 値そのものは含めない（textContent で後から設定）
+  var memoHtml = tx.memo
+    ? [
+        '<div class="review-card__memo-area">',
+        '  <button class="btn-memo-toggle" type="button" id="review-memo-toggle"',
+        '          data-tx-id="' + txId + '" aria-expanded="false">',
+        '    メモを確認する ▾',
+        '  </button>',
+        '  <p class="review-card__memo" id="review-card-memo" hidden',
+        '     data-tx-id="' + txId + '"></p>',
+        '</div>',
+      ].join('')
+    : '';
+
+  return [
+    '<div class="review-card card" id="review-card">',
+
+    '  <p class="review-card__question" id="review-card-q">' + question + '</p>',
+
+    memoHtml,
+
+    '  <div class="review-card__answers" role="group" aria-labelledby="review-card-q">',
+
+    '    <button class="review-ans-btn review-ans-btn--positive" type="button"',
+    '            data-review-action="answer" data-value="3"',
+    '            data-tx-id="' + txId + '">',
+    '      満足している',
+    '    </button>',
+
+    '    <button class="review-ans-btn review-ans-btn--neutral" type="button"',
+    '            data-review-action="answer" data-value="2"',
+    '            data-tx-id="' + txId + '">',
+    '      どちらともいえない',
+    '    </button>',
+
+    '    <button class="review-ans-btn review-ans-btn--negative" type="button"',
+    '            data-review-action="answer" data-value="1"',
+    '            data-tx-id="' + txId + '">',
+    '      満足していない・後悔している',
+    '    </button>',
+
+    '    <button class="review-ans-btn review-ans-btn--later" type="button"',
+    '            data-review-action="later"',
+    '            data-tx-id="' + txId + '">',
+    '      あとで',
+    '    </button>',
+
+    '  </div>',
+
+    remainingHtml,
+
+    '</div>',
+  ].join('');
+}
+
+// ---- 履歴 HTML 生成 ------------------------------------------
+
+/**
+ * カテゴリー名からCSSクラス用識別子を返します。
+ */
+function categoryKey(category) {
+  var map = {
+    '生活に必要': 'essential',
+    '楽しみ':     'fun',
+    '経験・思い出': 'memory',
+    '自己投資':   'invest',
+  };
+  return map[category] || 'other';
+}
+
+/**
+ * 支出履歴セクション全体のHTMLを返します。
+ * @param {Array} transactions - 全トランザクション配列
+ */
+function buildHistoryHtml(transactions) {
+  // 削除されていないものだけ
+  var active = [];
+  for (var i = 0; i < transactions.length; i++) {
+    if (transactions[i].deletedAt === null) {
+      active.push(transactions[i]);
+    }
+  }
+
+  if (active.length === 0) {
+    return '<p class="history-empty" role="note">まだ支出が記録されていません</p>';
+  }
+
+  // 新しい順にソート
+  active.sort(function(a, b) {
+    return b.occurredAt.localeCompare(a.occurredAt);
+  });
+
+  // localDate でグループ化
+  var groups = {};
+  var order = [];
+  for (var j = 0; j < active.length; j++) {
+    var tx = active[j];
+    if (!groups[tx.localDate]) {
+      groups[tx.localDate] = [];
+      order.push(tx.localDate);
+    }
+    groups[tx.localDate].push(tx);
+  }
+
+  var html = '<section class="history-section" aria-label="支出履歴">' +
+    '<h2 class="history-section__title">支出履歴</h2>';
+
+  for (var k = 0; k < order.length; k++) {
+    var date = order[k];
+    var parts = date.split('-');
+    var displayDate = parseInt(parts[1], 10) + '月' + parseInt(parts[2], 10) + '日';
+
+    html += '<div class="history-date-group">';
+    html += '<h3 class="history-date-group__date">' + displayDate + '</h3>';
+    html += '<ul class="history-items">';
+
+    var items = groups[date];
+    for (var m = 0; m < items.length; m++) {
+      html += buildHistoryItemHtml(items[m]);
+    }
+
+    html += '</ul></div>';
+  }
+
+  html += '</section>';
+  return html;
+}
+
+/**
+ * 1件の履歴アイテムHTMLを返します。
+ * メモはプレースホルダー要素で返し、呼び出し元が textContent で設定します。
+ * tx.id は generateId() 生成の英数字のみ → 属性値として安全。
+ * tx.category は CATEGORIES 許可リスト値 → HTML として安全。
+ * tx.amount は Number → HTML として安全。
+ */
+function buildHistoryItemHtml(tx) {
+  var amountStr = '\u2212' + formatCurrency(tx.amount) + '円'; // −X円
+  var occurredDate = new Date(tx.occurredAt);
+  var timeStr = occurredDate.toLocaleTimeString('ja-JP', {
+    hour: '2-digit', minute: '2-digit'
+  });
+  var catKey = categoryKey(tx.category);
+  var txId = tx.id; // alphanumeric only, safe in HTML attributes
+
+  return [
+    '<li class="history-item" data-tx-id="' + txId + '">',
+
+    // メイン行
+    '<div class="history-item__row">',
+    '<span class="history-item__time">' + timeStr + '</span>',
+    '<span class="history-item__amount">' + amountStr + '</span>',
+    '<span class="history-item__category cat--' + catKey + '">' + tx.category + '</span>',
+    '<div class="history-item__actions">',
+    '<button class="btn-action btn-action--edit" type="button"',
+    ' data-action="edit" data-tx-id="' + txId + '" aria-label="この支出を編集">編集</button>',
+    '<button class="btn-action btn-action--delete" type="button"',
+    ' data-action="delete" data-tx-id="' + txId + '" aria-label="この支出を削除">削除</button>',
+    '</div>',
+    '</div>',
+
+    // メモ: placeholder（textContent で後から安全に設定）
+    '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
+
+    // 編集フォーム展開エリア
+    '<div class="edit-area" id="edit-area-' + txId + '" hidden></div>',
+
+    '</li>',
+  ].join('');
+}
+
+// ---- 編集フォームの展開 --------------------------------------
+
+/**
+ * 履歴アイテムの編集エリアに編集フォームを展開します。
+ * ユーザー入力（amount, memo）は .value プロパティで安全に設定します。
+ *
+ * @param {object} tx - 編集対象のトランザクション
+ */
+function expandEditForm(tx) {
+  var area = document.getElementById('edit-area-' + tx.id);
+  if (!area) return;
+
+  // フォームの骨格（静的テンプレートのみ。ユーザー入力は含まない）
+  area.innerHTML = [
+    '<form class="edit-form" id="edit-form-' + tx.id + '" novalidate>',
+
+    '<div class="field">',
+    '<label class="field__label" for="edit-amount-' + tx.id + '">金額（円）</label>',
+    '<input class="field__input" type="text" inputmode="numeric"',
+    ' id="edit-amount-' + tx.id + '" autocomplete="off"/>',
+    '<span class="field__error" id="edit-amount-err-' + tx.id + '" role="alert" hidden></span>',
+    '</div>',
+
+    '<fieldset class="field category-field">',
+    '<legend class="field__label" id="edit-cat-legend-' + tx.id + '">カテゴリー</legend>',
+    '<div class="category-picker" id="edit-cat-picker-' + tx.id + '">',
+    '<button type="button" class="cat-btn" data-cat="生活に必要" aria-pressed="false">生活に必要</button>',
+    '<button type="button" class="cat-btn" data-cat="楽しみ" aria-pressed="false">楽しみ</button>',
+    '<button type="button" class="cat-btn" data-cat="経験・思い出" aria-pressed="false">経験・思い出</button>',
+    '<button type="button" class="cat-btn" data-cat="自己投資" aria-pressed="false">自己投資</button>',
+    '</div>',
+    '<span class="field__error" id="edit-cat-err-' + tx.id + '" role="alert" hidden></span>',
+    '</fieldset>',
+
+    '<div class="field">',
+    '<label class="field__label" for="edit-memo-' + tx.id + '">メモ <span class="field__optional">（任意・60文字以内）</span></label>',
+    '<input class="field__input" type="text" id="edit-memo-' + tx.id + '"',
+    ' autocomplete="off" maxlength="80"/>',
+    '<span class="field__error" id="edit-memo-err-' + tx.id + '" role="alert" hidden></span>',
+    '</div>',
+
+    '<div class="edit-form__note">支出日時は変更できません</div>',
+
+    '<div class="btn-group edit-form__actions">',
+    '<button class="btn btn--primary btn--sm" type="submit">保存</button>',
+    '<button class="btn btn--outline btn--sm" type="button"',
+    ' id="edit-cancel-' + tx.id + '">キャンセル</button>',
+    '</div>',
+
+    '<span class="field__error" id="edit-gen-err-' + tx.id + '" role="alert" hidden></span>',
+
+    '</form>',
+  ].join('');
+
+  // ユーザー入力を .value で安全に設定
+  var amountInput = document.getElementById('edit-amount-' + tx.id);
+  if (amountInput) amountInput.value = String(tx.amount);
+
+  var memoInput = document.getElementById('edit-memo-' + tx.id);
+  if (memoInput) memoInput.value = tx.memo;
+
+  // カテゴリーの選択状態を反映
+  var picker = document.getElementById('edit-cat-picker-' + tx.id);
+  if (picker) {
+    var catBtns = picker.querySelectorAll('.cat-btn');
+    for (var i = 0; i < catBtns.length; i++) {
+      var pressed = catBtns[i].getAttribute('data-cat') === tx.category;
+      catBtns[i].setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      catBtns[i].classList.toggle('cat-btn--selected', pressed);
+    }
+  }
+
+  area.hidden = false;
+  if (amountInput) amountInput.focus();
+}
+
+/**
+ * 編集エリアを閉じます。
+ * @param {string} txId
+ */
+function collapseEditForm(txId) {
+  var area = document.getElementById('edit-area-' + txId);
+  if (!area) return;
+  area.hidden = true;
+  area.innerHTML = '';
+
+  // 編集ボタンにフォーカスを戻す
+  var editBtn = document.querySelector('[data-action="edit"][data-tx-id="' + txId + '"]');
+  if (editBtn) editBtn.focus();
+}
+
+// ---- 破損復旧画面 --------------------------------------------
+
+function renderCorruptionScreen(raw) {
+  renderScreen(`
+    <div class="page corruption-page" role="main">
+      <div class="container">
+
+        <div class="card corruption-card" role="alert" aria-live="assertive">
+          <span class="corruption-card__icon" aria-hidden="true">⚠️</span>
+          <h1 class="corruption-card__title">データを読み込めませんでした</h1>
+          <p class="corruption-card__desc">
+            保存されたデータが破損している可能性があります。
+            バックアップから復元するか、リセットして新しく始めることができます。
+          </p>
+
+          <span class="field__error" id="corruption-error" role="alert" hidden></span>
+
+          <div class="corruption-card__actions">
+            <button class="btn btn--primary" type="button" id="try-recover-btn">
+              バックアップから復元を試みる
+            </button>
+            <button class="btn btn--danger" type="button" id="force-reset-btn">
+              リセットして新しく始める
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `);
+}
+
+// ---- ユーティリティ ------------------------------------------
+
+/**
+ * ID でトランザクションを検索します。
+ */
+function findTransaction(transactions, txId) {
+  for (var i = 0; i < transactions.length; i++) {
+    if (transactions[i].id === txId) return transactions[i];
+  }
+  return null;
+}
+
+</script>
+    <script>
+/*
+  app.js — アプリのエントリポイント。
+  画面の切り替えとイベントリスナーの登録を行います。
+
+  依存: constants.js, domain.js, storage.js, wallet-svg.js, ui.js
+  （すべて index.html で先に読み込まれています）
+*/
+
+// ---- アプリ状態 -----------------------------------------------
+
+/** 現在のアプリデータをメモリに保持します */
+let appData = null;
+
+/** 保存処理中フラグ（連打による二重登録を防ぐ） */
+let isSubmitting = false;
+
+/** 支出後のアニメーション情報 */
+let pendingAnimation = null; // { spendAmount, oldBalance, newBalance }
+
+/** 取り消し（undo）状態 */
+let undoState = null; // { txId, timerId, type: 'spend'|'delete' }
+
+// ---- 満足度確認セッション状態（ページリロードでリセット） ----
+
+/** 今のセッションで回答した件数（最大3件で休憩案内を表示） */
+let sessionAnswerCount = 0;
+
+/** 今のセッションで「あとで」を選んだ txId のセット */
+let sessionSkipped = new Set();
+
+// ---- 画面遷移 ------------------------------------------------
+
+function init() {
+  var result = loadData();
+
+  if (result.status === 'empty') {
+    showSetupScreen();
+    return;
+  }
+
+  if (result.status === 'corrupted') {
+    renderCorruptionScreen(result.raw);
+    bindCorruptionEvents();
+    return;
+  }
+
+  var migration = migrateData(result.data, new Date());
+  if (!migration.ok) {
+    renderCorruptionScreen(JSON.stringify(result.data));
+    bindCorruptionEvents();
+    return;
+  }
+  appData = migration.data;
+  if (migration.migrated) saveData(appData);
+
+  // periods が無い場合は補完（以前のスキーマ対応）
+  if (!Array.isArray(appData.periods))      appData.periods      = [];
+  if (!Array.isArray(appData.transactions)) appData.transactions = [];
+
+  // satisfaction フィールドを最新のオブジェクト形式へ移行
+  // （段階3以前のデータは文字列 'pending' で保存されている）
+  appData.transactions.forEach(function (tx) {
+    if (typeof tx.satisfaction === 'string' || !tx.satisfaction) {
+      var oldStatus = (typeof tx.satisfaction === 'string') ? tx.satisfaction : 'pending';
+      tx.satisfaction = {
+        status:      oldStatus,
+        value:       null,
+        answeredAt:  null,
+        needsReview: false,
+      };
+    }
+  });
+
+  if (!getCurrentPeriod(appData)) {
+    showSetupScreen();
+  } else {
+    showHomeScreen();
+  }
+}
+
+function showSetupScreen() {
+  renderSetupScreen();
+  bindSetupEvents();
+}
+
+function showHomeScreen() {
+  var now = new Date();
+
+  // セッション内で「あとで」除外 → 表示候補を絞り込む
+  var allPending = getPendingReviews(appData, now);
+  var filtered   = allPending.filter(function (tx) {
+    return !sessionSkipped.has(tx.id);
+  });
+
+  var showRestMessage = sessionAnswerCount >= 3 && filtered.length > 0;
+  var currentReview   = (!showRestMessage && filtered.length > 0) ? filtered[0] : null;
+
+  var reviewState = {
+    currentReview:   currentReview,
+    pendingCount:    filtered.length,
+    showRestMessage: showRestMessage,
+    now:             now,
+  };
+
+  renderHomeScreen(appData, reviewState);
+  bindHomeEvents();
+
+  // アニメーションが予約されていれば実行
+  if (pendingAnimation) {
+    var anim = pendingAnimation;
+    pendingAnimation = null;
+    runSpendAnimation(anim.spendAmount, anim.oldBalance, anim.newBalance);
+  }
+}
+
+function showSpendScreen() {
+  var balance = calcBalance(appData);
+  renderSpendScreen(balance);
+  bindSpendEvents(balance);
+}
+
+// ---- 設定フォーム -------------------------------------------
+
+function bindSetupEvents() {
+  var form  = document.getElementById('setup-form');
+  var input = document.getElementById('budget-input');
+  if (!form || !input) return;
+
+  input.addEventListener('input', function () {
+    clearFieldError('budget-input', 'budget-error');
+    hideSummary('error-summary', 'error-summary-list');
+  });
+
+  form.addEventListener('submit', handleSetupSubmit);
+}
+
+function handleSetupSubmit(event) {
+  event.preventDefault();
+  clearFieldError('budget-input', 'budget-error');
+  hideSummary('error-summary', 'error-summary-list');
+
+  var input = document.getElementById('budget-input');
+  if (!input) return;
+
+  var result = validateAmount(input.value);
+  if (!result.ok) {
+    showFieldError('budget-input', 'budget-error', result.error);
+    showSummary('error-summary', 'error-summary-list', [result.error]);
+    input.focus();
+    return;
+  }
+
+  var newData = appData
+    ? JSON.parse(JSON.stringify(appData))
+    : createDefaultData();
+  newData.settings.monthlyBudget = result.value;
+  // 現在月の期間を、過去データを保持したまま作成
+  ensurePeriod(newData, new Date(), result.value);
+
+  var saveResult = saveData(newData);
+  if (!saveResult.ok) {
+    showFieldError('budget-input', 'budget-error', saveResult.error);
+    showSummary('error-summary', 'error-summary-list', [saveResult.error]);
+    return;
+  }
+
+  appData = newData;
+  showHomeScreen();
+}
+
+// ---- 支出フォーム -------------------------------------------
+
+function bindSpendEvents(balance) {
+  var form    = document.getElementById('spend-form');
+  var backBtn = document.getElementById('spend-back-btn');
+  if (!form) return;
+
+  // キャンセル
+  if (backBtn) backBtn.addEventListener('click', function () {
+    isSubmitting = false;
+    showHomeScreen();
+  });
+
+  // カテゴリー選択（ローカル変数で保持）
+  var selectedCategory = '';
+  var catBtns = document.querySelectorAll('#spend-form .cat-btn');
+  catBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      selectedCategory = btn.getAttribute('data-cat');
+      catBtns.forEach(function (b) {
+        var sel = b === btn;
+        b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+        b.classList.toggle('cat-btn--selected', sel);
+      });
+      // カテゴリーエラーをクリア
+      var catErr = document.getElementById('spend-cat-error');
+      if (catErr) { catErr.hidden = true; catErr.textContent = ''; }
+    });
+  });
+
+  // 金額入力中のエラークリア
+  var amountInput = document.getElementById('spend-amount-input');
+  if (amountInput) {
+    amountInput.addEventListener('input', function () {
+      clearFieldError('spend-amount-input', 'spend-amount-error');
+    });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    handleSpendSubmit(balance, selectedCategory);
+  });
+}
+
+function handleSpendSubmit(balance, selectedCategory) {
+  // 二重登録防止
+  if (isSubmitting) return;
+  isSubmitting = true;
+
+  var submitBtn = document.getElementById('spend-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+
+  // エラーをリセット
+  clearFieldError('spend-amount-input', 'spend-amount-error');
+  hideSummary('spend-error-summary', 'spend-error-list');
+  var catErr = document.getElementById('spend-cat-error');
+  if (catErr) { catErr.hidden = true; catErr.textContent = ''; }
+  var memoErr = document.getElementById('spend-memo-error');
+  if (memoErr) { memoErr.hidden = true; memoErr.textContent = ''; }
+
+  var rawAmount = (document.getElementById('spend-amount-input') || {}).value || '';
+  var rawMemo   = (document.getElementById('spend-memo-input') || {}).value || '';
+
+  var result = validateTransaction(rawAmount, selectedCategory, rawMemo, balance);
+
+  if (!result.ok) {
+    if (result.field === 'amount') {
+      showFieldError('spend-amount-input', 'spend-amount-error', result.error);
+    } else if (result.field === 'category') {
+      var catErrEl = document.getElementById('spend-cat-error');
+      if (catErrEl) { catErrEl.textContent = result.error; catErrEl.hidden = false; }
+    } else if (result.field === 'memo') {
+      showFieldError('spend-memo-input', 'spend-memo-error', result.error);
+    }
+    showSummary('spend-error-summary', 'spend-error-list', [result.error]);
+
+    isSubmitting = false;
+    if (submitBtn) submitBtn.disabled = false;
+    return;
+  }
+
+  // データ保存
+  var period = ensurePeriod(appData);
+  var tx = createTransaction(period.id, result.amount, result.category, result.memo);
+  var oldBalance = balance;
+
+  appData.transactions.push(tx);
+  var saveResult = saveData(appData);
+
+  if (!saveResult.ok) {
+    // ロールバック
+    appData.transactions.pop();
+    showSummary('spend-error-summary', 'spend-error-list', [saveResult.error]);
+    isSubmitting = false;
+    if (submitBtn) submitBtn.disabled = false;
+    return;
+  }
+
+  var newBalance = calcBalance(appData);
+
+  // アニメーション予約
+  pendingAnimation = {
+    spendAmount: result.amount,
+    oldBalance:  oldBalance,
+    newBalance:  newBalance,
+  };
+
+  // undo 状態セット（8秒間取り消し可能）
+  clearUndoState();
+  undoState = {
+    txId:    tx.id,
+    type:    'spend',
+    timerId: setTimeout(function () { clearUndoState(); }, 8000),
+  };
+  showUndoToast('\u2212' + formatCurrency(result.amount) + '円を記録しました');
+
+  isSubmitting = false;
+  showHomeScreen();
+}
+
+// ---- ホーム画面イベント ------------------------------------
+
+function bindHomeEvents() {
+  // リセット
+  var step1Btn   = document.getElementById('reset-step1-btn');
+  var confirmBtn = document.getElementById('reset-confirm-btn');
+  var cancelBtn  = document.getElementById('reset-cancel-btn');
+  if (step1Btn)   step1Btn.addEventListener('click', handleResetStep1);
+  if (confirmBtn) confirmBtn.addEventListener('click', handleResetStep2Confirm);
+  if (cancelBtn)  cancelBtn.addEventListener('click', handleResetStep2Cancel);
+
+  // 支出ボタン
+  var spendBtn = document.getElementById('spend-btn');
+  if (spendBtn) spendBtn.addEventListener('click', function () {
+    clearUndoState();
+    showSpendScreen();
+  });
+
+  var reviewTab = document.getElementById('review-tab');
+  if (reviewTab) reviewTab.addEventListener('click', showReviewScreen);
+
+  var motionToggle = document.getElementById('reduce-motion-toggle');
+  if (motionToggle) motionToggle.addEventListener('change', function () {
+    appData.settings.reduceMotion = motionToggle.checked;
+    saveData(appData);
+  });
+
+  var addFundsForm = document.getElementById('add-funds-form');
+  if (addFundsForm) addFundsForm.addEventListener('submit', handleAddFunds);
+
+  var exportButton = document.getElementById('export-json-btn');
+  if (exportButton) exportButton.addEventListener('click', handleExportJson);
+
+  var importInput = document.getElementById('import-json-input');
+  if (importInput) importInput.addEventListener('change', handleImportFile);
+
+  var deleteAllButton = document.getElementById('delete-all-data-btn');
+  if (deleteAllButton) deleteAllButton.addEventListener('click', handleDeleteAllData);
+
+  var feedbackButton = document.getElementById('feedback-btn');
+  if (feedbackButton) feedbackButton.addEventListener('click', handleFeedbackOpen);
+
+  // メモ開閉トグル（レビューカード内）
+  var memoToggle = document.getElementById('review-memo-toggle');
+  if (memoToggle) {
+    memoToggle.addEventListener('click', handleMemoToggle);
+  }
+
+  // 履歴の編集・削除 ＋ 満足度回答（イベント委譲）
+  var container = document.querySelector('.container');
+  if (container) {
+    container.addEventListener('click', handleHomeClick);
+  }
+}
+
+function handleAddFunds(event) {
+  event.preventDefault();
+  var input = document.getElementById('add-funds-input');
+  var error = document.getElementById('add-funds-error');
+  var result = validateAmount(input ? input.value : '');
+  if (!result.ok) {
+    if (error) { error.textContent = result.error; error.hidden = false; }
+    return;
+  }
+  var period = ensurePeriod(appData);
+  period.added += result.value;
+  if (!saveData(appData).ok) {
+    period.added -= result.value;
+    if (error) { error.textContent = '保存に失敗しました。'; error.hidden = false; }
+    return;
+  }
+  showHomeScreen();
+}
+
+function handleExportJson() {
+  var blob = new Blob([exportDataJson(appData)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'visual-wallet-backup.json';
+  link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+}
+
+function handleImportFile(event) {
+  var file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (file.size > IMPORT_MAX_BYTES) {
+    showSettingsMessage('ファイルは1MiB以内にしてください。', true);
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function () {
+    var result = importDataJson(reader.result);
+    if (!result.ok) {
+      showSettingsMessage(result.error + ' 既存データは保持されています。', true);
+      return;
+    }
+    showImportPreview(result.data);
+  };
+  reader.onerror = function () { showSettingsMessage('ファイルを読み込めませんでした。', true); };
+  reader.readAsText(file);
+}
+
+function showImportPreview(imported) {
+  var modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.setAttribute('role', 'presentation');
+  modal.innerHTML = [
+    '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-title">',
+    '<h2 id="import-title">JSONを読み込む</h2>',
+    '<p>次の内容で現在のデータを上書きします。</p>',
+    '<dl class="import-summary">',
+    '<dt>期間</dt><dd>' + imported.periods.length + '件</dd>',
+    '<dt>支出</dt><dd>' + imported.transactions.length + '件</dd>',
+    '</dl>',
+    '<p class="modal-warning">現在のデータはバックアップされません。先にJSONを書き出してください。</p>',
+    '<div class="modal-actions">',
+    '<button class="btn btn--primary" type="button" id="import-confirm-btn">上書きする</button>',
+    '<button class="btn btn--outline" type="button" id="import-cancel-btn">キャンセル</button>',
+    '</div></div>',
+  ].join('');
+  document.body.appendChild(modal);
+  var confirm = document.getElementById('import-confirm-btn');
+  var cancel = document.getElementById('import-cancel-btn');
+  var previousFocus = document.activeElement;
+  function close() {
+    modal.remove();
+    if (previousFocus && previousFocus.focus) previousFocus.focus();
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'Tab') return;
+    var focusable = [confirm, cancel];
+    var index = focusable.indexOf(document.activeElement);
+    if (e.shiftKey && index <= 0) { e.preventDefault(); focusable[1].focus(); }
+    else if (!e.shiftKey && index === focusable.length - 1) { e.preventDefault(); focusable[0].focus(); }
+  }
+  confirm.addEventListener('click', function () {
+    var previousData = appData;
+    appData = imported;
+    if (!appData.settings.reduceMotion) appData.settings.reduceMotion = false;
+    if (!saveData(appData).ok) {
+      appData = previousData;
+      close();
+      showSettingsMessage('保存に失敗しました。既存データは保持されています。', true);
+      return;
+    }
+    close();
+    sessionAnswerCount = 0;
+    sessionSkipped.clear();
+    showHomeScreen();
+  });
+  cancel.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  confirm.focus();
+}
+
+function handleDeleteAllData() {
+  if (!window.confirm('このアプリの全データを削除します。この操作は元に戻せません。')) return;
+  var result = deleteAppKeys();
+  if (!result.ok) { showSettingsMessage(result.error, true); return; }
+  appData = null;
+  sessionAnswerCount = 0;
+  sessionSkipped.clear();
+  showSetupScreen();
+}
+
+function handleFeedbackOpen() {
+  if (!FEEDBACK_FORM_URL) return;
+
+  var formUrl;
+  try {
+    formUrl = new URL(FEEDBACK_FORM_URL);
+  } catch (error) {
+    return;
+  }
+
+  var isGoogleForm = formUrl.protocol === 'https:' &&
+    (formUrl.hostname === 'docs.google.com' || formUrl.hostname === 'forms.gle');
+  if (!isGoogleForm) return;
+
+  window.open(formUrl.href, '_blank', 'noopener,noreferrer');
+}
+
+function showSettingsMessage(message, isError) {
+  var existing = document.getElementById('settings-message');
+  if (!existing) {
+    existing = document.createElement('p');
+    existing.id = 'settings-message';
+    existing.className = 'settings-message';
+    var section = document.querySelector('.settings-section');
+    if (section) section.appendChild(existing);
+  }
+  if (existing) {
+    existing.textContent = message;
+    existing.classList.toggle('settings-message--error', !!isError);
+  }
+}
+
+function showReviewScreen() {
+  clearUndoState();
+  var period = getCurrentPeriod(appData);
+  if (!period) {
+    showSetupScreen();
+    return;
+  }
+  renderReviewScreen(appData, period.id);
+  var homeTab = document.getElementById('home-tab');
+  if (homeTab) homeTab.addEventListener('click', showHomeScreen);
+}
+
+/**
+ * ホーム画面コンテナ全体のクリックを処理します（イベント委譲）。
+ * - [data-action] → 履歴操作
+ * - [data-review-action] → 満足度回答
+ */
+function handleHomeClick(event) {
+  // 満足度回答ボタン
+  var reviewBtn = event.target.closest('[data-review-action]');
+  if (reviewBtn) {
+    handleReviewAction(reviewBtn);
+    return;
+  }
+  // 履歴操作ボタン
+  handleHistoryAction(event);
+}
+
+function handleHistoryAction(event) {
+  var btn = event.target.closest('[data-action]');
+  if (!btn) return;
+
+  var action = btn.getAttribute('data-action');
+  var txId   = btn.getAttribute('data-tx-id');
+  if (!txId) return;
+
+  if (action === 'edit')   handleEditClick(txId);
+  if (action === 'delete') handleDeleteClick(txId);
+  if (action === 'edit-save')   handleEditSave(txId);
+  if (action === 'edit-cancel') handleEditCancel(txId);
+}
+
+// ---- 満足度確認ハンドラー -----------------------------------
+
+/**
+ * レビューカードのボタンが押されたときの分岐。
+ *
+ * @param {HTMLElement} btn - data-review-action 属性を持つボタン要素
+ */
+function handleReviewAction(btn) {
+  var action = btn.getAttribute('data-review-action');
+  var txId   = btn.getAttribute('data-tx-id');
+  if (!txId) return;
+
+  if (action === 'answer') {
+    var value = parseInt(btn.getAttribute('data-value'), 10); // 1 | 2 | 3
+    handleSatisfactionAnswer(txId, value);
+  } else if (action === 'later') {
+    handleSatisfactionLater(txId);
+  }
+}
+
+/**
+ * 満足度を回答として保存します（status を 'answered' へ変更）。
+ *
+ * @param {string} txId  - トランザクション ID
+ * @param {number} value - 1 | 2 | 3
+ */
+function handleSatisfactionAnswer(txId, value) {
+  var tx = findTransaction(appData.transactions, txId);
+  if (!tx) return;
+
+  tx.satisfaction = {
+    status:      'answered',
+    value:       value,
+    answeredAt:  new Date().toISOString(),
+    needsReview: false,
+  };
+
+  var saveResult = saveData(appData);
+  if (!saveResult.ok) {
+    // ロールバック
+    tx.satisfaction.status    = 'pending';
+    tx.satisfaction.value     = null;
+    tx.satisfaction.answeredAt = null;
+    return;
+  }
+
+  sessionAnswerCount++;
+  showHomeScreen();
+}
+
+/**
+ * 「あとで」が押されたとき：状態は変えず、セッション内でスキップ扱いにします。
+ *
+ * @param {string} txId - トランザクション ID
+ */
+function handleSatisfactionLater(txId) {
+  sessionSkipped.add(txId);
+  showHomeScreen();
+}
+
+/**
+ * レビューカードのメモ開閉トグルを処理します。
+ */
+function handleMemoToggle() {
+  var memoEl   = document.getElementById('review-card-memo');
+  var toggleEl = document.getElementById('review-memo-toggle');
+  if (!memoEl || !toggleEl) return;
+
+  var willShow = memoEl.hidden;
+  memoEl.hidden = !willShow;
+  toggleEl.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+  toggleEl.textContent = willShow ? 'メモを隠す ▴' : 'メモを確認する ▾';
+}
+
+// ---- 編集 ---------------------------------------------------
+
+function handleEditClick(txId) {
+  var tx = findTransaction(appData.transactions, txId);
+  if (!tx) return;
+
+  // 他に開いている編集フォームがあれば閉じる
+  var openAreas = document.querySelectorAll('.edit-area:not([hidden])');
+  for (var i = 0; i < openAreas.length; i++) {
+    openAreas[i].hidden = true;
+    openAreas[i].innerHTML = '';
+  }
+
+  expandEditForm(tx);
+
+  // 編集フォーム内のカテゴリーピッカーにイベントを登録
+  var picker = document.getElementById('edit-cat-picker-' + txId);
+  if (picker) {
+    var catBtns = picker.querySelectorAll('.cat-btn');
+    catBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        catBtns.forEach(function (b) {
+          var sel = b === btn;
+          b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+          b.classList.toggle('cat-btn--selected', sel);
+        });
+      });
+    });
+  }
+
+  // 保存・キャンセルボタン
+  var form = document.getElementById('edit-form-' + txId);
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      handleEditSave(txId);
+    });
+  }
+
+  var cancelBtn = document.getElementById('edit-cancel-' + txId);
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', function () {
+      handleEditCancel(txId);
+    });
+  }
+}
+
+function handleEditSave(txId) {
+  if (isSubmitting) return;
+
+  var tx = findTransaction(appData.transactions, txId);
+  if (!tx) return;
+
+  // 入力値取得
+  var amountInput = document.getElementById('edit-amount-' + txId);
+  var memoInput   = document.getElementById('edit-memo-' + txId);
+  var picker      = document.getElementById('edit-cat-picker-' + txId);
+
+  var rawAmount = amountInput ? amountInput.value : '';
+  var rawMemo   = memoInput   ? memoInput.value   : '';
+
+  // 選択中のカテゴリーを取得
+  var selectedCat = tx.category; // デフォルト: 変更なし
+  if (picker) {
+    var selected = picker.querySelector('.cat-btn[aria-pressed="true"]');
+    if (selected) selectedCat = selected.getAttribute('data-cat');
+  }
+
+  // 編集後の残高は: 現在残高 + 元の金額（削除相当）で上限計算
+  var currentBalance = calcBalance(appData, tx.periodId);
+  var maxForEdit = currentBalance + tx.amount; // 元の支出分を戻した仮残高
+
+  var result = validateTransaction(rawAmount, selectedCat, rawMemo, maxForEdit);
+
+  // エラー表示リセット
+  var amtErr = document.getElementById('edit-amount-err-' + txId);
+  var catErr = document.getElementById('edit-cat-err-' + txId);
+  var memoErrEl = document.getElementById('edit-memo-err-' + txId);
+  var genErr  = document.getElementById('edit-gen-err-' + txId);
+  if (amtErr)   { amtErr.hidden = true;   amtErr.textContent = ''; }
+  if (catErr)   { catErr.hidden = true;   catErr.textContent = ''; }
+  if (memoErrEl){ memoErrEl.hidden = true; memoErrEl.textContent = ''; }
+  if (genErr)   { genErr.hidden = true;   genErr.textContent = ''; }
+
+  if (!result.ok) {
+    if (result.field === 'amount' && amtErr) {
+      amtErr.textContent = result.error; amtErr.hidden = false;
+    } else if (result.field === 'category' && catErr) {
+      catErr.textContent = result.error; catErr.hidden = false;
+    } else if (result.field === 'memo' && memoErrEl) {
+      memoErrEl.textContent = result.error; memoErrEl.hidden = false;
+    } else if (genErr) {
+      genErr.textContent = result.error; genErr.hidden = false;
+    }
+    return;
+  }
+
+  isSubmitting = true;
+
+  var now = new Date().toISOString();
+  var saveResult = saveTransactionEdit(appData, txId, result, now);
+  isSubmitting = false;
+
+  if (!saveResult.ok) {
+    if (genErr) { genErr.textContent = saveResult.error; genErr.hidden = false; }
+    return;
+  }
+
+  if (saveResult.satisfactionReset) {
+    // 保存成功後に「あとで」リストから外し、満足度カードを再表示する
+    sessionSkipped.delete(txId);
+  }
+
+  // 成功: ホーム画面を再描画
+  showHomeScreen();
+}
+
+function handleEditCancel(txId) {
+  collapseEditForm(txId);
+}
+
+// ---- 削除 ---------------------------------------------------
+
+function handleDeleteClick(txId) {
+  var tx = findTransaction(appData.transactions, txId);
+  if (!tx) return;
+
+  var displayAmount = '\u2212' + formatCurrency(tx.amount) + '円';
+
+  // ソフト削除
+  tx.deletedAt = new Date().toISOString();
+
+  var saveResult = saveData(appData);
+  if (!saveResult.ok) {
+    // ロールバック
+    tx.deletedAt = null;
+    // エラーはトーストで通知（致命的でないため）
+    showUndoToast('削除に失敗しました');
+    return;
+  }
+
+  // undo 状態セット（8秒間取り消し可能）
+  clearUndoState();
+  undoState = {
+    txId:    txId,
+    type:    'delete',
+    timerId: setTimeout(function () { clearUndoState(); }, 8000),
+  };
+  showUndoToast(displayAmount + ' を削除しました');
+
+  // 残高再計算してホーム再描画
+  showHomeScreen();
+}
+
+// ---- 取り消し（undo）---------------------------------------
+
+function showUndoToast(message) {
+  // 既存のトーストを削除
+  var existing = document.getElementById('undo-toast');
+  if (existing) existing.remove();
+
+  var toast = document.createElement('div');
+  toast.id = 'undo-toast';
+  toast.className = 'undo-toast';
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
+
+  var msgEl = document.createElement('span');
+  msgEl.className = 'undo-toast__msg';
+  msgEl.textContent = message; // テキストのみ、ユーザー入力を含まない
+
+  var undoBtn = document.createElement('button');
+  undoBtn.className = 'undo-toast__btn';
+  undoBtn.type = 'button';
+  undoBtn.textContent = '取り消す';
+  undoBtn.addEventListener('click', handleUndoClick);
+
+  toast.appendChild(msgEl);
+  toast.appendChild(undoBtn);
+  document.body.appendChild(toast);
+
+  // 表示アニメーション
+  requestAnimationFrame(function () {
+    toast.classList.add('undo-toast--visible');
+  });
+}
+
+function hideUndoToast() {
+  var toast = document.getElementById('undo-toast');
+  if (toast) {
+    toast.classList.remove('undo-toast--visible');
+    // トランジション後に削除
+    setTimeout(function () {
+      var t = document.getElementById('undo-toast');
+      if (t) t.remove();
+    }, 300);
+  }
+}
+
+function clearUndoState() {
+  if (undoState && undoState.timerId) {
+    clearTimeout(undoState.timerId);
+  }
+  undoState = null;
+  hideUndoToast();
+}
+
+function handleUndoClick() {
+  if (!undoState) return;
+
+  var txId     = undoState.txId;
+  var undoType = undoState.type; // clearUndoState() の前に退避
+  var tx = findTransaction(appData.transactions, txId);
+
+  if (!tx) {
+    clearUndoState();
+    return;
+  }
+
+  var now = new Date().toISOString();
+
+  if (undoType === 'delete') {
+    // 削除取り消し: deletedAt を null に戻す
+    tx.deletedAt = null;
+    tx.updatedAt = now;
+  } else if (undoType === 'spend') {
+    // 支出取り消し: ソフト削除
+    tx.deletedAt = now;
+    tx.updatedAt = now;
+  }
+
+  var saveResult = saveData(appData);
+  clearUndoState();
+
+  if (!saveResult.ok) {
+    // 保存失敗: ロールバック
+    if (undoType === 'delete') {
+      tx.deletedAt = now;
+    } else {
+      tx.deletedAt = null;
+    }
+    showUndoToast('取り消しに失敗しました');
+    return;
+  }
+
+  showHomeScreen();
+}
+
+// ---- 支出完了アニメーション ---------------------------------
+
+/**
+ * 支出完了演出を実行します。
+ *
+ * @param {number} spendAmount - 支出額
+ * @param {number} oldBalance  - 支出前の残高
+ * @param {number} newBalance  - 支出後の残高
+ */
+function runSpendAnimation(spendAmount, oldBalance, newBalance) {
+  var wrapper = document.getElementById('wallet-anim-wrapper');
+  var traySlot = document.getElementById('spend-tray-slot');
+  if (!wrapper || !traySlot) return;
+
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    !!(appData.settings && appData.settings.reduceMotion);
+
+  // 支出トレイを生成（静的SVGのみ、ユーザー入力なし）
+  var tray = document.createElement('div');
+  tray.className = 'spend-tray';
+
+  var labelEl = document.createElement('p');
+  labelEl.className = 'spend-tray__label';
+  labelEl.textContent = '\u2212' + formatCurrency(spendAmount) + '円';
+
+  var walletDiv = document.createElement('div');
+  walletDiv.innerHTML = buildWalletHtml(spendAmount); // 静的SVGのみ
+
+  tray.appendChild(labelEl);
+  tray.appendChild(walletDiv);
+  traySlot.appendChild(tray);
+
+  if (reducedMotion) {
+    // モーション無効: 即時消去
+    setTimeout(function () { tray.remove(); }, 100);
+    return;
+  }
+
+  // 旧ウォレットのオーバーレイを生成
+  var overlay = document.createElement('div');
+  overlay.className = 'wallet-overlay';
+  overlay.innerHTML = buildWalletHtml(oldBalance); // 静的SVGのみ
+  wrapper.appendChild(overlay);
+
+  // 2フレーム後にフェードアウト開始（ブラウザが描画する時間を確保）
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      overlay.classList.add('wallet-overlay--fade');
+      tray.classList.add('spend-tray--fade');
+
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.remove();
+        if (tray.parentNode) tray.remove();
+      }, 680);
+    });
+  });
+}
+
+// ---- エラーサマリー ----------------------------------------
+
+function showSummary(summaryId, listId, messages) {
+  var summary = document.getElementById(summaryId);
+  var list    = document.getElementById(listId);
+  if (!summary || !list) return;
+
+  list.innerHTML = '';
+  messages.forEach(function (msg) {
+    var li = document.createElement('li');
+    li.textContent = msg;
+    list.appendChild(li);
+  });
+
+  summary.hidden = false;
+  summary.setAttribute('tabindex', '-1');
+  summary.focus();
+}
+
+function hideSummary(summaryId, listId) {
+  var summary = document.getElementById(summaryId);
+  if (summary) {
+    summary.hidden = true;
+    var list = document.getElementById(listId);
+    if (list) list.innerHTML = '';
+  }
+}
+
+// ---- リセット ----------------------------------------------
+
+function handleResetStep1() {
+  var box = document.getElementById('confirm-box');
+  if (!box) return;
+  box.hidden = false;
+  var confirmBtn = document.getElementById('reset-confirm-btn');
+  if (confirmBtn) confirmBtn.focus();
+}
+
+function handleResetStep2Confirm() {
+  var errorEl = document.getElementById('reset-error');
+  if (errorEl) errorEl.hidden = true;
+
+  var result = deleteAppKeys();
+  if (!result.ok) {
+    if (errorEl) { errorEl.textContent = result.error; errorEl.hidden = false; }
+    return;
+  }
+
+  clearUndoState();
+  appData = null;
+  showSetupScreen();
+}
+
+function handleResetStep2Cancel() {
+  var box = document.getElementById('confirm-box');
+  if (box) box.hidden = true;
+  var step1Btn = document.getElementById('reset-step1-btn');
+  if (step1Btn) step1Btn.focus();
+}
+
+// ---- 破損復旧画面 ------------------------------------------
+
+function bindCorruptionEvents() {
+  var recoverBtn = document.getElementById('try-recover-btn');
+  var resetBtn   = document.getElementById('force-reset-btn');
+  if (recoverBtn) recoverBtn.addEventListener('click', handleTryRecover);
+  if (resetBtn)   resetBtn.addEventListener('click', handleForceReset);
+}
+
+function handleTryRecover() {
+  var keys = [STORAGE_KEY_TMP, STORAGE_KEY_PREV];
+  var recovered = null;
+
+  for (var i = 0; i < keys.length; i++) {
+    try {
+      var raw = localStorage.getItem(keys[i]);
+      if (raw === null) continue;
+      var parsed = JSON.parse(raw);
+      if (isValidData(parsed)) { recovered = parsed; break; }
+    } catch (_) { /* 次のキーへ */ }
+  }
+
+  if (!recovered) {
+    var errorEl = document.getElementById('corruption-error');
+    if (errorEl) {
+      errorEl.textContent = 'バックアップが見つかりませんでした。リセットして新しく始めてください。';
+      errorEl.hidden = false;
+    }
+    return;
+  }
+
+  var saveResult = saveData(recovered);
+  if (!saveResult.ok) {
+    var errEl = document.getElementById('corruption-error');
+    if (errEl) { errEl.textContent = saveResult.error; errEl.hidden = false; }
+    return;
+  }
+
+  appData = recovered;
+  if (!Array.isArray(appData.periods))      appData.periods      = [];
+  if (!Array.isArray(appData.transactions)) appData.transactions = [];
+
+  if (appData.settings.monthlyBudget === null) {
+    showSetupScreen();
+  } else {
+    showHomeScreen();
+  }
+}
+
+function handleForceReset() {
+  var result = deleteAppKeys();
+  if (!result.ok) {
+    var errorEl = document.getElementById('corruption-error');
+    if (errorEl) { errorEl.textContent = result.error; errorEl.hidden = false; }
+    return;
+  }
+  clearUndoState();
+  appData = null;
+  showSetupScreen();
+}
+
+// ---- 起動 --------------------------------------------------
+
+document.addEventListener('DOMContentLoaded', function () {
+  init();
+  window.addEventListener('storage', handleStorageChange);
+});
+
+function handleStorageChange(event) {
+  if (event.key !== STORAGE_KEY || event.newValue === null || !appData) return;
+  if (event.newValue === JSON.stringify(appData)) return;
+  showStorageUpdateNotice();
+}
+
+function showStorageUpdateNotice() {
+  if (document.getElementById('storage-update-notice')) return;
+  var notice = document.createElement('div');
+  notice.id = 'storage-update-notice';
+  notice.className = 'storage-update-notice';
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-live', 'polite');
+  var message = document.createElement('span');
+  message.textContent = '別のタブでデータが変更されました。';
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn--sm btn--primary';
+  button.textContent = '更新する';
+  button.addEventListener('click', function () {
+    var latest = loadData();
+    if (latest.status === 'ok' || latest.status === 'recovered') {
+      appData = latest.data;
+      notice.remove();
+      showHomeScreen();
+    }
+  });
+  notice.appendChild(message);
+  notice.appendChild(button);
+  document.body.appendChild(notice);
+}
+
+</script>
+  </body>
+</html>

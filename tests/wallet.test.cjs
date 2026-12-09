@@ -1,0 +1,162 @@
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const root = resolve(__dirname, '..');
+const html = readFileSync(resolve(root, 'index.html'), 'utf8').replace(/\r\n?/g, '\n');
+const scripts = [...html.matchAll(/^[ \t]*<script>(.*?)^<\/script>/gms)].map(match => match[1]);
+
+function wallet() {
+  const values = new Map();
+  const context = vm.createContext({
+    Blob, URL, Date,
+    document: { addEventListener() {} },
+    localStorage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: key => values.delete(key),
+    },
+  });
+  for (const script of scripts) vm.runInContext(script, context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-features.js'), 'utf8'), context);
+  return { context, values, run: code => vm.runInContext(code, context) };
+}
+
+test('CSP authorizes all inline scripts and styles without unsafe-inline', () => {
+  const csp = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)[1];
+  assert.equal(scripts.length, 6);
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
+  const style = html.match(/<style>(.*?)<\/style>/s)[1];
+  for (const [directive, sources] of [['script-src', scripts], ['style-src', [style]]]) {
+    const policy = csp.split(';').find(part => part.trimStart().startsWith(directive));
+    for (const source of sources) assert.ok(policy.includes(createHash('sha256').update(source).digest('base64')));
+  }
+});
+
+for (const [mode, input, expected] of [['full', '', 700], ['partial', '４００', 400], ['none', '', 0]]) {
+  test('rollover across unused months: ' + mode, () => {
+    const { run } = wallet();
+    const result = run(`
+      const data = createDefaultData();
+      const january = new Date(2026, 0, 31, 23, 59);
+      const april = new Date(2026, 3, 1, 0, 1);
+      const prior = ensurePeriod(data, january, 1000);
+      const tx = createTransaction(prior.id, 300, CATEGORIES[0], 'メモ', january);
+      tx.satisfaction = { status: 'answered', value: 3, answeredAt: january.toISOString(), needsReview: false };
+      data.transactions.push(tx);
+      const saved = JSON.stringify(tx);
+      const result = prepareMonthlyBudget(data, april, 5000, { mode: '${mode}', amount: '${input}' });
+      const current = getCurrentPeriod(data, april);
+      const duplicate = prepareMonthlyBudget(data, april, 6000, { mode: 'full' });
+      const backward = prepareMonthlyBudget(data, new Date(2026, 1, 1), 1, { mode: 'full' });
+      JSON.stringify([result.ok, current.carryover, calcBalance(data, current.id),
+        calcBalance(data, prior.id), saved === JSON.stringify(tx), duplicate.ok, backward.ok, data.periods.length]);
+    `);
+    assert.deepEqual(JSON.parse(result), [true, expected, 5000 + expected, 700, true, false, false, 2]);
+  });
+}
+
+test('rollover requires a choice, validates amount and accepts no carry from a deficit', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    const january = new Date(2026, 0, 15);
+    const february = new Date(2026, 1, 1);
+    const prior = ensurePeriod(data, january, 500);
+    const invalid = [undefined, '501', '0', '-1', '1.5'].every(amount =>
+      !prepareMonthlyBudget(data, february, 1000, { mode: amount === undefined ? undefined : 'partial', amount }).ok);
+    data.transactions.push(createTransaction(prior.id, 501, CATEGORIES[0], '', january));
+    invalid && prepareMonthlyBudget(data, february, 1000, {}).ok && getCurrentPeriod(data, february).carryover === 0;
+  `), true);
+});
+
+test('CSV includes BOM, entry-local time and escaped memo, filters month and deleted items', () => {
+  const { context, run } = wallet();
+  context.memo = '買い物, "メモ"\n2行目';
+  context.formula = ' \t＝1+2';
+  const result = JSON.parse(run(`
+    const first = new Date(2026, 0, 1, 9);
+    const second = new Date(2026, 1, 1, 9);
+    const data = createDefaultData();
+    const jan = ensurePeriod(data, first, 1000);
+    const feb = ensurePeriod(data, second, 1000);
+    const a = createTransaction(jan.id, 100, CATEGORIES[0], memo, first);
+    a.deletedAt = null;
+    a.occurredAt = '2026-01-01T00:07:05.000Z';
+    a.timezoneOffsetMinutes = -540;
+    const b = createTransaction(feb.id, 200, CATEGORIES[1], formula, second);
+    b.satisfaction = { status: 'answered', value: 2, answeredAt: second.toISOString(), needsReview: false };
+    const deleted = createTransaction(feb.id, 200, CATEGORIES[1], '削除済みのメモ', second);
+    deleted.deletedAt = second.toISOString();
+    data.transactions.push(a, b, deleted);
+    const before = JSON.stringify(data);
+    const all = walletCsv(data, null);
+    JSON.stringify([all, walletCsv(data, new Set([jan.id])), walletCsv(data, new Set()), before === JSON.stringify(data)]);
+  `));
+  const [all, january, empty, unchanged] = result;
+  assert.equal(all.charCodeAt(0), 0xfeff);
+  assert.match(all, /"2026-01-01","09:07:05","100"/);
+  assert.ok(all.includes('"買い物, ""メモ""\n2行目","","未回答","","2026-01"'));
+  assert.ok(all.includes('"\' \t＝1+2","どちらともいえない","回答済み"'));
+  assert.doesNotMatch(all, /削除済みのメモ/);
+  assert.doesNotMatch(january, /2026-02/);
+  assert.equal(empty.split('\r\n').length, 2);
+  assert.ok(unchanged);
+});
+
+test('legacy JSON import retains records and validates migrated data', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const date = new Date(2026, 0, 31);
+    const data = createDefaultData();
+    data.schemaVersion = 1;
+    data.settings.monthlyBudget = 1000;
+    const p = ensurePeriod(data, date, 1000);
+    delete p.yearMonth;
+    const tx = createTransaction(p.id, 20, CATEGORIES[0], '旧データ', date);
+    tx.satisfaction = 'pending';
+    data.transactions.push(tx);
+    const restored = importDataJson(JSON.stringify(data));
+    restored.ok && restored.data.schemaVersion === 2 && restored.data.periods[0].yearMonth === '2026-01' &&
+      restored.data.transactions[0].satisfaction.status === 'pending' && restored.data.transactions[0].id === tx.id;
+  `), true);
+});
+
+test('demo writes never touch any normal storage keys', () => {
+  const { run, values } = wallet();
+  const stored = run(`
+    const original = createDefaultData();
+    original.settings.monthlyBudget = 100;
+    saveData(original);
+    loadedPrimary;
+  `);
+  assert.equal(run(`
+    demoMode = true;
+    const demo = createWalletDemo(new Date(2026, 0, 1));
+    const balance = calcBalance(demo, demo.periods[0].id);
+    demo.transactions[0].deletedAt = new Date().toISOString();
+    saveData(demo).ok && !deleteAppKeys().ok && balance === 6650;
+  `), true);
+  assert.deepEqual([...values], [['visualWallet.app.v1', stored]]);
+});
+
+test('a stale tab cannot overwrite a newer saved month', () => {
+  const { run, values } = wallet();
+  values.set('visualWallet.app.v1', 'newer snapshot');
+  run('showStorageUpdateNotice = function () {}');
+  assert.equal(run('saveData(createDefaultData()).ok'), false);
+  assert.deepEqual([...values], [['visualWallet.app.v1', 'newer snapshot']]);
+});
+
+test('feedback only accepts Google Forms and removes prefilled query parameters', () => {
+  const { run } = wallet();
+  const source = run('getFeedbackUrl.toString()');
+  const url = setting => vm.runInNewContext('(' + source + ')()', { URL, FEEDBACK_FORM_URL: setting });
+  assert.equal(url(''), null);
+  assert.equal(url('https://docs.google.com/document/d/test'), null);
+  assert.equal(url('https://docs.google.com/forms/d/e/test/viewform?entry.1=example#fragment'),
+    'https://docs.google.com/forms/d/e/test/viewform');
+});

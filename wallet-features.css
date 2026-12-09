@@ -1,0 +1,57 @@
+.wallet-settings h2 { font-size: 1rem; }
+.wallet-settings h3 { font-size: .9375rem; }
+.wallet-settings p { font-size: .875rem; }
+.wallet-settings-grid { display: grid; gap: 1rem; }
+.wallet-settings .settings-section { margin-top: 0; }
+.wallet-settings .field__input { min-width: 0; }
+.wallet-setup-actions { margin-top: 1rem; }
+.wallet-budget-data {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .25rem .75rem;
+  font-size: .875rem;
+}
+.wallet-budget-data dd { text-align: right; font-weight: 600; }
+.wallet-month-select { margin-bottom: 1rem; }
+#csv-scope, #csv-month-field, .wallet-rollover { margin-bottom: .75rem; }
+.wallet-rollover { border: 0; min-width: 0; }
+.wallet-rollover legend { font-weight: 700; }
+.wallet-rollover p { font-size: .875rem; }
+.wallet-rollover label:has(input) {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: var(--min-touch);
+}
+.wallet-rollover input[type="radio"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-primary);
+}
+#budget-preview {
+  display: block;
+  margin-top: .75rem;
+  padding: .625rem;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  white-space: pre-line;
+}
+.wallet-demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  padding: .375rem 1rem;
+  background: #eff6ff;
+  color: var(--color-primary-dk);
+  border-bottom: 1px solid #bfdbfe;
+}
+.wallet-demo-banner button { font-size: .875rem; }
+.app-header { flex-wrap: wrap; }
+.app-tab { min-height: var(--min-touch); }
+.wallet-settings .btn { white-space: normal; }
+.wallet-settings .guide-launch { align-self: flex-start; margin-inline-start: 0; }

@@ -45,6 +45,7 @@
     opener = button;
     showStep(0);
     dialog.showModal();
+    if (demoMode) return;
     try {
       localStorage.setItem(seenKey, '1');
     } catch {
@@ -92,7 +93,8 @@
   });
 
   function addGuideButton() {
-    const target = document.querySelector('#app .app-header, #app .setup-page .container, #app .corruption-card');
+    const target = document.querySelector('#app .guide-settings') ||
+      document.querySelector('#app .app-header, #app .setup-page .container, #app .corruption-card');
     if (!target || target.querySelector('.guide-launch')) return;
     const button = document.createElement('button');
     button.type = 'button';

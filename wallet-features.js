@@ -1,0 +1,413 @@
+'use strict';
+
+// 回答用の Google フォーム URL。空欄の間は準備中と表示する。
+const FEEDBACK_FORM_URL = '';
+
+let demoMode = false;
+let activeMonth = '';
+let loadedPrimary = null;
+
+function walletNavigation(current) {
+  const tabs = [
+    ['home', 'ホーム'],
+    ['review', '振り返り'],
+    ['settings', '設定'],
+  ];
+  return '<nav class="app-tabs" aria-label="画面の切り替え">' +
+    tabs.map(([page, label]) => {
+      const active = page === current;
+      return '<button type="button" class="app-tab' + (active ? ' app-tab--active' : '') +
+        '" id="' + page + '-tab"' + (active ? ' aria-current="page"' : '') + '>' + label + '</button>';
+    }).join('') + '</nav>';
+}
+
+function bindWalletNavigation() {
+  document.getElementById('home-tab')?.addEventListener('click', showHomeScreen);
+  document.getElementById('review-tab')?.addEventListener('click', () => {
+    if (appData?.periods.length) showReviewScreen();
+    else showSetupScreen();
+  });
+  document.getElementById('settings-tab')?.addEventListener('click', showSettingsScreen);
+}
+
+function resetWalletSession() {
+  clearUndoState();
+  sessionAnswerCount = 0;
+  sessionSkipped.clear();
+  pendingAnimation = null;
+  isSubmitting = false;
+  document.getElementById('storage-update-notice')?.remove();
+}
+
+function refreshWalletMonth() {
+  const month = getLocalYearMonth();
+  if (!activeMonth || activeMonth === month ||
+      document.getElementById('import-confirm-btn')) return false;
+  resetWalletSession();
+  if (demoMode) startWalletDemo();
+  else if (appData) showHomeScreen();
+  else if (document.getElementById('setup-form')) showSetupScreen();
+  else activeMonth = month;
+  return true;
+}
+
+function previousWalletMonth(data, date) {
+  const month = getLocalYearMonth(date);
+  const prior = (data?.periods || []).reduce((latest, period) => {
+    if (period.yearMonth >= month || (latest && period.yearMonth <= latest.yearMonth)) return latest;
+    return period;
+  }, null);
+  if (!prior) return null;
+  const balance = calcBalance(data, prior.id);
+  return {
+    month: prior.yearMonth,
+    balance,
+    maximum: Number.isSafeInteger(balance) ? Math.max(0, balance) : 0,
+  };
+}
+
+function getCarryoverAmount(previous, selection) {
+  if (!previous || previous.maximum === 0 || selection.mode === 'none') return 0;
+  if (selection.mode === 'full') return previous.maximum;
+  if (selection.mode !== 'partial') return null;
+  const raw = normalizeInput(selection.amount);
+  const value = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  return Number.isSafeInteger(value) && value > 0 && value <= previous.maximum ? value : null;
+}
+
+function prepareMonthlyBudget(data, date, opening, selection) {
+  const month = getLocalYearMonth(date);
+  if (getCurrentPeriod(data, date)) return { ok: false, error: 'この月の予算はすでに設定されています。' };
+  if (data.periods.some(period => period.yearMonth > month)) {
+    return { ok: false, error: 'この月より新しい予算が保存されています。端末の日付を確認してください。' };
+  }
+  const carryover = getCarryoverAmount(previousWalletMonth(data, date), selection);
+  if (carryover === null) return { ok: false, error: '繰り越し方法を選び、一部の場合は残高以内の金額を入力してください。' };
+  if (!Number.isSafeInteger(opening + carryover)) {
+    return { ok: false, error: '予算と繰り越しの合計金額が大きすぎます。' };
+  }
+  data.settings.monthlyBudget = opening;
+  data.appVersion = APP_VERSION;
+  ensurePeriod(data, date, opening).carryover = carryover;
+  return { ok: true };
+}
+
+function withBudgetLock(form, submit) {
+  const button = document.getElementById('setup-submit');
+  if (button.disabled) return;
+  button.disabled = true;
+  const run = () => { if (form.isConnected) submit(); };
+  const unlock = () => { button.disabled = false; };
+  if (!demoMode && navigator.locks?.request) {
+    navigator.locks.request(STORAGE_KEY + '.monthly-budget', run).catch(() => {
+      if (form.isConnected) showSummary('error-summary', 'error-summary-list', ['予算設定を完了できませんでした。']);
+    }).finally(unlock);
+    return;
+  }
+  try { run(); } finally { unlock(); }
+}
+
+function readCarryover() {
+  return {
+    mode: document.querySelector('input[name="carryover"]:checked')?.value,
+    amount: document.getElementById('carryover-amount')?.value || '',
+  };
+}
+
+function bindWalletSetup() {
+  document.getElementById('setup-demo').addEventListener('click', startWalletDemo);
+  document.getElementById('setup-settings').addEventListener('click', showSettingsScreen);
+  const now = new Date();
+  const prior = previousWalletMonth(appData, now);
+  if (!prior) return;
+  document.getElementById('budget-month-label').textContent =
+    getLocalYearMonth(now) + 'の自由に使えるお金を入力します';
+  const group = document.getElementById('rollover-fields');
+  group.innerHTML = `
+    <fieldset class="wallet-rollover">
+      <legend>残高の繰り越し</legend>
+      <p id="previous-balance"></p>
+      ${prior.maximum > 0 ? `
+        <label><input type="radio" name="carryover" value="full">全額繰り越す</label>
+        <label><input type="radio" name="carryover" value="partial">一部を繰り越す</label>
+        <label><input type="radio" name="carryover" value="none">繰り越さない</label>
+        <div id="carryover-partial" hidden>
+          <label for="carryover-amount" class="field__label">繰り越す金額（円）</label>
+          <input class="field__input" id="carryover-amount" type="text" inputmode="numeric" autocomplete="off" disabled>
+        </div>
+      ` : '<p>繰り越しできる残高はありません。</p>'}
+      <p>確定した金額は、過去の支出を編集しても変わりません。</p>
+      <output id="budget-preview" aria-live="polite"></output>
+    </fieldset>`;
+  document.getElementById('previous-balance').textContent =
+    prior.month + 'の残高（直近の予算設定月） ' + formatCurrency(prior.balance) + ' 円';
+  const budgetInput = document.getElementById('budget-input');
+  const partial = document.getElementById('carryover-partial');
+  const amount = document.getElementById('carryover-amount');
+  function updatePreview() {
+    const selection = readCarryover();
+    if (partial) {
+      partial.hidden = selection.mode !== 'partial';
+      amount.disabled = partial.hidden;
+    }
+    const budget = validateAmount(budgetInput.value);
+    const carryover = getCarryoverAmount(prior, selection);
+    const yen = value => value === null ? '—' : formatCurrency(value) + ' 円';
+    const total = budget.ok && carryover !== null && Number.isSafeInteger(budget.value + carryover)
+      ? budget.value + carryover : null;
+    document.getElementById('budget-preview').textContent =
+      '新しい月の予算 ' + yen(budget.ok ? budget.value : null) +
+      '\n繰り越す金額 ' + yen(carryover) + '\n利用できる合計 ' + yen(total);
+  }
+  group.addEventListener('input', updatePreview);
+  budgetInput.addEventListener('input', updatePreview);
+  updatePreview();
+}
+
+function latestWalletPeriod(data) {
+  return data.periods.reduce((latest, period) =>
+    !latest || period.yearMonth > latest.yearMonth ? period : latest, null);
+}
+
+function fillWalletMonths(select, selected) {
+  const periods = [...(appData?.periods || [])].sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
+  select.replaceChildren(...periods.map(period => new Option(period.yearMonth, period.id)));
+  if (selected) select.value = selected;
+}
+
+function getFeedbackUrl() {
+  try {
+    const url = new URL(FEEDBACK_FORM_URL);
+    const googleForm = (url.hostname === 'docs.google.com' && url.pathname.startsWith('/forms/')) ||
+      url.hostname === 'forms.gle';
+    if (url.protocol !== 'https:' || !googleForm || url.username || url.password || url.port) return null;
+    return url.origin + url.pathname;
+  } catch {
+    return null;
+  }
+}
+
+function showSettingsScreen() {
+  if (refreshWalletMonth()) return;
+  activeMonth = getLocalYearMonth();
+  clearUndoState();
+  const period = appData && getCurrentPeriod(appData);
+  renderScreen(`
+    <div class="page wallet-settings" role="main">
+      <header class="app-header">
+        <h1 class="app-header__title" tabindex="-1">設定</h1>
+        ${walletNavigation('settings')}
+      </header>
+      <div class="container wallet-settings-grid">
+        <section class="card settings-section" aria-labelledby="budget-settings-title">
+          <h2 id="budget-settings-title">予算管理</h2>
+          ${period ? `
+            <dl class="wallet-budget-data">
+              <dt>今月の予算</dt><dd>${formatCurrency(period.opening)} 円</dd>
+              <dt>繰り越した残高</dt><dd>${formatCurrency(period.carryover)} 円</dd>
+              <dt>追加した自由費</dt><dd>${formatCurrency(period.added)} 円</dd>
+              <dt>今月利用できる合計</dt><dd>${formatCurrency(period.opening + period.carryover + period.added)} 円</dd>
+            </dl>
+            <p>次の月の予算設定で、残高をいくら繰り越すか選べます。</p>
+            <form id="add-funds-form" novalidate>
+              <label for="add-funds-input" class="field__label">自由費を追加（円）</label>
+              <div class="settings-inline">
+                <input class="field__input" id="add-funds-input" type="text" inputmode="numeric" autocomplete="off" aria-describedby="add-funds-error" placeholder="例: 5000">
+                <button class="btn btn--outline" type="submit">追加</button>
+              </div>
+              <span class="field__error" id="add-funds-error" role="alert" hidden></span>
+            </form>
+          ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">今月の予算と繰り越しを設定</button>'}
+        </section>
+        <section class="card settings-section guide-settings" aria-labelledby="display-settings-title">
+          <h2 id="display-settings-title">表示・操作設定</h2>
+          ${appData ? '<label class="settings-toggle"><input type="checkbox" id="reduce-motion-toggle">動きを減らす</label>' : ''}
+        </section>
+        ${demoMode ? '' : `
+          <section class="card settings-section" aria-labelledby="data-settings-title">
+            <h2 id="data-settings-title">データ管理</h2>
+            <p>JSONはバックアップ・復元用です。CSVはExcelやGoogleスプレッドシートでの閲覧・分析用です。</p>
+            <div class="settings-actions">
+              <button class="btn btn--outline" type="button" id="export-json-btn" ${appData ? '' : 'disabled'}>JSONを書き出す</button>
+              <button class="btn btn--outline" type="button" id="import-json-btn">JSONを読み込む</button>
+              <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+            </div>
+            ${appData ? `
+              <form id="csv-form">
+                <label class="field__label" for="csv-scope">CSVの出力範囲</label>
+                <select class="field__input" id="csv-scope">
+                  <option value="current">今月のデータ</option>
+                  <option value="month">指定した月のデータ</option>
+                  <option value="all">すべての月のデータ</option>
+                </select>
+                <div id="csv-month-field" hidden>
+                  <label class="field__label" for="csv-month">対象年月</label>
+                  <select class="field__input" id="csv-month" disabled></select>
+                </div>
+                <button class="btn btn--outline" type="submit">CSVを書き出す</button>
+              </form>
+              <button class="btn btn--danger" type="button" id="reset-step1-btn">全データを削除</button>
+              <div class="confirm-box" id="confirm-box" role="group" aria-label="全データの削除を確認" hidden>
+                <p class="confirm-box__text">保存した全月の予算、支出履歴、満足度が消えます。この操作は元に戻せません。必要なデータは先にJSONでバックアップしてください。</p>
+                <p class="field__error" role="alert" id="reset-error" hidden></p>
+                <div class="btn-group">
+                  <button class="btn btn--outline" type="button" id="reset-cancel-btn">キャンセル</button>
+                  <button class="btn btn--danger" type="button" id="reset-confirm-btn">全データを削除する</button>
+                </div>
+              </div>` : ''}
+          </section>`}
+        <section class="card settings-section" aria-labelledby="other-settings-title">
+          <h2 id="other-settings-title">その他</h2>
+          <p>デモではサンプルの予算と支出を使って操作を試せます。</p>
+          <button class="btn btn--outline" type="button" id="settings-demo">${demoMode ? 'デモを初期状態に戻す' : 'デモを試す'}</button>
+          <h3>ご意見・改善提案</h3>
+          <p id="feedback-state"></p>
+          <p>Visual Wallet バージョン ${APP_VERSION}</p>
+        </section>
+        <p id="settings-message" class="settings-message" role="status"></p>
+      </div>
+    </div>`);
+  bindWalletNavigation();
+  bindWalletSettings();
+  document.querySelector('.wallet-settings h1').focus();
+}
+
+function bindWalletSettings() {
+  document.getElementById('open-budget-setup')?.addEventListener('click', showSetupScreen);
+  document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
+  document.getElementById('add-funds-form')?.addEventListener('submit', handleAddFunds);
+  document.getElementById('export-json-btn')?.addEventListener('click', handleExportJson);
+  const file = document.getElementById('import-json-input');
+  file?.addEventListener('change', handleImportFile);
+  document.getElementById('import-json-btn')?.addEventListener('click', () => file.click());
+  document.getElementById('reset-step1-btn')?.addEventListener('click', handleResetStep1);
+  document.getElementById('reset-confirm-btn')?.addEventListener('click', handleResetStep2Confirm);
+  document.getElementById('reset-cancel-btn')?.addEventListener('click', handleResetStep2Cancel);
+  const motion = document.getElementById('reduce-motion-toggle');
+  if (motion) {
+    motion.checked = !!appData.settings.reduceMotion;
+    motion.addEventListener('change', () => {
+      const previous = appData.settings.reduceMotion;
+      appData.settings.reduceMotion = motion.checked;
+      const saved = saveData(appData);
+      if (!saved.ok) {
+        appData.settings.reduceMotion = previous;
+        motion.checked = !!previous;
+        showSettingsMessage(saved.error, true);
+      }
+    });
+  }
+
+  const feedback = document.getElementById('feedback-state');
+  const url = getFeedbackUrl();
+  if (url) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = 'btn btn--outline';
+    link.textContent = 'Googleフォームを開く（別タブ）';
+    feedback.appendChild(link);
+  } else {
+    feedback.textContent = 'ご意見フォームは準備中です。';
+  }
+  bindCsvExport();
+}
+
+function downloadWalletFile(content, type, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function csvField(value) {
+  let text = String(value ?? '');
+  if (typeof value !== 'number' && /^(?:[\t\r\n]|[\s\u200B-\u200F\u2060]*[=+\-@＝＋－＠])/.test(text)) {
+    text = "'" + text;
+  }
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function walletCsv(data, periodIds) {
+  const periods = new Map(data.periods.map(period => [period.id, period.yearMonth]));
+  const labels = { 1: '満足していない', 2: 'どちらともいえない', 3: '満足している' };
+  const rows = [['支出日', '支出時刻', '支出金額', 'カテゴリー', 'メモ', '満足度', '満足度の回答状況', '満足度の回答日時', '対象年月']];
+  data.transactions.forEach(tx => {
+    if (tx.deletedAt != null || (periodIds && !periodIds.has(tx.periodId))) return;
+    const date = new Date(tx.occurredAt);
+    const atEntry = new Date(date.getTime() - (tx.timezoneOffsetMinutes || 0) * 60000);
+    const time = Number.isFinite(atEntry.getTime()) ? atEntry.toISOString().slice(11, 19) : '';
+    const sat = getSatisfactionObj(tx);
+    const answered = sat.status === 'answered' && Object.hasOwn(labels, sat.value);
+    rows.push([tx.localDate, time, tx.amount, tx.category, tx.memo,
+      answered ? labels[sat.value] : '', answered ? '回答済み' : '未回答',
+      answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7)]);
+  });
+  return '\uFEFF' + rows.map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n';
+}
+
+function bindCsvExport() {
+  const form = document.getElementById('csv-form');
+  if (!form) return;
+  const scope = document.getElementById('csv-scope');
+  const month = document.getElementById('csv-month');
+  fillWalletMonths(month, getCurrentPeriod(appData)?.id);
+  scope.addEventListener('change', () => {
+    month.disabled = scope.value !== 'month';
+    document.getElementById('csv-month-field').hidden = month.disabled;
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (demoMode || refreshWalletMonth()) return;
+    const period = scope.value === 'month' ? month.value : getCurrentPeriod(appData)?.id;
+    const ids = scope.value === 'all' ? null : new Set(period ? [period] : []);
+    downloadWalletFile(walletCsv(appData, ids), 'text/csv;charset=utf-8', 'visual-wallet-expenses.csv');
+    showSettingsMessage('CSVを書き出しました。');
+  });
+}
+
+function createWalletDemo(now) {
+  const data = createDefaultData();
+  data.settings.monthlyBudget = 10000;
+  const period = ensurePeriod(data, now, 10000);
+  const examples = [
+    [500, '楽しみ', 'コンビニ', 2],
+    [1500, '経験・思い出', '友人との外出', 3],
+    [1200, '自己投資', '書籍購入', 3],
+    [150, '生活に必要', '飲み物', null],
+  ];
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const sampleTime = Math.max(monthStart.getTime(), now.getTime() - 36 * 60 * 60 * 1000);
+  data.transactions = examples.map(([amount, category, memo, rating], index) => {
+    const occurred = new Date(Math.min(now.getTime(), sampleTime + index * 3600000));
+    const tx = createTransaction(period.id, amount, category, memo, occurred);
+    tx.eligibleAt = now.toISOString();
+    if (rating !== null) tx.satisfaction = { status: 'answered', value: rating, answeredAt: now.toISOString(), needsReview: false };
+    return tx;
+  });
+  return data;
+}
+
+function startWalletDemo() {
+  resetWalletSession();
+  demoMode = true;
+  appData = createWalletDemo(new Date());
+  showHomeScreen();
+}
+
+function addDemoBanner() {
+  const banner = document.createElement('aside');
+  banner.className = 'wallet-demo-banner';
+  banner.innerHTML = '<strong>デモモード</strong><button class="btn btn--outline" type="button">通常モードに戻る</button>';
+  banner.querySelector('button').addEventListener('click', () => {
+    resetWalletSession();
+    demoMode = false;
+    init();
+  });
+  getAppRoot().prepend(banner);
+}

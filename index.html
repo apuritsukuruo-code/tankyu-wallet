@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   index.html — Visual Wallet アプリのエントリポイント
-  すべての画面はこの1ファイルの中の <div id="app"> に JS で描画します。
+  各画面は <div id="app"> に JS で描画します。
   外部フォント・外部ライブラリは一切読み込みません。
 -->
 <html lang="ja">
@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Visual Wallet</title>
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-aI0cR/kldlAOvBl13xKpreTyEHpkfe5qV3nSflCVH4s=' 'sha256-fyKQiA4zVuG9scNVrW1Mqq+qrQ36GIEEaE472VYACdg=' 'sha256-CkiTdu5C5Vs8cyo7cxO0EuGCwqSAnKzoGnNKThGZ7Ig=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-k4aUj7Rh007UdUQnZMhG+qTG2xDNVR+399Ae3b+PMXs=' 'sha256-KRX6NFHELkamNVmeYYyP6xB5B+MkF5M6opjNj+B5rUk='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-z46/72DMrlAmVWZ5Zni8Xefv7i9b2DeYqKumf23o7qA=' 'sha256-bdxsReEVJwlfs6huMqX2u8vCRVMFVsS0jM2iChXlXfo=' 'sha256-cMJEDKG4ezJ7C945rqBm253mjgI692meRgqFP5rwlbw=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-W8kq7gVBekpQYLiyMarNV6qrhSJIV7oe9GzY2r3Aodg=' 'sha256-VzaZiSx1Ca4AsWZ8ifC/tP44pxjkX69sDB24gt9XWjQ='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -19,7 +19,8 @@
 *,*:before,*:after{box-sizing:border-box;margin:0;padding:0}:root{--color-bg: #f5f7fa;--color-surface: #ffffff;--color-border: #d1d9e0;--color-primary: #2563eb;--color-primary-dk: #1d4ed8;--color-danger: #dc2626;--color-danger-dk: #b91c1c;--color-text: #1e293b;--color-text-sub: #64748b;--color-success: #16a34a;--radius: 8px;--radius-lg: 12px;--shadow: 0 1px 4px rgba(0, 0, 0, .08);--shadow-md: 0 4px 16px rgba(0, 0, 0, .12);--font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;--min-touch: 44px}html{font-size:100%}body{font-family:var(--font-sans);background:var(--color-bg);color:var(--color-text);line-height:1.6;min-height:100dvh}.loading-msg{padding:2rem;text-align:center;color:var(--color-text-sub)}.page{display:flex;flex-direction:column;min-height:100dvh}.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:1.5rem}.container{width:100%;max-width:480px;margin:0 auto;padding:1rem}.page-title{font-size:1.25rem;font-weight:700;color:var(--color-text);margin-bottom:.25rem}.page-subtitle{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.5rem}.app-header{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}.app-header__title{font-size:1rem;font-weight:700;color:var(--color-primary)}.field{margin-bottom:1.25rem}.category-field{border:0;min-width:0}.field__label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin-bottom:.375rem}.field__hint{font-size:.8125rem;color:var(--color-text-sub);margin-bottom:.375rem;display:block}.field__input{display:block;width:100%;min-height:var(--min-touch);padding:.625rem .75rem;font-size:1rem;font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1.5px solid var(--color-border);border-radius:var(--radius);transition:border-color .15s;appearance:none}.field__input:focus{outline:3px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}.field__input--error{border-color:var(--color-danger)}.field__input--error:focus{outline-color:var(--color-danger)}.field__error{display:block;font-size:.8125rem;color:var(--color-danger);margin-top:.375rem}.error-summary{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1.25rem}.error-summary__title{font-size:.9375rem;font-weight:700;color:var(--color-danger);margin-bottom:.375rem}.error-summary__list{list-style:disc;padding-left:1.25rem;font-size:.875rem;color:var(--color-danger)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--min-touch);padding:.625rem 1.25rem;font-size:1rem;font-family:inherit;font-weight:600;border-radius:var(--radius);border:1.5px solid transparent;cursor:pointer;transition:background .15s,opacity .15s;text-decoration:none;white-space:nowrap}.btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.btn--primary{background:var(--color-primary);color:#fff;width:100%}.btn--primary:hover{background:var(--color-primary-dk)}.btn--danger{background:var(--color-danger);color:#fff}.btn--danger:hover{background:var(--color-danger-dk)}.btn--outline{background:transparent;color:var(--color-text-sub);border-color:var(--color-border)}.btn--outline:hover{background:var(--color-bg)}.btn-group{display:flex;gap:.75rem;flex-wrap:wrap}.setup-page{padding-top:2.5rem}.setup-page .container{display:flex;flex-direction:column;gap:0}.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:#1e40af;margin-bottom:1.25rem}.info-box p+p{margin-top:.375rem}.home-page{flex:1;display:flex;flex-direction:column}.home-page .container{display:flex;flex-direction:column;gap:1rem}.balance-card{text-align:center;padding:2rem 1.5rem}.balance-card__label{font-size:.875rem;color:var(--color-text-sub);margin-bottom:.5rem}.balance-card__amount{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--color-text);letter-spacing:-.02em}.balance-card__currency{font-size:1.25rem;font-weight:600;color:var(--color-text-sub);margin-left:.25rem}.coming-soon{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:var(--color-success);text-align:center}.reset-section{margin-top:auto;padding-top:.5rem}.reset-section__title{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);margin-bottom:.5rem}.confirm-box{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:1rem;margin-top:.75rem}.confirm-box__text{font-size:.875rem;color:var(--color-danger);margin-bottom:.75rem}.corruption-page{padding-top:2.5rem}.corruption-card{border-color:var(--color-danger);border-width:2px}.corruption-card__icon{font-size:2rem;margin-bottom:.75rem;display:block}.corruption-card__title{font-size:1.125rem;font-weight:700;color:var(--color-danger);margin-bottom:.5rem}.corruption-card__desc{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.25rem}.corruption-card__actions{display:flex;flex-direction:column;gap:.75rem}.app-tabs{display:flex;gap:.25rem;margin-top:.625rem}.app-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-text-sub);font:inherit;font-size:.875rem;font-weight:600;padding:.375rem .75rem;cursor:pointer}.app-tab--active{color:var(--color-primary);border-bottom-color:var(--color-primary)}.app-tab:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-summary{display:flex;flex-direction:column;gap:1rem}.review-summary__title,.review-distribution__title,.review-feedback__title{color:var(--color-text);font-size:1rem;font-weight:700}.review-summary__lead,.review-caution,.review-empty{color:var(--color-text-sub);font-size:.875rem;line-height:1.6}.review-summary__lead strong{color:var(--color-text)}.review-distribution,.review-category-card,.review-candidates{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem}.review-feedback{display:flex;flex-direction:column;gap:.75rem}.review-feedback__cards{display:grid;gap:.75rem}.review-feedback__card{background:var(--color-surface);border:1px solid var(--color-border);border-left:4px solid var(--color-primary);border-radius:var(--radius);padding:.875rem}.review-feedback__card--satisfied{border-left-color:#16a34a}.review-feedback__card--insight{border-left-color:#d97706}.review-feedback__card--action,.review-feedback__card--insufficient{border-left-color:#64748b}.review-feedback__card-title{color:var(--color-text);font-size:.875rem;margin:0}.review-feedback__text{color:var(--color-text-sub);font-size:.8125rem;line-height:1.6;margin-top:.375rem}.review-bars{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}.review-bar__label{display:flex;justify-content:space-between;gap:.75rem;font-size:.8125rem;color:var(--color-text);line-height:1.4}.review-bar__track{background:#e2e8f0;border-radius:99px;height:.625rem;margin-top:.25rem;overflow:hidden}.review-bar__fill{display:block;width:100%;height:.625rem;border:0;border-radius:inherit;background:#e2e8f0}.review-bar__fill::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}.review-bar__fill::-webkit-progress-value{border-radius:inherit}.review-bar__fill::-moz-progress-bar{border-radius:inherit}.review-bar__fill--value3::-webkit-progress-value{background:#16a34a}.review-bar__fill--value2::-webkit-progress-value{background:#d97706}.review-bar__fill--value1::-webkit-progress-value{background:#dc2626}.review-bar__fill--pending::-webkit-progress-value{background:#64748b}.review-bar__fill--value3::-moz-progress-bar{background:#16a34a}.review-bar__fill--value2::-moz-progress-bar{background:#d97706}.review-bar__fill--value1::-moz-progress-bar{background:#dc2626}.review-bar__fill--pending::-moz-progress-bar{background:#64748b}.review-categories{display:flex;flex-direction:column;gap:.625rem}.review-category-card{padding:.75rem}.review-category-card h4{color:var(--color-text);font-size:.875rem;margin:0}.review-category-card__amount{color:var(--color-text-sub);font-size:.8125rem;margin-top:.25rem}.review-category-card .review-bars{gap:.5rem}.review-category-card .review-bar__track{height:.5rem}.review-caution{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);color:#92400e;padding:.75rem}.review-candidates{border-left:4px solid #94a3b8}.review-candidates__title{color:var(--color-text);font-size:.875rem;margin:0}.review-candidates__note,.review-candidates__item{color:var(--color-text-sub);font-size:.8125rem;line-height:1.5;margin-top:.375rem}.settings-section{display:flex;flex-direction:column;gap:.75rem;margin-top:1.25rem}.settings-section__title{font-size:.9375rem;color:var(--color-text)}.settings-toggle{display:flex;align-items:center;gap:.625rem;min-height:var(--min-touch);font-size:.875rem;font-weight:600}.settings-toggle input{width:1.25rem;height:1.25rem;accent-color:var(--color-primary)}.settings-inline{display:flex;align-items:center;gap:.5rem}.settings-inline .field__input{flex:1}.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem}.file-label{display:inline-flex;align-items:center;justify-content:center}.settings-message{color:var(--color-text-sub);font-size:.8125rem}.settings-message--error{color:var(--color-danger)}.feedback-section{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--color-border)}.feedback-section__description{color:var(--color-text-sub);font-size:.875rem}.feedback-section .btn:disabled{cursor:not-allowed;opacity:.5}.storage-update-notice{position:fixed;z-index:1100;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:480px;margin:auto;padding:.75rem 1rem;background:var(--color-text);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow-md);font-size:.8125rem}.storage-update-notice .btn{white-space:nowrap}.modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#0f172a8c}.modal{width:min(100%,420px);max-height:calc(100dvh - 2rem);overflow:auto;background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:1.25rem}.modal h2{font-size:1.125rem;margin-bottom:.625rem}.modal p{font-size:.875rem;color:var(--color-text-sub)}.import-summary{display:grid;grid-template-columns:1fr auto;gap:.375rem 1rem;margin:1rem 0;font-size:.875rem}.import-summary dd{font-weight:700}.modal-warning{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:.625rem}.modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}@media(max-width:360px){.app-header{align-items:flex-start;flex-direction:column}.settings-actions .btn{flex:1 1 100%}}@media(min-width:480px){.card{padding:2rem}.container{padding:1.5rem}.balance-card__amount{font-size:3rem}}@media(min-width:768px){.setup-page,.corruption-page{padding-top:4rem}.home-page .container{gap:1.5rem}}.wallet-section{padding:1.125rem 1rem 1rem}.wallet-section__header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}.wallet-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);line-height:1.2}.wallet-badge{font-size:.6875rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d;white-space:nowrap;flex-shrink:0}.wallet-visual{display:flex;flex-direction:column;gap:.875rem}.wallet-notes{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:flex-end}.wallet-divider{height:1px;background:var(--color-border);opacity:.6;margin:0}.wallet-coins{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end}.wallet-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1rem 0 .5rem}.note-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.note-stack,.coin-stack{position:relative}.note-item,.coin-item{position:absolute}.note-stack--1{width:160px;height:76px}.note-stack--2{width:165px;height:80px}.note-stack--3{width:170px;height:84px}.note-stack--4{width:175px;height:88px}.note-stack--5{width:180px;height:92px}.note-stack--6{width:185px;height:96px}.note-item--denom-10000,.note-item--denom-5000,.note-item--denom-1000{width:160px}.note-item--offset-0{left:0;top:0}.note-item--offset-1{left:5px;top:4px}.note-item--offset-2{left:10px;top:8px}.note-item--offset-3{left:15px;top:12px}.note-item--offset-4{left:20px;top:16px}.note-item--offset-5{left:25px;top:20px}.note-item--z-1{z-index:1}.note-item--z-2{z-index:2}.note-item--z-3{z-index:3}.note-item--z-4{z-index:4}.note-item--z-5{z-index:5}.note-item--z-6{z-index:6}.note-item svg{width:160px;height:auto;display:block;border-radius:3px;box-shadow:0 1px 4px #271f192e;transition:box-shadow .15s}.coin-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.coin-stack--denom-500{--coin-size: 52px}.coin-stack--denom-100{--coin-size: 44px}.coin-stack--denom-50{--coin-size: 40px}.coin-stack--denom-10{--coin-size: 46px}.coin-stack--denom-5{--coin-size: 42px}.coin-stack--denom-1{--coin-size: 38px}.coin-stack--1{width:var(--coin-size);height:var(--coin-size)}.coin-stack--2{width:calc(var(--coin-size) + 4px);height:calc(var(--coin-size) + 3px)}.coin-stack--3{width:calc(var(--coin-size) + 8px);height:calc(var(--coin-size) + 6px)}.coin-stack--4{width:calc(var(--coin-size) + 12px);height:calc(var(--coin-size) + 9px)}.coin-stack--5{width:calc(var(--coin-size) + 16px);height:calc(var(--coin-size) + 12px)}.coin-stack--6{width:calc(var(--coin-size) + 20px);height:calc(var(--coin-size) + 15px)}.coin-item--denom-500{width:52px;height:52px}.coin-item--denom-100{width:44px;height:44px}.coin-item--denom-50{width:40px;height:40px}.coin-item--denom-10{width:46px;height:46px}.coin-item--denom-5{width:42px;height:42px}.coin-item--denom-1{width:38px;height:38px}.coin-item--offset-0{left:0;top:0}.coin-item--offset-1{left:4px;top:3px}.coin-item--offset-2{left:8px;top:6px}.coin-item--offset-3{left:12px;top:9px}.coin-item--offset-4{left:16px;top:12px}.coin-item--offset-5{left:20px;top:15px}.coin-item--z-1{z-index:1}.coin-item--z-2{z-index:2}.coin-item--z-3{z-index:3}.coin-item--z-4{z-index:4}.coin-item--z-5{z-index:5}.coin-item--z-6{z-index:6}.coin-item svg{width:100%;height:100%;display:block}.denom-label{font-size:.6875rem;color:var(--color-text-sub);white-space:nowrap}.count-badge{background:#0f172ac7;color:#fff;font-size:.8125rem;font-weight:700;padding:2px 7px;border-radius:5px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);position:absolute;top:4px;right:4px;z-index:99}.count-badge--coin{font-size:.75rem;padding:1px 5px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.spend-page{display:flex;flex-direction:column;min-height:100dvh}.spend-page .container{display:flex;flex-direction:column;gap:1rem;padding-top:1.25rem}.btn-back{background:none;border:none;color:var(--color-primary);font-size:.9375rem;font-family:inherit;cursor:pointer;padding:0;min-height:var(--min-touch);display:flex;align-items:center}.btn-back:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}.balance-hint{font-size:.875rem;color:var(--color-text-sub)}.balance-hint strong{color:var(--color-text)}.field__required{color:var(--color-danger);margin-left:.2em}.field__optional{font-size:.8125rem;color:var(--color-text-sub);font-weight:400}.category-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.cat-btn{font-size:.875rem;font-family:inherit;font-weight:500;padding:.4375rem .875rem;border-radius:99px;border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;min-height:var(--min-touch);transition:background .12s,border-color .12s,color .12s}.cat-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}.cat-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.cat-btn--selected{background:var(--color-primary);border-color:var(--color-primary);color:#fff}.btn--spend{width:100%;margin-top:1rem;font-size:1rem}.btn--sm{min-height:36px;font-size:.875rem;padding:.3125rem .875rem}.wallet-anim-wrapper{position:relative}.wallet-overlay{position:absolute;inset:0;z-index:10;border-radius:var(--radius-lg);overflow:hidden;opacity:1;transition:opacity .6s ease;pointer-events:none}.wallet-overlay--fade{opacity:0}.spend-tray{background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius);padding:.875rem 1rem 1rem;opacity:1;transition:opacity .6s ease}.spend-tray__label{font-size:1rem;font-weight:700;color:var(--color-text);margin-bottom:.625rem}.spend-tray--fade{opacity:0}@media(prefers-reduced-motion:reduce){.wallet-overlay,.spend-tray{transition:none}}.history-section{margin-top:.25rem}.history-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);margin-bottom:.75rem}.history-date-group{margin-bottom:1rem}.history-date-group__date{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);padding-bottom:.375rem;border-bottom:1px solid var(--color-border);margin-bottom:.375rem}.history-items{list-style:none;display:flex;flex-direction:column;gap:.125rem}.history-item{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.625rem .75rem}.history-item__row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.history-item__time{font-size:.75rem;color:var(--color-text-sub);white-space:nowrap;min-width:2.75rem}.history-item__amount{font-size:1rem;font-weight:700;color:var(--color-text);white-space:nowrap}.history-item__category{font-size:.75rem;font-weight:600;padding:.1875rem .5625rem;border-radius:99px;white-space:nowrap;flex-shrink:0}.cat--essential{background:#eff6ff;color:#1d4ed8}.cat--fun{background:#f0fdf4;color:#15803d}.cat--memory{background:#faf5ff;color:#7e22ce}.cat--invest{background:#fff7ed;color:#c2410c}.history-item__actions{display:flex;gap:.375rem;margin-left:auto}.btn-action{font-size:.75rem;font-family:inherit;font-weight:500;padding:.25rem .625rem;border-radius:4px;border:1px solid var(--color-border);background:transparent;cursor:pointer;min-height:32px;transition:background .1s}.btn-action:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}.btn-action--edit{color:var(--color-primary);border-color:#bfdbfe}.btn-action--edit:hover{background:#eff6ff}.btn-action--delete{color:var(--color-danger);border-color:#fecaca}.btn-action--delete:hover{background:#fef2f2}.history-item__memo{font-size:.8125rem;color:var(--color-text-sub);margin-top:.25rem;line-height:1.4}.history-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1.5rem 0}.edit-area{margin-top:.625rem}.edit-form{background:#f8fafc;border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem;display:flex;flex-direction:column;gap:0}.edit-form .field{margin-bottom:.875rem}.edit-form .category-picker{gap:.375rem}.edit-form .cat-btn{font-size:.8125rem;padding:.3125rem .75rem;min-height:36px}.edit-form__note{font-size:.75rem;color:var(--color-text-sub);margin-bottom:.625rem}.edit-form__actions{margin-top:.25rem}.review-card{display:flex;flex-direction:column;gap:.875rem;border-left:4px solid var(--color-primary)}.review-card--rest{border-left-color:var(--color-text-sub);background:#f8fafc}.review-card__rest-title{font-size:.9375rem;font-weight:700;color:var(--color-text)}.review-card__rest-desc{font-size:.875rem;color:var(--color-text-sub)}.review-card__question{font-size:.9375rem;font-weight:600;color:var(--color-text);line-height:1.5}.review-card__memo-area{display:flex;flex-direction:column;gap:.375rem}.btn-memo-toggle{font-size:.8125rem;font-family:inherit;font-weight:500;color:var(--color-primary);background:none;border:none;padding:0;cursor:pointer;text-align:left;min-height:var(--min-touch);width:fit-content}.btn-memo-toggle:hover{text-decoration:underline}.btn-memo-toggle:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-card__memo{font-size:.875rem;color:var(--color-text-sub);background:#f1f5f9;border-radius:var(--radius);padding:.5rem .75rem;line-height:1.5}.review-card__answers{display:flex;flex-direction:column;gap:.5rem}.review-ans-btn{width:100%;font-size:.9375rem;font-family:inherit;font-weight:500;padding:.6875rem 1rem;border-radius:var(--radius);border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;text-align:left;min-height:var(--min-touch);transition:background .1s,border-color .1s,color .1s}.review-ans-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.review-ans-btn--positive{border-color:#bbf7d0;color:#15803d}.review-ans-btn--positive:hover{background:#f0fdf4;border-color:#86efac}.review-ans-btn--neutral{border-color:#fde68a;color:#92400e}.review-ans-btn--neutral:hover{background:#fffbeb;border-color:#fbbf24}.review-ans-btn--negative{border-color:#fecaca;color:var(--color-danger)}.review-ans-btn--negative:hover{background:#fef2f2;border-color:#f87171}.review-ans-btn--later{color:var(--color-text-sub);font-size:.875rem}.review-ans-btn--later:hover{background:#f8fafc}.review-card__remaining{font-size:.8125rem;color:var(--color-text-sub);text-align:right}.undo-toast{position:fixed;bottom:1.25rem;left:50%;transform:translate(-50%) translateY(120%);z-index:1000;display:flex;align-items:center;gap:.875rem;background:#1e293b;color:#f8fafc;border-radius:var(--radius);padding:.75rem 1rem;box-shadow:var(--shadow-md);min-width:240px;max-width:calc(100vw - 2rem);transition:transform .28s ease;pointer-events:none}.undo-toast--visible{transform:translate(-50%) translateY(0);pointer-events:auto}.undo-toast__msg{font-size:.875rem;flex:1}.undo-toast__btn{font-size:.875rem;font-family:inherit;font-weight:700;color:#7dd3fc;background:none;border:none;cursor:pointer;padding:.25rem .375rem;border-radius:4px;min-height:var(--min-touch);white-space:nowrap}.undo-toast__btn:hover{color:#bae6fd}.undo-toast__btn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}@media(prefers-reduced-motion:reduce){.undo-toast{transition:none}}
 
 </style>
-  <link rel="stylesheet" href="./guide.css">
+    <link rel="stylesheet" href="./guide.css">
+    <link rel="stylesheet" href="./wallet-features.css">
 </head>
   <body>
     <!--
@@ -50,7 +51,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 /**
  * データ構造のバージョン。
@@ -91,14 +92,6 @@ const MEMO_MAX_LENGTH = 60;
 
 /** JSON 読み込みの最大サイズ（1MiB） */
 const IMPORT_MAX_BYTES = 1024 * 1024;
-
-// ---- 開発者フィードバック ---------------------------------------------
-
-/**
- * 開発者へのフィードバックを受け付けるGoogleフォームURL。
- * フォームを用意したら、空文字をそのURLに置き換えてください。
- */
-const FEEDBACK_FORM_URL = '';
 
 </script>
     <script>
@@ -489,8 +482,7 @@ function validateTransaction(rawAmount, category, rawMemo, balance) {
  * @param {string} memo      - メモ（空文字も可）
  * @returns {object} transaction オブジェクト
  */
-function createTransaction(periodId, amount, category, memo) {
-  var now       = new Date();
+function createTransaction(periodId, amount, category, memo, now = new Date()) {
   var localDate = now.getFullYear() + '-' +
     String(now.getMonth() + 1).padStart(2, '0') + '-' +
     String(now.getDate()).padStart(2, '0');
@@ -1083,6 +1075,7 @@ function loadData() {
  * @returns {{ ok: true } | { ok: false, error: string }}
  */
 function saveData(data) {
+  if (demoMode) return { ok: true };
   let json;
   try {
     json = JSON.stringify(data);
@@ -1091,17 +1084,23 @@ function saveData(data) {
   }
 
   try {
+    const currentPrimary = localStorage.getItem(STORAGE_KEY);
+    if (currentPrimary !== loadedPrimary) {
+      showStorageUpdateNotice();
+      return { ok: false, error: '別のタブでデータが変更されました。最新のデータに更新してください。' };
+    }
+
     // ステップ1: 一時キーに書く（本キーを壊さない）
     localStorage.setItem(STORAGE_KEY_TMP, json);
 
     // ステップ2: 現在の本キーの値を前回キーへ退避
-    const currentPrimary = localStorage.getItem(STORAGE_KEY);
     if (currentPrimary !== null) {
       localStorage.setItem(STORAGE_KEY_PREV, currentPrimary);
     }
 
     // ステップ3: 本キーに書く
     localStorage.setItem(STORAGE_KEY, json);
+    loadedPrimary = json;
 
     // ステップ4: 一時キーを削除（不要になった）
     localStorage.removeItem(STORAGE_KEY_TMP);
@@ -1175,9 +1174,13 @@ function saveTransactionEdit(data, txId, edit, updatedAt, saveFn) {
  */
 function deleteAppKeys() {
   try {
+    if (demoMode || localStorage.getItem(STORAGE_KEY) !== loadedPrimary) {
+      return { ok: false, error: '最新のデータに更新してから操作してください。' };
+    }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY_TMP);
     localStorage.removeItem(STORAGE_KEY_PREV);
+    loadedPrimary = null;
     return { ok: true };
   } catch (_) {
     return { ok: false, error: 'データの削除に失敗しました。' };
@@ -1197,6 +1200,7 @@ function importDataJson(raw) {
   if (!parsed.ok) return { ok: false, error: 'JSONを読み込めませんでした。' };
   var migration = migrateData(parsed.data);
   if (!migration.ok) return { ok: false, error: migration.error };
+  normalizeLegacySatisfaction(migration.data);
   var validation = validateImportData(migration.data);
   if (!validation.ok) return { ok: false, error: validation.errors.slice(0, 3).join(' ') };
   return { ok: true, data: migration.data };
@@ -1830,6 +1834,7 @@ function getAppRoot() {
  */
 function renderScreen(html) {
   getAppRoot().innerHTML = html;
+  if (demoMode) addDemoBanner();
 }
 
 // ---- 金額フォーマット ----------------------------------------
@@ -1870,11 +1875,11 @@ function renderSetupScreen() {
       <div class="container">
 
         <h1 class="page-title">今月の予算を設定</h1>
-        <p class="page-subtitle">今月の自由に使えるお金を入力します</p>
+        <p class="page-subtitle" id="budget-month-label">今月の自由に使えるお金を入力します</p>
 
         <div class="info-box" role="note">
           <p>銀行残高ではなく、<strong>今月自分で使い道を決められる金額だけ</strong>を入力してください。</p>
-          <p>残った金額は次の月に持ち越せます。</p>
+          <p>残った金額は次回の予算設定時に繰り越せます。</p>
         </div>
 
         <div id="error-summary" class="error-summary" role="alert"
@@ -1895,10 +1900,16 @@ function renderSetupScreen() {
               placeholder="例: 30000"/>
             <span class="field__error" id="budget-error" role="alert" hidden></span>
           </div>
+          <div id="rollover-fields"></div>
           <button class="btn btn--primary" type="submit" id="setup-submit">
             設定して始める
           </button>
         </form>
+        <div class="settings-actions wallet-setup-actions">
+          <button class="btn btn--outline" id="setup-demo" type="button">デモを試す</button>
+          <button class="btn btn--outline" id="setup-settings" type="button">設定</button>
+        </div>
+        <p id="settings-message" class="settings-message" role="status"></p>
 
       </div>
     </div>
@@ -2021,10 +2032,7 @@ function renderHomeScreen(data, reviewState) {
 
       <header class="app-header">
         <h1 class="app-header__title">今月の自由に使える金額</h1>
-        <nav class="app-tabs" aria-label="画面の切り替え">
-          <button class="app-tab app-tab--active" type="button" id="home-tab" aria-current="page">ホーム</button>
-          <button class="app-tab" type="button" id="review-tab">振り返り</button>
-        </nav>
+        ${walletNavigation('home')}
       </header>
 
       <div class="container">
@@ -2052,61 +2060,6 @@ function renderHomeScreen(data, reviewState) {
         <!-- 支出履歴 -->
         ${historyHtml}
 
-        <section class="settings-section" aria-labelledby="settings-title">
-          <h2 class="settings-section__title" id="settings-title">設定・データ管理</h2>
-          <label class="settings-toggle">
-            <input type="checkbox" id="reduce-motion-toggle">
-            <span>動きを減らす</span>
-          </label>
-          <form id="add-funds-form" class="add-funds-form" novalidate>
-            <label class="field__label" for="add-funds-input">自由費を追加（円）</label>
-            <div class="settings-inline">
-              <input class="field__input" type="text" id="add-funds-input"
-                inputmode="numeric" autocomplete="off" aria-describedby="add-funds-error"
-                placeholder="例: 5000">
-              <button class="btn btn--outline btn--sm" type="submit">追加</button>
-            </div>
-            <span class="field__error" id="add-funds-error" role="alert" hidden></span>
-          </form>
-          <div class="settings-actions" aria-label="データの入出力">
-            <button class="btn btn--outline btn--sm" type="button" id="export-json-btn">JSONを書き出す</button>
-            <label class="btn btn--outline btn--sm file-label" for="import-json-input">JSONを読み込む</label>
-            <input type="file" id="import-json-input" accept="application/json,.json" hidden>
-          </div>
-          <button class="btn btn--danger btn--sm" type="button" id="delete-all-data-btn">全データを削除</button>
-        </section>
-
-        <!-- リセット -->
-        <section class="reset-section" aria-label="データリセット">
-          <p class="reset-section__title">データ管理</p>
-          <button class="btn btn--outline" type="button" id="reset-step1-btn">
-            データをリセット
-          </button>
-
-          <div class="confirm-box" id="confirm-box" hidden>
-            <p class="confirm-box__text">
-              ⚠️ リセットすると保存したデータがすべて消えます。この操作は元に戻せません。
-            </p>
-            <span class="field__error" id="reset-error" role="alert" hidden></span>
-            <div class="btn-group">
-              <button class="btn btn--danger" type="button" id="reset-confirm-btn">
-                本当にリセットする
-              </button>
-              <button class="btn btn--outline" type="button" id="reset-cancel-btn">
-                キャンセル
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section class="feedback-section" aria-labelledby="feedback-title">
-          <h2 class="settings-section__title" id="feedback-title">ご意見・改善提案</h2>
-          <p class="feedback-section__description">このサイトをより使いやすくするための意見を送れます。</p>
-          <button class="btn btn--outline" type="button" id="feedback-btn"
-            ${FEEDBACK_FORM_URL ? '' : 'disabled'}
-          >フィードバックを送る</button>
-        </section>
-
       </div>
     </div>
   `);
@@ -2114,8 +2067,6 @@ function renderHomeScreen(data, reviewState) {
   // 残高を textContent で安全に設定
   var amountEl = document.getElementById('balance-amount');
   if (amountEl) amountEl.textContent = formatCurrency(balance) + ' 円';
-  var motionToggle = document.getElementById('reduce-motion-toggle');
-  if (motionToggle) motionToggle.checked = !!(data.settings && data.settings.reduceMotion);
 
   // メモをすべて textContent で安全に設定（ユーザー入力が含まれるため）
   var memoEls = document.querySelectorAll('[data-memo-id]');
@@ -2151,12 +2102,11 @@ function renderReviewScreen(data, periodId) {
     <div class="page review-page" role="main">
       <header class="app-header">
         <h1 class="app-header__title">振り返り</h1>
-        <nav class="app-tabs" aria-label="画面の切り替え">
-          <button class="app-tab" type="button" id="home-tab">ホーム</button>
-          <button class="app-tab app-tab--active" type="button" id="review-tab" aria-current="page">振り返り</button>
-        </nav>
+        ${walletNavigation('review')}
       </header>
       <div class="container">
+        <label for="review-month" class="field__label">対象年月</label>
+        <select id="review-month" class="field__input wallet-month-select"></select>
         <section class="review-summary" aria-labelledby="review-summary-title">
           <h2 class="review-summary__title" id="review-summary-title">この期間の記録</h2>
           ${buildReviewSummaryHtml(summary, feedback)}
@@ -2665,7 +2615,26 @@ let sessionSkipped = new Set();
 
 // ---- 画面遷移 ------------------------------------------------
 
+function normalizeLegacySatisfaction(data) {
+  if (!Array.isArray(data.transactions)) return;
+  data.transactions.forEach(function (tx) {
+    if (!tx || typeof tx !== 'object') return;
+    if (typeof tx.satisfaction === 'string' || !tx.satisfaction) {
+      var oldStatus = (typeof tx.satisfaction === 'string') ? tx.satisfaction : 'pending';
+      tx.satisfaction = {
+        status:      oldStatus,
+        value:       null,
+        answeredAt:  null,
+        needsReview: false,
+      };
+    }
+  });
+}
+
 function init() {
+  appData = null;
+  loadedPrimary = null;
+  try { loadedPrimary = localStorage.getItem(STORAGE_KEY); } catch (_) { /* 読み込みを試す */ }
   var result = loadData();
 
   if (result.status === 'empty') {
@@ -2686,25 +2655,13 @@ function init() {
     return;
   }
   appData = migration.data;
-  if (migration.migrated) saveData(appData);
 
   // periods が無い場合は補完（以前のスキーマ対応）
   if (!Array.isArray(appData.periods))      appData.periods      = [];
   if (!Array.isArray(appData.transactions)) appData.transactions = [];
 
-  // satisfaction フィールドを最新のオブジェクト形式へ移行
-  // （段階3以前のデータは文字列 'pending' で保存されている）
-  appData.transactions.forEach(function (tx) {
-    if (typeof tx.satisfaction === 'string' || !tx.satisfaction) {
-      var oldStatus = (typeof tx.satisfaction === 'string') ? tx.satisfaction : 'pending';
-      tx.satisfaction = {
-        status:      oldStatus,
-        value:       null,
-        answeredAt:  null,
-        needsReview: false,
-      };
-    }
-  });
+  normalizeLegacySatisfaction(appData);
+  if (migration.migrated) saveData(appData);
 
   if (!getCurrentPeriod(appData)) {
     showSetupScreen();
@@ -2714,12 +2671,19 @@ function init() {
 }
 
 function showSetupScreen() {
+  activeMonth = getLocalYearMonth();
   renderSetupScreen();
   bindSetupEvents();
+  bindWalletSetup();
 }
 
 function showHomeScreen() {
   var now = new Date();
+  if (!appData || !getCurrentPeriod(appData, now)) {
+    showSetupScreen();
+    return;
+  }
+  activeMonth = getLocalYearMonth(now);
 
   // セッション内で「あとで」除外 → 表示候補を絞り込む
   var allPending = getPendingReviews(appData, now);
@@ -2749,6 +2713,7 @@ function showHomeScreen() {
 }
 
 function showSpendScreen() {
+  if (refreshWalletMonth()) return;
   var balance = calcBalance(appData);
   renderSpendScreen(balance);
   bindSpendEvents(balance);
@@ -2766,11 +2731,15 @@ function bindSetupEvents() {
     hideSummary('error-summary', 'error-summary-list');
   });
 
-  form.addEventListener('submit', handleSetupSubmit);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    withBudgetLock(form, function () { handleSetupSubmit(); });
+  });
 }
 
-function handleSetupSubmit(event) {
-  event.preventDefault();
+function handleSetupSubmit() {
+  if (refreshWalletMonth()) return;
+  const now = new Date();
   clearFieldError('budget-input', 'budget-error');
   hideSummary('error-summary', 'error-summary-list');
 
@@ -2788,9 +2757,12 @@ function handleSetupSubmit(event) {
   var newData = appData
     ? JSON.parse(JSON.stringify(appData))
     : createDefaultData();
-  newData.settings.monthlyBudget = result.value;
-  // 現在月の期間を、過去データを保持したまま作成
-  ensurePeriod(newData, new Date(), result.value);
+  const budget = prepareMonthlyBudget(newData, now, result.value, readCarryover());
+  if (!budget.ok) {
+    showFieldError('budget-input', 'budget-error', budget.error);
+    showSummary('error-summary', 'error-summary-list', [budget.error]);
+    return;
+  }
 
   var saveResult = saveData(newData);
   if (!saveResult.ok) {
@@ -2848,6 +2820,10 @@ function bindSpendEvents(balance) {
 }
 
 function handleSpendSubmit(balance, selectedCategory) {
+  if (refreshWalletMonth()) return;
+  const now = new Date();
+  const period = getCurrentPeriod(appData, now);
+  if (!period) { showSetupScreen(); return; }
   // 二重登録防止
   if (isSubmitting) return;
   isSubmitting = true;
@@ -2885,8 +2861,7 @@ function handleSpendSubmit(balance, selectedCategory) {
   }
 
   // データ保存
-  var period = ensurePeriod(appData);
-  var tx = createTransaction(period.id, result.amount, result.category, result.memo);
+  var tx = createTransaction(period.id, result.amount, result.category, result.memo, now);
   var oldBalance = balance;
 
   appData.transactions.push(tx);
@@ -2926,14 +2901,6 @@ function handleSpendSubmit(balance, selectedCategory) {
 // ---- ホーム画面イベント ------------------------------------
 
 function bindHomeEvents() {
-  // リセット
-  var step1Btn   = document.getElementById('reset-step1-btn');
-  var confirmBtn = document.getElementById('reset-confirm-btn');
-  var cancelBtn  = document.getElementById('reset-cancel-btn');
-  if (step1Btn)   step1Btn.addEventListener('click', handleResetStep1);
-  if (confirmBtn) confirmBtn.addEventListener('click', handleResetStep2Confirm);
-  if (cancelBtn)  cancelBtn.addEventListener('click', handleResetStep2Cancel);
-
   // 支出ボタン
   var spendBtn = document.getElementById('spend-btn');
   if (spendBtn) spendBtn.addEventListener('click', function () {
@@ -2941,29 +2908,7 @@ function bindHomeEvents() {
     showSpendScreen();
   });
 
-  var reviewTab = document.getElementById('review-tab');
-  if (reviewTab) reviewTab.addEventListener('click', showReviewScreen);
-
-  var motionToggle = document.getElementById('reduce-motion-toggle');
-  if (motionToggle) motionToggle.addEventListener('change', function () {
-    appData.settings.reduceMotion = motionToggle.checked;
-    saveData(appData);
-  });
-
-  var addFundsForm = document.getElementById('add-funds-form');
-  if (addFundsForm) addFundsForm.addEventListener('submit', handleAddFunds);
-
-  var exportButton = document.getElementById('export-json-btn');
-  if (exportButton) exportButton.addEventListener('click', handleExportJson);
-
-  var importInput = document.getElementById('import-json-input');
-  if (importInput) importInput.addEventListener('change', handleImportFile);
-
-  var deleteAllButton = document.getElementById('delete-all-data-btn');
-  if (deleteAllButton) deleteAllButton.addEventListener('click', handleDeleteAllData);
-
-  var feedbackButton = document.getElementById('feedback-btn');
-  if (feedbackButton) feedbackButton.addEventListener('click', handleFeedbackOpen);
+  bindWalletNavigation();
 
   // メモ開閉トグル（レビューカード内）
   var memoToggle = document.getElementById('review-memo-toggle');
@@ -2980,6 +2925,7 @@ function bindHomeEvents() {
 
 function handleAddFunds(event) {
   event.preventDefault();
+  if (refreshWalletMonth()) return;
   var input = document.getElementById('add-funds-input');
   var error = document.getElementById('add-funds-error');
   var result = validateAmount(input ? input.value : '');
@@ -2987,27 +2933,29 @@ function handleAddFunds(event) {
     if (error) { error.textContent = result.error; error.hidden = false; }
     return;
   }
-  var period = ensurePeriod(appData);
+  var period = getCurrentPeriod(appData);
+  if (!period) { showSetupScreen(); return; }
+  if (!Number.isSafeInteger(period.opening + period.carryover + period.added + result.value)) {
+    showSettingsMessage('追加後の合計金額が大きすぎます。', true);
+    return;
+  }
   period.added += result.value;
   if (!saveData(appData).ok) {
     period.added -= result.value;
     if (error) { error.textContent = '保存に失敗しました。'; error.hidden = false; }
     return;
   }
-  showHomeScreen();
+  showSettingsScreen();
+  showSettingsMessage('自由費を追加しました。');
 }
 
 function handleExportJson() {
-  var blob = new Blob([exportDataJson(appData)], { type: 'application/json' });
-  var url = URL.createObjectURL(blob);
-  var link = document.createElement('a');
-  link.href = url;
-  link.download = 'visual-wallet-backup.json';
-  link.click();
-  setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+  if (!appData || demoMode) return;
+  downloadWalletFile(exportDataJson(appData), 'application/json', 'visual-wallet-backup.json');
 }
 
 function handleImportFile(event) {
+  if (demoMode) return;
   var file = event.target.files && event.target.files[0];
   event.target.value = '';
   if (!file) return;
@@ -3017,6 +2965,7 @@ function handleImportFile(event) {
   }
   var reader = new FileReader();
   reader.onload = function () {
+    if (demoMode || !event.target.isConnected) return;
     var result = importDataJson(reader.result);
     if (!result.ok) {
       showSettingsMessage(result.error + ' 既存データは保持されています。', true);
@@ -3064,6 +3013,7 @@ function showImportPreview(imported) {
     else if (!e.shiftKey && index === focusable.length - 1) { e.preventDefault(); focusable[0].focus(); }
   }
   confirm.addEventListener('click', function () {
+    if (demoMode) { close(); return; }
     var previousData = appData;
     appData = imported;
     if (!appData.settings.reduceMotion) appData.settings.reduceMotion = false;
@@ -3083,58 +3033,23 @@ function showImportPreview(imported) {
   confirm.focus();
 }
 
-function handleDeleteAllData() {
-  if (!window.confirm('このアプリの全データを削除します。この操作は元に戻せません。')) return;
-  var result = deleteAppKeys();
-  if (!result.ok) { showSettingsMessage(result.error, true); return; }
-  appData = null;
-  sessionAnswerCount = 0;
-  sessionSkipped.clear();
-  showSetupScreen();
-}
-
-function handleFeedbackOpen() {
-  if (!FEEDBACK_FORM_URL) return;
-
-  var formUrl;
-  try {
-    formUrl = new URL(FEEDBACK_FORM_URL);
-  } catch (error) {
-    return;
-  }
-
-  var isGoogleForm = formUrl.protocol === 'https:' &&
-    (formUrl.hostname === 'docs.google.com' || formUrl.hostname === 'forms.gle');
-  if (!isGoogleForm) return;
-
-  window.open(formUrl.href, '_blank', 'noopener,noreferrer');
-}
-
 function showSettingsMessage(message, isError) {
-  var existing = document.getElementById('settings-message');
-  if (!existing) {
-    existing = document.createElement('p');
-    existing.id = 'settings-message';
-    existing.className = 'settings-message';
-    var section = document.querySelector('.settings-section');
-    if (section) section.appendChild(existing);
-  }
-  if (existing) {
-    existing.textContent = message;
-    existing.classList.toggle('settings-message--error', !!isError);
-  }
+  var status = document.getElementById('settings-message');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('settings-message--error', !!isError);
 }
 
-function showReviewScreen() {
+function showReviewScreen(periodId) {
   clearUndoState();
-  var period = getCurrentPeriod(appData);
-  if (!period) {
-    showSetupScreen();
-    return;
-  }
+  if (refreshWalletMonth()) return;
+  var period = appData.periods.find(item => item.id === periodId) || getCurrentPeriod(appData) || latestWalletPeriod(appData);
+  if (!period) { showSetupScreen(); return; }
   renderReviewScreen(appData, period.id);
-  var homeTab = document.getElementById('home-tab');
-  if (homeTab) homeTab.addEventListener('click', showHomeScreen);
+  bindWalletNavigation();
+  var select = document.getElementById('review-month');
+  fillWalletMonths(select, period.id);
+  select.addEventListener('change', () => showReviewScreen(select.value));
 }
 
 /**
@@ -3197,6 +3112,7 @@ function handleSatisfactionAnswer(txId, value) {
   var tx = findTransaction(appData.transactions, txId);
   if (!tx) return;
 
+  var previousSatisfaction = tx.satisfaction;
   tx.satisfaction = {
     status:      'answered',
     value:       value,
@@ -3207,9 +3123,7 @@ function handleSatisfactionAnswer(txId, value) {
   var saveResult = saveData(appData);
   if (!saveResult.ok) {
     // ロールバック
-    tx.satisfaction.status    = 'pending';
-    tx.satisfaction.value     = null;
-    tx.satisfaction.answeredAt = null;
+    tx.satisfaction = previousSatisfaction;
     return;
   }
 
@@ -3581,11 +3495,12 @@ function handleResetStep1() {
   var box = document.getElementById('confirm-box');
   if (!box) return;
   box.hidden = false;
-  var confirmBtn = document.getElementById('reset-confirm-btn');
-  if (confirmBtn) confirmBtn.focus();
+  var cancelBtn = document.getElementById('reset-cancel-btn');
+  if (cancelBtn) cancelBtn.focus();
 }
 
 function handleResetStep2Confirm() {
+  if (demoMode) return;
   var errorEl = document.getElementById('reset-error');
   if (errorEl) errorEl.hidden = true;
 
@@ -3597,6 +3512,8 @@ function handleResetStep2Confirm() {
 
   clearUndoState();
   appData = null;
+  sessionAnswerCount = 0;
+  sessionSkipped.clear();
   showSetupScreen();
 }
 
@@ -3645,18 +3562,11 @@ function handleTryRecover() {
     return;
   }
 
-  appData = recovered;
-  if (!Array.isArray(appData.periods))      appData.periods      = [];
-  if (!Array.isArray(appData.transactions)) appData.transactions = [];
-
-  if (appData.settings.monthlyBudget === null) {
-    showSetupScreen();
-  } else {
-    showHomeScreen();
-  }
+  init();
 }
 
 function handleForceReset() {
+  if (!window.confirm('保存データを削除します。この操作は元に戻せません。')) return;
   var result = deleteAppKeys();
   if (!result.ok) {
     var errorEl = document.getElementById('corruption-error');
@@ -3673,11 +3583,16 @@ function handleForceReset() {
 document.addEventListener('DOMContentLoaded', function () {
   init();
   window.addEventListener('storage', handleStorageChange);
+  window.addEventListener('focus', refreshWalletMonth);
+  window.addEventListener('pageshow', refreshWalletMonth);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshWalletMonth();
+  });
+  setInterval(refreshWalletMonth, 15000);
 });
 
 function handleStorageChange(event) {
-  if (event.key !== STORAGE_KEY || event.newValue === null || !appData) return;
-  if (event.newValue === JSON.stringify(appData)) return;
+  if (demoMode || event.key !== STORAGE_KEY || event.newValue === loadedPrimary) return;
   showStorageUpdateNotice();
 }
 
@@ -3695,12 +3610,9 @@ function showStorageUpdateNotice() {
   button.className = 'btn btn--sm btn--primary';
   button.textContent = '更新する';
   button.addEventListener('click', function () {
-    var latest = loadData();
-    if (latest.status === 'ok' || latest.status === 'recovered') {
-      appData = latest.data;
-      notice.remove();
-      showHomeScreen();
-    }
+    notice.remove();
+    resetWalletSession();
+    init();
   });
   notice.appendChild(message);
   notice.appendChild(button);
@@ -3728,6 +3640,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-features.js" defer></script>
 <script src="./guide.js" defer></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 'use strict';
 
 // 回答用の Google フォーム URL。空欄の間は準備中と表示する。
-const FEEDBACK_FORM_URL = '';
+const FEEDBACK_FORM_URL = 'https://forms.gle/z5wSYhWrLRGLJiaX7';
 
 let demoMode = false;
 let activeMonth = '';

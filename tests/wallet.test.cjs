@@ -227,3 +227,26 @@ test('the worker uses generic messages and opens a pending-review route in proje
   await navigation;
   assert.deepEqual(opened, ['https://example.github.io/tankyu-wallet/#pending-review']);
 });
+
+test('cache version changes with any shell asset and ignores its own generated value', () => {
+  const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { versionedWorker } = require('../scripts/update-cache-version.cjs');
+  const directory = mkdtempSync(resolve(tmpdir(), 'wallet-cache-'));
+  try {
+    const worker = resolve(directory, 'sw.js');
+    const asset = resolve(directory, 'app.js');
+    writeFileSync(worker, "const cacheName = cachePrefix + '1';\nconst shell = [\n  'app.js',\n].map(resolve);\n");
+    writeFileSync(asset, 'first');
+    const first = versionedWorker(directory);
+    writeFileSync(worker, first.updated);
+    assert.equal(versionedWorker(directory).updated, first.updated);
+    writeFileSync(asset, 'second');
+    const second = versionedWorker(directory);
+    assert.notEqual(second.version, first.version);
+    writeFileSync(worker, second.updated + '// worker change\n');
+    assert.notEqual(versionedWorker(directory).version, second.version);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -364,14 +364,23 @@ function offerWalletUpdate(registration) {
   notice.className = 'wallet-update';
   notice.innerHTML = '<p role="status">新しいバージョンを利用できます。</p><button class="btn btn--outline" type="button">更新する</button>';
   const button = notice.querySelector('button');
-  button.addEventListener('click', () => {
+  function reloadIfSafe() {
     if (hasWalletDraft()) {
       notice.querySelector('p').textContent = '入力中の内容を保存するか、入力画面を閉じてから更新してください。';
-      return;
+      button.disabled = false;
+      return false;
     }
+    return true;
+  }
+  button.addEventListener('click', () => {
+    if (!reloadIfSafe()) return;
     if (!registration.waiting) { location.reload(); return; }
+
     button.disabled = true;
-    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    // 別タブでの起動やユーザー入力が非同期の切り替え中に起きることがある。
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadIfSafe()) location.reload();
+    }, { once: true });
     registration.waiting.postMessage('activate-wallet-update');
   });
   document.body.prepend(notice);
@@ -411,12 +420,22 @@ document.addEventListener('DOMContentLoaded', () => {
     updateWalletBadge();
   };
   document.addEventListener('wallet-data-saved', () => queueMicrotask(refresh));
+  const checkForUpdate = () => {
+    walletWorker?.then(registration => {
+      offerWalletUpdate(registration);
+      return registration.update();
+    }).catch(() => {});
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     refresh();
-    walletWorker?.then(registration => registration.update()).catch(() => {});
+    checkForUpdate();
   });
-  window.addEventListener('online', refresh);
+  window.addEventListener('pageshow', checkForUpdate);
+  window.addEventListener('online', () => {
+    refresh();
+    checkForUpdate();
+  });
   window.addEventListener('storage', event => {
     if (event.key === walletPushKey || event.key === STORAGE_KEY) refresh();
   });

@@ -1,0 +1,21 @@
+name: Check Visual Wallet
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  wallet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/update-cache-version.cjs --check
+      - run: node --test tests/wallet.test.cjs
+      - run: npm ci
+        working-directory: push-worker
+      - run: npm test
+        working-directory: push-worker

@@ -12,8 +12,8 @@ const scripts = [...html.matchAll(/^[ \t]*<script>(.*?)^<\/script>/gms)].map(mat
 function wallet() {
   const values = new Map();
   const context = vm.createContext({
-    Blob, URL, Date,
-    document: { addEventListener() {} },
+    Blob, URL, Date, Event,
+    document: { addEventListener() {}, dispatchEvent() {} },
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
@@ -159,4 +159,71 @@ test('feedback only accepts Google Forms and removes prefilled query parameters'
   assert.equal(url('https://docs.google.com/document/d/test'), null);
   assert.equal(url('https://docs.google.com/forms/d/e/test/viewform?entry.1=example#fragment'),
     'https://docs.google.com/forms/d/e/test/viewform');
+});
+
+test('notification plans use local dates and send only one time per day', () => {
+  const { context, run } = wallet();
+  context.window = { addEventListener() {} };
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  const result = JSON.parse(run(`
+    const data = createDefaultData();
+    const now = new Date(2026, 11, 10, 9);
+    const period = ensurePeriod(data, now, 1000);
+    const make = () => createTransaction(period.id, 1, CATEGORIES[0], '非公開', now);
+    data.transactions = [make(), make(), make(), make()];
+    data.transactions[0].deletedAt = now.toISOString();
+    data.transactions[1].satisfaction = { status: 'answered', value: 3 };
+    const expected = hour => [{ id: '2026-12-11', at: +new Date(2026, 11, 11, hour) }];
+    const matches = (time, hour) =>
+      JSON.stringify(planWalletReminders(data, time, now)) === JSON.stringify(expected(hour));
+    const all = matches('20:00', 20) && matches('21:00', 21) && matches('01:00', 6);
+    data.transactions[2].deletedAt = now.toISOString();
+    data.transactions[3].satisfaction = { status: 'answered', value: 1 };
+    JSON.stringify([all, planWalletReminders(data, '20:00', now), planWalletReminders(null, '20:00', now)]);
+  `));
+  assert.deepEqual(result, [true, [], []]);
+});
+
+test('the manifest and worker shell stay inside a GitHub Pages project', () => {
+  const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.webmanifest')));
+  assert.equal(manifest.display, 'standalone');
+  const project = new URL('https://example.github.io/tankyu-wallet/');
+  for (const path of [manifest.scope, manifest.start_url, manifest.id]) assert.equal(new URL(path, project).href, project.href);
+  for (const { src, sizes } of manifest.icons) {
+    assert.ok(new URL(src, project).href.startsWith(project.href));
+    const png = readFileSync(resolve(root, src));
+    const [width, height] = sizes.split('x').map(Number);
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(png.readUInt32BE(20), height);
+  }
+  const appleIcon = readFileSync(resolve(root, 'assets/icons/wallet-180.png'));
+  assert.equal(appleIcon.readUInt32BE(16), 180);
+  assert.equal(appleIcon.readUInt32BE(20), 180);
+});
+
+test('the worker uses generic messages and opens a pending-review route in project scope', async () => {
+  const listeners = new Map();
+  const sent = [];
+  const opened = [];
+  const self = {
+    registration: {
+      scope: 'https://example.github.io/tankyu-wallet/',
+      showNotification(title, options) { sent.push({ title, ...options }); },
+    },
+    addEventListener(name, callback) { listeners.set(name, callback); },
+    clients: {
+      matchAll: async () => [],
+      openWindow: async url => opened.push(url),
+    },
+  };
+  vm.runInNewContext(readFileSync(resolve(root, 'sw.js'), 'utf8'), { self, URL });
+  listeners.get('push')({ data: { json: () => ({ kind: 'review', memo: 'private' }) }, waitUntil() {} });
+  listeners.get('push')({ data: { json: () => ({ kind: 'unknown' }) }, waitUntil() { assert.fail(); } });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].title, 'Visual Wallet');
+  assert.equal(sent[0].body, '昨日のお金の使い方を振り返ってみませんか？');
+  let navigation;
+  listeners.get('notificationclick')({ notification: { close() {} }, waitUntil: promise => { navigation = promise; } });
+  await navigation;
+  assert.deepEqual(opened, ['https://example.github.io/tankyu-wallet/#pending-review']);
 });

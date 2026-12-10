@@ -264,6 +264,7 @@ function showSettingsScreen() {
           <p id="feedback-state"></p>
           <p>Visual Wallet バージョン ${APP_VERSION}</p>
         </section>
+        <section class="card settings-section wallet-pwa-panel" id="wallet-pwa-settings" aria-label="アプリと振り返り通知"></section>
         <p id="settings-message" class="settings-message" role="status"></p>
       </div>
     </div>`);
@@ -312,6 +313,7 @@ function bindWalletSettings() {
     feedback.textContent = 'ご意見フォームは準備中です。';
   }
   bindCsvExport();
+  renderPwaSettings();
 }
 
 function downloadWalletFile(content, type, filename) {
@@ -394,6 +396,7 @@ function createWalletDemo(now) {
 }
 
 function startWalletDemo() {
+  clearPendingReviewRoute();
   resetWalletSession();
   demoMode = true;
   appData = createWalletDemo(new Date());

@@ -14,3 +14,26 @@ Googleフォームを用意したら、`wallet-features.js` の `FEEDBACK_FORM_U
 新しい月では、前回予算を設定した月の残高を確認し、全額・一部・なしから繰り越しを選びます。確定後、以前の支出を編集しても繰り越し額は変わりません。
 
 JSONはバックアップ・復元用です。CSVは閲覧・分析用です。デモの操作はブラウザー内のメモリに保持し、通常モードの保存データには反映しません。
+
+## PWA
+
+iPhone・iPadでは Safari の共有メニューから「ホーム画面に追加」を選択します。対応する Android・PC のブラウザではインストールボタンやブラウザのメニューを使えます。追加方法は設定画面から見直せます。初回のオンライン読み込みとオフライン機能の準備が完了すると、主な操作をオフラインでも使えます。ホーム画面から開いたアプリにデータが引き継がれない場合は、Safari版の設定からJSONを書き出し、アプリ版で読み込んでください。
+
+公開ファイルを更新するときは `sw.js` の `cacheName` の末尾を更新します。キャッシュ対象を追加・削除したら同ファイルの `shell` も更新します。新しいキャッシュの準備が完了すると、利用者が「更新する」を選べます。入力中のフォームは、保存するか閉じてから更新します。
+
+## 振り返り通知の配信を有効にする
+
+公開サイトの通知は初期状態で未設定です。Cloudflare Workers Free の SQLite ベース Durable Objects を使い、端末ごとのアラームで予約を処理します。本番の設定は下記の手順で行ってください。
+
+1. Cloudflare のアカウントで Workers Free と `workers.dev` サブドメインを有効にします。
+2. リポジトリの `push-worker` ディレクトリで `npm ci`、`npx wrangler login` を実行します。公開サイトのオリジンを変える場合は `wrangler.toml` の `ALLOWED_ORIGIN` も変更します。
+3. `npx web-push generate-vapid-keys` で本番用の鍵を一度だけ作ります。秘密鍵を安全に保管し、公開リポジトリには貼らないでください。
+4. `npx wrangler secret put VAPID_PRIVATE_KEY`、`npx wrangler secret put VAPID_PUBLIC_KEY`、`npx wrangler secret put VAPID_SUBJECT` を実行し、各値を入力します。連絡先には運用者の `mailto:` または HTTPS の連絡先を使います。初回の Worker 作成を求められた場合は `npm run deploy` で作成してから設定します。シークレットを登録した状態で `npm run deploy` を実行します。
+5. `pwa.js` の `WALLET_PUSH_API` にデプロイ先の HTTPS URL（末尾のスラッシュなし）、`WALLET_VAPID_KEY` に公開鍵を設定します。`index.html` の CSP の `connect-src 'self'` に Worker のオリジンを追加し、`sw.js` のキャッシュ名を更新して GitHub Pages に反映します。
+6. テスト用のブラウザで設定から通知を許可し、テスト通知で端末への到達を確認します。iPhone・iPadは iOS/iPadOS 16.4 以降で、ホーム画面から起動したアプリで確認します。実際の翌日配信はテスト端末に登録したサンプル支出で確認します。
+
+通知をオンにした端末は、ランダムな認証用トークン、Web Push の購読情報、集約された通知日と予定時刻を使用します。Worker は通知の二重送信を防ぐため送信済みの日付を最長4日保持し、更新されない購読を90日で削除します。通知をオフにすると購読と未送信の予定を削除します。オフライン中の操作は再接続後に同期されるため、その間は直前に予約した通知が届く場合があります。通知サービスの応答が不明な送信は二重送信を避けるため再送しません。
+
+Workers Free は Workers と Durable Objects がそれぞれ日10万リクエスト、Durable Objects の SQLite 書き込みが日10万行などの上限を設けています。アラーム実行も Durable Objects のリクエストに含まれ、無料枠を超えると該当する操作が失敗します。現在の上限と条件は公式資料を確認してください。[Workers の料金](https://developers.cloudflare.com/workers/platform/pricing/) · [Durable Objects の料金](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+
+テストはリポジトリのルートで `node --test tests/wallet.test.cjs`、`push-worker` で `npm ci && npm test` を実行します。

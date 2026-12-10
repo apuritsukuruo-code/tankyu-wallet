@@ -9,8 +9,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Visual Wallet</title>
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
+    <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-z46/72DMrlAmVWZ5Zni8Xefv7i9b2DeYqKumf23o7qA=' 'sha256-bdxsReEVJwlfs6huMqX2u8vCRVMFVsS0jM2iChXlXfo=' 'sha256-cMJEDKG4ezJ7C945rqBm253mjgI692meRgqFP5rwlbw=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-W8kq7gVBekpQYLiyMarNV6qrhSJIV7oe9GzY2r3Aodg=' 'sha256-VzaZiSx1Ca4AsWZ8ifC/tP44pxjkX69sDB24gt9XWjQ='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-XsrTyLF7rsPq6OyqfToalNac2Lg287KQb3DLsvHWRRI=' 'sha256-bdxsReEVJwlfs6huMqX2u8vCRVMFVsS0jM2iChXlXfo=' 'sha256-1WayQPHlsmnLYfqJgWHudS1GB4EexHVYgxaaDyi21nw=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-JORNcEAuOCoW+JKrJYk9HsVsFobMcsrlcFzapDrz+UU=' 'sha256-Ev7MOopmO7ZbgdGUZe1I/DSq9yyFtQED2ZSzxD6SH98='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -51,7 +56,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 
 /**
  * データ構造のバージョン。
@@ -1101,6 +1106,7 @@ function saveData(data) {
     // ステップ3: 本キーに書く
     localStorage.setItem(STORAGE_KEY, json);
     loadedPrimary = json;
+    document.dispatchEvent(new Event('wallet-data-saved'));
 
     // ステップ4: 一時キーを削除（不要になった）
     localStorage.removeItem(STORAGE_KEY_TMP);
@@ -1181,6 +1187,7 @@ function deleteAppKeys() {
     localStorage.removeItem(STORAGE_KEY_TMP);
     localStorage.removeItem(STORAGE_KEY_PREV);
     loadedPrimary = null;
+    document.dispatchEvent(new Event('wallet-data-saved'));
     return { ok: true };
   } catch (_) {
     return { ok: false, error: 'データの削除に失敗しました。' };
@@ -1909,6 +1916,7 @@ function renderSetupScreen() {
           <button class="btn btn--outline" id="setup-demo" type="button">デモを試す</button>
           <button class="btn btn--outline" id="setup-settings" type="button">設定</button>
         </div>
+        <p class="wallet-pending-summary" id="setup-pending-review" hidden></p>
         <p id="settings-message" class="settings-message" role="status"></p>
 
       </div>
@@ -2038,6 +2046,9 @@ function renderHomeScreen(data, reviewState) {
       <div class="container">
 
         <!-- 満足度確認カード（段階4） -->
+        <p class="wallet-pending-summary">回答できる振り返り <strong>${reviewState?.totalPending || 0}件</strong>
+          ${reviewState?.totalPending && !demoMode ? '<button class="btn btn--outline" id="home-pending-review" type="button">未回答を開く</button>' : ''}
+        </p>
         ${reviewHtml}
 
         <!-- 残高カード -->
@@ -2663,7 +2674,7 @@ function init() {
   normalizeLegacySatisfaction(appData);
   if (migration.migrated) saveData(appData);
 
-  if (!getCurrentPeriod(appData)) {
+  if (!getCurrentPeriod(appData) && location.hash !== '#pending-review') {
     showSetupScreen();
   } else {
     showHomeScreen();
@@ -2675,9 +2686,14 @@ function showSetupScreen() {
   renderSetupScreen();
   bindSetupEvents();
   bindWalletSetup();
+  showSetupReviewLink();
 }
 
 function showHomeScreen() {
+  if (!demoMode && location.hash === '#pending-review' && appData) {
+    showPendingReview();
+    return;
+  }
   var now = new Date();
   if (!appData || !getCurrentPeriod(appData, now)) {
     showSetupScreen();
@@ -2697,12 +2713,14 @@ function showHomeScreen() {
   var reviewState = {
     currentReview:   currentReview,
     pendingCount:    filtered.length,
+    totalPending:    allPending.length,
     showRestMessage: showRestMessage,
     now:             now,
   };
 
   renderHomeScreen(appData, reviewState);
   bindHomeEvents();
+  document.getElementById('home-pending-review')?.addEventListener('click', enterPendingReview);
 
   // アニメーションが予約されていれば実行
   if (pendingAnimation) {
@@ -3632,6 +3650,7 @@ function showStorageUpdateNotice() {
         <p id="guide-description"></p>
       </div>
       <img id="guide-image" draggable="false" alt="">
+      <div id="guide-extra" class="wallet-pwa-panel"></div>
     </div>
     <footer class="guide-actions">
       <button class="btn btn--outline" type="button" id="guide-back">戻る</button>
@@ -3641,6 +3660,7 @@ function showStorageUpdateNotice() {
   </div>
 </dialog>
 <script src="./wallet-features.js" defer></script>
+<script src="./pwa.js" defer></script>
 <script src="./guide.js" defer></script>
   </body>
 </html>

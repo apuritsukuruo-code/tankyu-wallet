@@ -13,7 +13,7 @@ function wallet() {
   const values = new Map();
   const context = vm.createContext({
     Blob, URL, Date, Event,
-    document: { addEventListener() {}, dispatchEvent() {} },
+    document: { addEventListener() {}, dispatchEvent() {}, getElementById() { return null; } },
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
@@ -267,4 +267,29 @@ test('the production push origin and VAPID public key agree across site and Work
   assert.equal(key.length, 65);
   assert.equal(key[0], 4);
   assert.doesNotThrow(() => ECDH.convertKey(key, 'prime256v1'));
+});
+
+test('an old subscription key is reported without changing notification preferences or the subscription', async () => {
+  const { context, values, run } = wallet();
+  context.window = { addEventListener() {} };
+  context.navigator = { userAgent: 'test' };
+  context.Notification = { permission: 'granted' };
+  context.atob = atob;
+  context.olderSubscription = {
+    options: { applicationServerKey: new Uint8Array(65).buffer },
+    unsubscribe: () => assert.fail('The subscription should stay in place'),
+  };
+  context.fetch = () => assert.fail('The stale subscription should not be uploaded');
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  const preferences = JSON.stringify({ enabled: true, time: '21:15', token: 'f'.repeat(64), removePending: false });
+  values.set('visualWallet.push.v1', preferences);
+  await run(`
+    walletWorker = Promise.resolve({
+      active: true, pushManager: { getSubscription: async () => olderSubscription },
+    });
+    syncWalletPushOnce();
+  `);
+  assert.match(run('pushStatus'), /以前の公開鍵/);
+  assert.equal(run('pushedSnapshot'), '');
+  assert.equal(values.get('visualWallet.push.v1'), preferences);
 });

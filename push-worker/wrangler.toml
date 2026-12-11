@@ -5,6 +5,13 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 keep_vars = true
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [vars]
 VAPID_PUBLIC_KEY = "BGw9M4DUzaDFOEFC2XQCGkW-ZeNs_-uObxTiebFToEPlifoGvlT-7I8fh7S8LYo85b_0mTo2UQdVCQofFSoy7YA"
 ALLOWED_ORIGIN = "https://apuritsukuruo-code.github.io"

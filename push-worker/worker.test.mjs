@@ -60,7 +60,7 @@ test('device alarm sends once, update replaces reservations, and DELETE removes 
     deliveries.push(options);
     assert.equal(url, endpoint);
     assert.match(options.headers.Authorization, /^vapid /);
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     return new Response(null, { status: 201 });
   });
   const upsert = days => device.fetch(new Request('https://device.internal/device', {
@@ -85,4 +85,54 @@ test('device alarm sends once, update replaces reservations, and DELETE removes 
   assert.equal(values.get('device').subscription, null);
   assert.deepEqual(values.get('device').days, []);
   assert.equal((await device.fetch(testRequest())).status, 404);
+});
+
+test('push diagnostics distinguish configuration errors, provider errors and transport failures without logging inputs', async t => {
+  const records = [];
+  t.mock.method(console, 'warn', (event, record) => {
+    assert.equal(event, 'wallet_push_failed');
+    records.push(record);
+  });
+  const apple = { ...subscription, endpoint: 'https://web.push.apple.com/private-subscription' };
+  const env = {
+    VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
+    VAPID_SUBJECT: 'mailto:private-address@example.test',
+  };
+  const device = new ReviewDevice({}, env);
+  let response;
+  const send = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(options.redirect, 'manual');
+    if (response instanceof Error) throw response;
+    return response;
+  });
+
+  const wrongKey = new ReviewDevice({}, { ...env, VAPID_PUBLIC_KEY: webpush.generateVAPIDKeys().publicKey });
+  assert.equal(await wrongKey.send(apple, 'test'), false);
+  const wrongSubject = new ReviewDevice({}, { ...env, VAPID_SUBJECT: 'https://localhost' });
+  assert.equal(await wrongSubject.send(apple, 'test'), false);
+  assert.equal(send.mock.callCount(), 0);
+
+  response = Response.json({ reason: 'BadJwtToken', detail: env.VAPID_SUBJECT }, { status: 403 });
+  assert.equal(await device.send(apple, 'test'), false);
+  response = Response.json({ reason: apple.endpoint }, { status: 400 });
+  assert.equal(await device.send(apple, 'test'), false);
+  response = new Response(null, { status: 302, headers: { Location: apple.endpoint } });
+  assert.equal(await device.send(apple, 'test'), false);
+  response = new TypeError(apple.endpoint + ' ' + env.VAPID_PRIVATE_KEY);
+  assert.equal(await device.send(apple, 'test'), false);
+
+  assert.deepEqual(records.map(({ stage, reason, status }) => [stage, reason, status]), [
+    ['vapid', 'key_pair_mismatch', undefined],
+    ['vapid', 'invalid_subject', undefined],
+    ['provider_response', 'BadJwtToken', 403],
+    ['provider_response', 'unrecognized', 400],
+    ['provider_response', 'redirect_refused', 302],
+    ['transport', 'exception', undefined],
+  ]);
+  assert.equal(records.at(-1).exception, 'TypeError');
+  const logged = JSON.stringify(records);
+  for (const secret of [apple.endpoint, env.VAPID_SUBJECT, env.VAPID_PRIVATE_KEY, env.VAPID_PUBLIC_KEY]) {
+    assert.equal(logged.includes(secret), false);
+  }
 });

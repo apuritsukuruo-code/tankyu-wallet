@@ -168,7 +168,7 @@ function renderPwaSettings() {
     test.disabled = true;
     try {
       await syncWalletPush();
-      if (!pushedSnapshot) throw new Error('通知を同期してからお試しください。');
+      if (!pushedSnapshot) { test.disabled = false; return; }
       await walletPushRequest('test', 'POST', readPushPreferences().token);
       showWalletPushStatus('テスト通知の送信を受け付けました。');
     } catch (error) { showWalletPushStatus(error.message); }
@@ -285,7 +285,17 @@ async function syncWalletPushOnce() {
     return;
   }
   if (Notification.permission !== 'granted' || (walletAppleMobile() && !walletStandalone())) return;
-  subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: subscriptionKey() });
+  const applicationServerKey = subscriptionKey();
+  const existingKey = subscription?.options?.applicationServerKey;
+  if (existingKey) {
+    const bytes = new Uint8Array(existingKey);
+    if (bytes.length !== applicationServerKey.length || bytes.some((byte, index) => byte !== applicationServerKey[index])) {
+      pushedSnapshot = '';
+      showWalletPushStatus('この端末の通知は以前の公開鍵を使用しています。通知をオフにしてから、もう一度有効にしてください。');
+      return;
+    }
+  }
+  subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
   const normalData = loadData().data;
   const days = planWalletReminders(normalData, prefs.time, new Date());
   const json = subscription.toJSON();

@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import webpush from 'web-push';
 
 const DAY = 86400000;
@@ -114,6 +115,69 @@ export function claimReminders(state, now) {
   return due.some(day => now - day.at <= MAX_LATE);
 }
 
+function vapidProblem(env, apple) {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = env;
+  if (!base64url(publicKey, 65) || Buffer.from(publicKey, 'base64url')[0] !== 4) return 'invalid_public_key';
+  if (!base64url(privateKey, 32)) return 'invalid_private_key';
+  try {
+    const contact = new URL(subject);
+    const validContact = contact.protocol === 'mailto:'
+      ? /^[^\s@]+@[^\s@]+$/.test(contact.pathname)
+      : contact.protocol === 'https:' && !!contact.hostname && !contact.username && !contact.password &&
+        (!apple || !['localhost', '127.0.0.1', '[::1]'].includes(contact.hostname));
+    if (!validContact) return 'invalid_subject';
+  } catch {
+    return 'invalid_subject';
+  }
+  const key = createECDH('prime256v1');
+  try {
+    key.setPrivateKey(Buffer.from(privateKey, 'base64url'));
+  } catch (error) {
+    if (error.code === 'ERR_CRYPTO_INVALID_KEYTYPE') return 'invalid_private_key';
+    throw error;
+  }
+  return key.getPublicKey().toString('base64url') === publicKey ? null : 'key_pair_mismatch';
+}
+
+const providerReasons = new Set([
+  'BadJwtToken', 'BadAuthorizationHeader', 'BadVapidPublicKey', 'VapidPkHashMismatch',
+  'BadWebPushRequest', 'BadTtl', 'BadUrgency', 'BadTopic', 'BadContentEncoding',
+  'BadDeviceToken', 'Unregistered', 'ExpiredToken', 'Unauthorized', 'Forbidden',
+  'PayloadTooLarge', 'TooManyRequests', 'InternalServerError', 'ServiceUnavailable',
+]);
+
+async function providerReason(response) {
+  const reader = response.body?.getReader();
+  if (!reader) return 'unavailable';
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) return 'unrecognized';
+      text += decoder.decode(value, { stream: true });
+    }
+    const reason = JSON.parse(text + decoder.decode())?.reason;
+    return providerReasons.has(reason) ? reason : 'unrecognized';
+  } catch {
+    return 'unrecognized';
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
+
+function safeException(error) {
+  const names = ['TypeError', 'RangeError', 'Error', 'AbortError', 'TimeoutError', 'NotSupportedError'];
+  const codes = ['ERR_NOT_IMPLEMENTED', 'ERR_INVALID_ARG_TYPE', 'ERR_OSSL_UNSUPPORTED', 'ERR_CRYPTO_INVALID_KEYTYPE'];
+  return {
+    exception: names.includes(error?.name) ? error.name : 'Other',
+    ...(codes.includes(error?.code) ? { code: error.code } : {}),
+  };
+}
+
 export class ReviewDevice {
   constructor(context, env) {
     this.context = context;
@@ -185,7 +249,22 @@ export class ReviewDevice {
   }
 
   async send(subscription, kind) {
+    let stage = 'vapid';
+    const endpoint = subscription?.endpoint;
+    const provider = validEndpoint(endpoint) && new URL(endpoint).hostname.endsWith('.push.apple.com') ? 'apple' : 'other';
+    const log = (reason, details = {}) => console.warn('wallet_push_failed', { kind, provider, stage, reason, ...details });
     try {
+      if (!validEndpoint(endpoint)) {
+        stage = 'request_generation';
+        log('invalid_endpoint');
+        return false;
+      }
+      const problem = vapidProblem(this.env, provider === 'apple');
+      if (problem) {
+        log(problem);
+        return false;
+      }
+      stage = 'request_generation';
       const request = webpush.generateRequestDetails(subscription, JSON.stringify({ kind }), {
         TTL: kind === 'test' ? 60 : 600,
         urgency: 'normal',
@@ -196,14 +275,22 @@ export class ReviewDevice {
           privateKey: this.env.VAPID_PRIVATE_KEY,
         },
       });
+      stage = 'transport';
       const response = await fetch(request.endpoint, {
         method: request.method,
         headers: request.headers,
         body: request.body,
-        redirect: 'error',
+        redirect: 'manual',
         signal: AbortSignal.timeout(10000),
       });
+      stage = 'provider_response';
+      if (!response.ok) {
+        const reason = response.status >= 300 && response.status < 400
+          ? 'redirect_refused' : await providerReason(response);
+        log(reason, { status: response.status });
+      }
       if ([404, 410].includes(response.status)) {
+        stage = 'subscription_cleanup';
         await this.context.blockConcurrencyWhile(async () => {
           const state = await this.get();
           if (state.subscription?.endpoint !== subscription.endpoint) return;
@@ -213,7 +300,8 @@ export class ReviewDevice {
         });
       }
       return response.ok;
-    } catch {
+    } catch (error) {
+      log('exception', safeException(error));
       return false;
     }
   }

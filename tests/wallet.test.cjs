@@ -269,27 +269,69 @@ test('the production push origin and VAPID public key agree across site and Work
   assert.doesNotThrow(() => ECDH.convertKey(key, 'prime256v1'));
 });
 
-test('an old subscription key is reported without changing notification preferences or the subscription', async () => {
+test('old push subscriptions rotate in place and retry after connectivity or subscription failures', async () => {
   const { context, values, run } = wallet();
   context.window = { addEventListener() {} };
-  context.navigator = { userAgent: 'test' };
-  context.Notification = { permission: 'granted' };
-  context.atob = atob;
-  context.olderSubscription = {
-    options: { applicationServerKey: new Uint8Array(65).buffer },
-    unsubscribe: () => assert.fail('The subscription should stay in place'),
+  context.navigator = { userAgent: 'test', onLine: false };
+  context.Notification = {
+    permission: 'granted',
+    requestPermission: () => assert.fail('Rotation must not request permission'),
   };
-  context.fetch = () => assert.fail('The stale subscription should not be uploaded');
-  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  context.atob = atob;
+  context.AbortSignal = AbortSignal;
   const preferences = JSON.stringify({ enabled: true, time: '21:15', token: 'f'.repeat(64), removePending: false });
   values.set('visualWallet.push.v1', preferences);
-  await run(`
-    walletWorker = Promise.resolve({
-      active: true, pushManager: { getSubscription: async () => olderSubscription },
-    });
-    syncWalletPushOnce();
-  `);
-  assert.match(run('pushStatus'), /以前の公開鍵/);
+  const calls = [];
+  const older = {
+    options: { applicationServerKey: new Uint8Array(65).buffer },
+    unsubscribe: async () => {
+      calls.push('unsubscribe');
+      if (!allowRemoval) return false;
+      subscription = null;
+      return true;
+    },
+  };
+  let subscription = older;
+  let allowRemoval = false;
+  let failRegistration = true;
+  let failUpload = true;
+  context.reg = { active: true, pushManager: {
+    getSubscription: async () => subscription,
+    subscribe: async ({ applicationServerKey }) => {
+      calls.push('subscribe');
+      if (failRegistration) throw new Error('network unavailable');
+      const fresh = {
+        options: { applicationServerKey: applicationServerKey.buffer },
+        toJSON: () => ({ endpoint: 'https://web.push.apple.com/new', keys: {} }),
+        unsubscribe: () => assert.fail('Current subscriptions must be reused'),
+      };
+      subscription = fresh;
+      return fresh;
+    },
+  } };
+  context.fetch = async (url, request) => {
+    assert.equal(url.pathname, '/device');
+    assert.equal(request.headers.Authorization, 'Bearer ' + 'f'.repeat(64));
+    assert.equal(JSON.parse(request.body).subscription.endpoint, 'https://web.push.apple.com/new');
+    calls.push(request.method);
+    if (failUpload) throw new Error('sync unavailable');
+    return { ok: true };
+  };
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  run('walletWorker = Promise.resolve(reg)');
+  await run('syncWalletPushOnce()');
+  assert.deepEqual(calls, []);
+  context.navigator.onLine = true;
+  await assert.rejects(run('syncWalletPushOnce()'), /解除できません/);
+  allowRemoval = true;
+  await assert.rejects(run('syncWalletPushOnce()'), /network unavailable/);
   assert.equal(run('pushedSnapshot'), '');
+  failRegistration = false;
+  await assert.rejects(run('syncWalletPushOnce()'), /sync unavailable/);
+  assert.equal(run('pushedSnapshot'), '');
+  failUpload = false;
+  await run('syncWalletPushOnce()');
+  await run('syncWalletPushOnce()');
+  assert.deepEqual(calls, ['unsubscribe', 'unsubscribe', 'subscribe', 'subscribe', 'PUT', 'PUT']);
   assert.equal(values.get('visualWallet.push.v1'), preferences);
 });

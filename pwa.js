@@ -2,7 +2,7 @@
 
 // 公開する値だけを設定。VAPID 秘密鍵は Worker のシークレットに保存する。
 const WALLET_PUSH_API = 'https://tankyu-wallet.apuritsukuruo.workers.dev';
-const WALLET_VAPID_KEY = 'BGw9M4DUzaDFOEFC2XQCGkW-ZeNs_-uObxTiebFToEPlifoGvlT-7I8fh7S8LYo85b_0mTo2UQdVCQofFSoy7YA';
+const WALLET_VAPID_KEY = 'BF8ww8ZudY2s7sEIsLzYVf4o9dkJN0BIFVxmmeo6wpVboxNDyt5Rlub9RM_RYcllzvwqAAwJXVbmZ8ny0ZgzEo0';
 const walletPushKey = 'visualWallet.push.v1';
 const reviewRoute = '#pending-review';
 let installPrompt;
@@ -291,13 +291,27 @@ async function syncWalletPushOnce() {
     const bytes = new Uint8Array(existingKey);
     if (bytes.length !== applicationServerKey.length || bytes.some((byte, index) => byte !== applicationServerKey[index])) {
       pushedSnapshot = '';
-      showWalletPushStatus('この端末の通知は以前の公開鍵を使用しています。通知をオフにしてから、もう一度有効にしてください。');
-      return;
+      if (navigator.onLine === false) {
+        showWalletPushStatus('通知の再登録は接続後に行います。');
+        return;
+      }
+      showWalletPushStatus('新しい公開鍵で通知を再登録しています。');
+      const removed = await subscription.unsubscribe();
+      if (!removed && await reg.pushManager.getSubscription()) {
+        throw new Error('以前の通知購読を解除できませんでした。');
+      }
+      subscription = null;
     }
   }
+  const currentPrefs = readPushPreferences();
+  if (!currentPrefs.enabled || currentPrefs.removePending || currentPrefs.token !== prefs.token ||
+      Notification.permission !== 'granted') return;
   subscription ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+  const latestPrefs = readPushPreferences();
+  if (!latestPrefs.enabled || latestPrefs.removePending || latestPrefs.token !== prefs.token ||
+      Notification.permission !== 'granted') return;
   const normalData = loadData().data;
-  const days = planWalletReminders(normalData, prefs.time, new Date());
+  const days = planWalletReminders(normalData, latestPrefs.time, new Date());
   const json = subscription.toJSON();
   const snapshot = { subscription: { endpoint: json.endpoint, keys: json.keys }, days };
   const signature = JSON.stringify([prefs.token, snapshot]);

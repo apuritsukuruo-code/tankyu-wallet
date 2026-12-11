@@ -13,7 +13,7 @@ enabled = true
 invocation_logs = false
 
 [vars]
-VAPID_PUBLIC_KEY = "BGw9M4DUzaDFOEFC2XQCGkW-ZeNs_-uObxTiebFToEPlifoGvlT-7I8fh7S8LYo85b_0mTo2UQdVCQofFSoy7YA"
+VAPID_PUBLIC_KEY = "BF8ww8ZudY2s7sEIsLzYVf4o9dkJN0BIFVxmmeo6wpVboxNDyt5Rlub9RM_RYcllzvwqAAwJXVbmZ8ny0ZgzEo0"
 ALLOWED_ORIGIN = "https://apuritsukuruo-code.github.io"
 
 [[durable_objects.bindings]]

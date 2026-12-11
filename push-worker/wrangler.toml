@@ -1,10 +1,12 @@
-name = "visual-wallet-push"
+name = "tankyu-wallet"
 main = "worker.mjs"
 compatibility_date = "2026-01-20"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+keep_vars = true
 
 [vars]
+VAPID_PUBLIC_KEY = "BGw9M4DUzaDFOEFC2XQCGkW-ZeNs_-uObxTiebFToEPlifoGvlT-7I8fh7S8LYo85b_0mTo2UQdVCQofFSoy7YA"
 ALLOWED_ORIGIN = "https://apuritsukuruo-code.github.io"
 
 [[durable_objects.bindings]]

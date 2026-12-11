@@ -28,14 +28,16 @@ iPhone・iPadでは Safari の共有メニューから「ホーム画面に追�
 
 ## 振り返り通知の配信を有効にする
 
-公開サイトの通知は初期状態で未設定です。Cloudflare Workers Free の SQLite ベース Durable Objects を使い、端末ごとのアラームで予約を処理します。本番の設定は下記の手順で行ってください。
+公開サイトの通知配信先は `https://tankyu-wallet.apuritsukuruo.workers.dev` です。Cloudflare Workers Free の SQLite ベース Durable Objects を使い、端末ごとのアラームで予約を処理します。新しい環境を構成するときは下記の手順を使います。
 
 1. Cloudflare のアカウントで Workers Free と `workers.dev` サブドメインを有効にします。
 2. リポジトリの `push-worker` ディレクトリで `npm ci`、`npx wrangler login` を実行します。公開サイトのオリジンを変える場合は `wrangler.toml` の `ALLOWED_ORIGIN` も変更します。
 3. `npx web-push generate-vapid-keys` で本番用の鍵を一度だけ作ります。秘密鍵を安全に保管し、公開リポジトリには貼らないでください。
-4. `npx wrangler secret put VAPID_PRIVATE_KEY`、`npx wrangler secret put VAPID_PUBLIC_KEY`、`npx wrangler secret put VAPID_SUBJECT` を実行し、各値を入力します。連絡先には運用者の `mailto:` または HTTPS の連絡先を使います。初回の Worker 作成を求められた場合は `npm run deploy` で作成してから設定します。シークレットを登録した状態で `npm run deploy` を実行します。
+4. `npx wrangler secret put VAPID_PRIVATE_KEY` と `npx wrangler secret put VAPID_SUBJECT` を実行し、それぞれの値を入力します。公開鍵は `wrangler.toml` の `[vars]` に `VAPID_PUBLIC_KEY` として設定します。連絡先には運用者の `mailto:` または HTTPS の連絡先を使います。初回の Worker 作成を求められた場合は `npm run deploy` で作成してから設定します。シークレットを登録した状態で `npm run deploy` を実行します。
 5. `pwa.js` の `WALLET_PUSH_API` にデプロイ先の HTTPS URL（末尾のスラッシュなし）、`WALLET_VAPID_KEY` に公開鍵を設定します。`index.html` の CSP の `connect-src 'self'` に Worker のオリジンを追加し、`node scripts/update-cache-version.cjs` を実行してから GitHub Pages に反映します。
 6. テスト用のブラウザで設定から通知を許可し、テスト通知で端末への到達を確認します。iPhone・iPadは iOS/iPadOS 16.4 以降で、ホーム画面から起動したアプリで確認します。実際の翌日配信はテスト端末に登録したサンプル支出で確認します。
+
+CloudflareのGit連携を使う場合は、Worker名を `tankyu-wallet`、本番ブランチを `main`、ルートディレクトリを `push-worker` に設定します。デプロイ後はDashboardの「Variables and Secrets」で公開鍵が反映され、秘密鍵と連絡先がSecretとして登録されていることを確認します。
 
 通知をオンにした端末は、ランダムな認証用トークン、Web Push の購読情報、集約された通知日と予定時刻を使用します。Worker は通知の二重送信を防ぐため送信済みの日付を最長4日保持し、更新されない購読を90日で削除します。通知をオフにすると購読と未送信の予定を削除します。オフライン中の操作は再接続後に同期されるため、その間は直前に予約した通知が届く場合があります。通知サービスの応答が不明な送信は二重送信を避けるため再送しません。
 

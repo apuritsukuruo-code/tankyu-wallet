@@ -250,3 +250,21 @@ test('cache version changes with any shell asset and ignores its own generated v
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('the production push origin and VAPID public key agree across site and Worker configuration', () => {
+  const { ECDH } = require('node:crypto');
+  const frontend = readFileSync(resolve(root, 'pwa.js'), 'utf8');
+  const worker = readFileSync(resolve(root, 'push-worker/wrangler.toml'), 'utf8');
+  const publicKey = frontend.match(/^const WALLET_VAPID_KEY = '([\w-]+)';$/m)[1];
+  const endpoint = new URL(frontend.match(/^const WALLET_PUSH_API = '([^']+)';$/m)[1]);
+  const manifestDirective = html.match(/connect-src ([^;]+);/)[1].split(/\s+/);
+  assert.equal(endpoint.protocol, 'https:');
+  assert.ok(manifestDirective.includes(endpoint.origin));
+  assert.equal(endpoint.hostname.split('.')[0], worker.match(/^name = "([^"]+)"$/m)[1]);
+  assert.equal(publicKey, worker.match(/^VAPID_PUBLIC_KEY = "([\w-]+)"$/m)[1]);
+  assert.doesNotMatch(worker, /^VAPID_(PRIVATE_KEY|SUBJECT)\s*=/m);
+  const key = Buffer.from(publicKey, 'base64url');
+  assert.equal(key.length, 65);
+  assert.equal(key[0], 4);
+  assert.doesNotThrow(() => ECDH.convertKey(key, 'prime256v1'));
+});

@@ -1,8 +1,8 @@
 'use strict';
 
 // 公開する値だけを設定。VAPID 秘密鍵は Worker のシークレットに保存する。
-const WALLET_PUSH_API = '';
-const WALLET_VAPID_KEY = '';
+const WALLET_PUSH_API = 'https://tankyu-wallet.apuritsukuruo.workers.dev';
+const WALLET_VAPID_KEY = 'BGw9M4DUzaDFOEFC2XQCGkW-ZeNs_-uObxTiebFToEPlifoGvlT-7I8fh7S8LYo85b_0mTo2UQdVCQofFSoy7YA';
 const walletPushKey = 'visualWallet.push.v1';
 const reviewRoute = '#pending-review';
 let installPrompt;

@@ -359,7 +359,7 @@ function showPendingReview() {
       </header>
       <div class="container">
         <p class="wallet-pending-summary">回答できる振り返り <strong>${pending.length}件</strong></p>
-        ${tx ? buildReviewCardHtml(tx, pending.length, now) :
+        ${tx ? buildReviewCardHtml(tx, pending.length, now, appData) :
           '<p>' + (pending.length ? 'あとで回答する振り返りがあります。' : '回答できる振り返りはありません。') + '</p>'}
       </div>
     </div>`);
@@ -376,8 +376,8 @@ function showPendingReview() {
 
 function hasWalletDraft() {
   return [...document.querySelectorAll('#app form input:not([type="radio"]):not([type="checkbox"]), #app form textarea')]
-    .some(input => input.value.trim()) ||
-    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, #wallet-guide[open]');
+    .some(input => input.value !== input.defaultValue) ||
+    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, #wallet-guide[open], #add-funds-dialog[open]');
 }
 
 function offerWalletUpdate(registration) {

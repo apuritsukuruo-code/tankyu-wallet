@@ -209,15 +209,20 @@ function showSettingsScreen() {
               <dt>今月利用できる合計</dt><dd>${formatCurrency(period.opening + period.carryover + period.added)} 円</dd>
             </dl>
             <p>次の月の予算設定で、残高をいくら繰り越すか選べます。</p>
-            <form id="add-funds-form" novalidate>
-              <label for="add-funds-input" class="field__label">自由費を追加（円）</label>
-              <div class="settings-inline">
-                <input class="field__input" id="add-funds-input" type="text" inputmode="numeric" autocomplete="off" aria-describedby="add-funds-error" placeholder="例: 5000">
-                <button class="btn btn--outline" type="submit">追加</button>
-              </div>
-              <span class="field__error" id="add-funds-error" role="alert" hidden></span>
-            </form>
           ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">今月の予算と繰り越しを設定</button>'}
+        </section>
+        <section class="card settings-section" id="wallet-category-settings" aria-labelledby="wallet-category-title">
+          <h2 id="wallet-category-title">カテゴリー管理</h2>
+          <form class="wallet-category-row" id="wallet-category-add" novalidate>
+            <label class="field__label" for="wallet-category-name">新しいカテゴリー名</label>
+            <div class="wallet-category-name">
+              <input class="field__input" type="text" id="wallet-category-name" maxlength="80" autocomplete="off">
+              <button class="btn btn--outline" type="submit">追加</button>
+            </div>
+          </form>
+          <p id="wallet-category-status" class="settings-message" role="status"></p>
+          <ul id="wallet-category-list" class="wallet-category-list"></ul>
+          <button class="btn btn--outline" type="button" data-category-action="reset">初期カテゴリーに戻す</button>
         </section>
         <section class="card settings-section guide-settings" aria-labelledby="display-settings-title">
           <h2 id="display-settings-title">表示・操作設定</h2>
@@ -276,7 +281,7 @@ function showSettingsScreen() {
 function bindWalletSettings() {
   document.getElementById('open-budget-setup')?.addEventListener('click', showSetupScreen);
   document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
-  document.getElementById('add-funds-form')?.addEventListener('submit', handleAddFunds);
+  bindWalletCategorySettings();
   document.getElementById('export-json-btn')?.addEventListener('click', handleExportJson);
   const file = document.getElementById('import-json-input');
   file?.addEventListener('change', handleImportFile);
@@ -346,7 +351,7 @@ function walletCsv(data, periodIds) {
     const time = Number.isFinite(atEntry.getTime()) ? atEntry.toISOString().slice(11, 19) : '';
     const sat = getSatisfactionObj(tx);
     const answered = sat.status === 'answered' && Object.hasOwn(labels, sat.value);
-    rows.push([tx.localDate, time, tx.amount, tx.category, tx.memo,
+    rows.push([tx.localDate, time, tx.amount, walletCategoryName(data, tx), tx.memo,
       answered ? labels[sat.value] : '', answered ? '回答済み' : '未回答',
       answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7)]);
   });
@@ -378,16 +383,16 @@ function createWalletDemo(now) {
   data.settings.monthlyBudget = 10000;
   const period = ensurePeriod(data, now, 10000);
   const examples = [
-    [500, '楽しみ', 'コンビニ', 2],
-    [1500, '経験・思い出', '友人との外出', 3],
-    [1200, '自己投資', '書籍購入', 3],
-    [150, '生活に必要', '飲み物', null],
+    [500, 'fun', 'コンビニ', 2],
+    [1500, 'memory', '友人との外出', 3],
+    [1200, 'invest', '書籍購入', 3],
+    [150, 'essential', '飲み物', null],
   ];
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const sampleTime = Math.max(monthStart.getTime(), now.getTime() - 36 * 60 * 60 * 1000);
-  data.transactions = examples.map(([amount, category, memo, rating], index) => {
+  data.transactions = examples.map(([amount, categoryId, memo, rating], index) => {
     const occurred = new Date(Math.min(now.getTime(), sampleTime + index * 3600000));
-    const tx = createTransaction(period.id, amount, category, memo, occurred);
+    const tx = createTransaction(period.id, amount, categoryId, memo, occurred);
     tx.eligibleAt = now.toISOString();
     if (rating !== null) tx.satisfaction = { status: 'answered', value: rating, answeredAt: now.toISOString(), needsReview: false };
     return tx;
@@ -413,4 +418,93 @@ function addDemoBanner() {
     init();
   });
   getAppRoot().prepend(banner);
+}
+
+function walletFundsDialog() {
+  return `
+    <dialog class="modal wallet-funds-dialog" id="add-funds-dialog" aria-labelledby="add-funds-title">
+      <form id="add-funds-form" novalidate>
+        <h2 id="add-funds-title">自由費を追加</h2>
+        <dl class="wallet-budget-data">
+          <dt>追加前の残高</dt><dd id="funds-before"></dd>
+          <dt>追加後の残高</dt><dd><output id="funds-after" for="add-funds-input" aria-live="polite">—</output></dd>
+        </dl>
+        <div class="field">
+          <label class="field__label" for="add-funds-input">追加する金額（円）</label>
+          <input class="field__input" id="add-funds-input" inputmode="numeric" autocomplete="off"
+            aria-describedby="add-funds-error" placeholder="例: 5000" autofocus>
+          <p class="field__error" id="add-funds-error" role="alert" hidden></p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn--outline" id="cancel-add-funds" type="button">キャンセル</button>
+          <button class="btn btn--primary" id="confirm-add-funds" type="submit">追加を確定</button>
+        </div>
+      </form>
+    </dialog>`;
+}
+
+function walletFundsAmount(data, period, input) {
+  const result = validateAmount(input);
+  if (!result.ok) return result;
+  if (!Number.isSafeInteger(period.opening + period.carryover + period.added + result.value)) {
+    return { ok: false, error: '追加後の合計金額が大きすぎます。' };
+  }
+  return { ...result, balance: calcBalance(data, period.id) + result.value };
+}
+
+function bindWalletFunds() {
+  const dialog = document.getElementById('add-funds-dialog');
+  const launcher = document.getElementById('open-add-funds');
+  const form = document.getElementById('add-funds-form');
+  const input = document.getElementById('add-funds-input');
+  const error = document.getElementById('add-funds-error');
+  const confirm = document.getElementById('confirm-add-funds');
+  const after = document.getElementById('funds-after');
+  const yen = amount => formatCurrency(amount) + ' 円';
+  let period;
+  launcher.addEventListener('click', () => {
+    if (refreshWalletMonth()) return;
+    period = getCurrentPeriod(appData);
+    if (!period) return;
+    form.reset();
+    error.hidden = true;
+    confirm.disabled = false;
+    document.getElementById('funds-before').textContent = yen(calcBalance(appData, period.id));
+    after.value = '—';
+    dialog.showModal();
+  });
+  input.addEventListener('input', () => {
+    error.hidden = true;
+    const amount = walletFundsAmount(appData, period, input.value);
+    after.value = amount.ok ? yen(amount.balance) : '—';
+  });
+  dialog.querySelector('#cancel-add-funds').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { if (launcher.isConnected) launcher.focus(); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!dialog.open || confirm.disabled || refreshWalletMonth()) return;
+    if (getCurrentPeriod(appData) !== period) {
+      dialog.close();
+      return;
+    }
+    const result = walletFundsAmount(appData, period, input.value);
+    if (!result.ok) {
+      error.textContent = result.error;
+      error.hidden = false;
+      input.focus();
+      return;
+    }
+    confirm.disabled = true;
+    period.added += result.value;
+    const saved = saveData(appData);
+    if (!saved.ok) {
+      period.added -= result.value;
+      error.textContent = saved.error;
+      error.hidden = false;
+      confirm.disabled = false;
+      return;
+    }
+    dialog.close();
+    showHomeScreen();
+  });
 }

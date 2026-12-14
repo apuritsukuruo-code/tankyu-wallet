@@ -12,7 +12,7 @@ const scripts = [...html.matchAll(/^[ \t]*<script>(.*?)^<\/script>/gms)].map(mat
 function wallet() {
   const values = new Map();
   const context = vm.createContext({
-    Blob, URL, Date, Event,
+    Blob, URL, Date, Event, crypto: require('node:crypto').webcrypto,
     document: { addEventListener() {}, dispatchEvent() {}, getElementById() { return null; } },
     localStorage: {
       getItem: key => values.get(key) ?? null,
@@ -21,6 +21,7 @@ function wallet() {
     },
   });
   for (const script of scripts) vm.runInContext(script, context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-features.js'), 'utf8'), context);
   return { context, values, run: code => vm.runInContext(code, context) };
 }
@@ -44,7 +45,7 @@ for (const [mode, input, expected] of [['full', '', 700], ['partial', '４００
       const january = new Date(2026, 0, 31, 23, 59);
       const april = new Date(2026, 3, 1, 0, 1);
       const prior = ensurePeriod(data, january, 1000);
-      const tx = createTransaction(prior.id, 300, CATEGORIES[0], 'メモ', january);
+      const tx = createTransaction(prior.id, 300, 'essential', 'メモ', january);
       tx.satisfaction = { status: 'answered', value: 3, answeredAt: january.toISOString(), needsReview: false };
       data.transactions.push(tx);
       const saved = JSON.stringify(tx);
@@ -68,7 +69,7 @@ test('rollover requires a choice, validates amount and accepts no carry from a d
     const prior = ensurePeriod(data, january, 500);
     const invalid = [undefined, '501', '0', '-1', '1.5'].every(amount =>
       !prepareMonthlyBudget(data, february, 1000, { mode: amount === undefined ? undefined : 'partial', amount }).ok);
-    data.transactions.push(createTransaction(prior.id, 501, CATEGORIES[0], '', january));
+    data.transactions.push(createTransaction(prior.id, 501, 'essential', '', january));
     invalid && prepareMonthlyBudget(data, february, 1000, {}).ok && getCurrentPeriod(data, february).carryover === 0;
   `), true);
 });
@@ -83,13 +84,13 @@ test('CSV includes BOM, entry-local time and escaped memo, filters month and del
     const data = createDefaultData();
     const jan = ensurePeriod(data, first, 1000);
     const feb = ensurePeriod(data, second, 1000);
-    const a = createTransaction(jan.id, 100, CATEGORIES[0], memo, first);
+    const a = createTransaction(jan.id, 100, 'essential', memo, first);
     a.deletedAt = null;
     a.occurredAt = '2026-01-01T00:07:05.000Z';
     a.timezoneOffsetMinutes = -540;
-    const b = createTransaction(feb.id, 200, CATEGORIES[1], formula, second);
+    const b = createTransaction(feb.id, 200, 'fun', formula, second);
     b.satisfaction = { status: 'answered', value: 2, answeredAt: second.toISOString(), needsReview: false };
-    const deleted = createTransaction(feb.id, 200, CATEGORIES[1], '削除済みのメモ', second);
+    const deleted = createTransaction(feb.id, 200, 'fun', '削除済みのメモ', second);
     deleted.deletedAt = second.toISOString();
     data.transactions.push(a, b, deleted);
     const before = JSON.stringify(data);
@@ -116,11 +117,14 @@ test('legacy JSON import retains records and validates migrated data', () => {
     data.settings.monthlyBudget = 1000;
     const p = ensurePeriod(data, date, 1000);
     delete p.yearMonth;
-    const tx = createTransaction(p.id, 20, CATEGORIES[0], '旧データ', date);
+    const tx = createTransaction(p.id, 20, 'essential', '旧データ', date);
+    tx.category = '生活に必要';
+    delete tx.categoryId;
+    delete data.categories;
     tx.satisfaction = 'pending';
     data.transactions.push(tx);
     const restored = importDataJson(JSON.stringify(data));
-    restored.ok && restored.data.schemaVersion === 2 && restored.data.periods[0].yearMonth === '2026-01' &&
+    restored.ok && restored.data.schemaVersion === 3 && restored.data.periods[0].yearMonth === '2026-01' &&
       restored.data.transactions[0].satisfaction.status === 'pending' && restored.data.transactions[0].id === tx.id;
   `), true);
 });
@@ -169,7 +173,7 @@ test('notification plans use local dates and send only one time per day', () => 
     const data = createDefaultData();
     const now = new Date(2026, 11, 10, 9);
     const period = ensurePeriod(data, now, 1000);
-    const make = () => createTransaction(period.id, 1, CATEGORIES[0], '非公開', now);
+    const make = () => createTransaction(period.id, 1, 'essential', '非公開', now);
     data.transactions = [make(), make(), make(), make()];
     data.transactions[0].deletedAt = now.toISOString();
     data.transactions[1].satisfaction = { status: 'answered', value: 3 };
@@ -334,4 +338,141 @@ test('old push subscriptions rotate in place and retry after connectivity or sub
   await run('syncWalletPushOnce()');
   assert.deepEqual(calls, ['unsubscribe', 'unsubscribe', 'subscribe', 'subscribe', 'PUT', 'PUT']);
   assert.equal(values.get('visualWallet.push.v1'), preferences);
+});
+
+test('schema 2 migration preserves unknown categories and makes category totals match the full month', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    const date = new Date(2026, 0, 10);
+    data.settings.monthlyBudget = 1000;
+    data.settings.reduceMotion = true;
+    const period = ensurePeriod(data, date, 1000);
+    period.carryover = 22;
+    period.added = 50;
+    const tx = createTransaction(period.id, 100, 'unused', '旧データ', date);
+    tx.category = '旧カテゴリー';
+    delete tx.categoryId;
+    tx.satisfaction = { status: 'answered', value: 3, answeredAt: date.toISOString(), needsReview: false };
+    data.transactions.push(tx);
+    data.schemaVersion = 2;
+    delete data.categories;
+    const oldJson = JSON.stringify(data);
+    const migrated = migrateData(data, date);
+    const restored = importDataJson(oldJson);
+    const review = aggregateReview(restored.data, period.id);
+    const known = review.categories.find(bucket => bucket.category === '旧カテゴリー');
+    const other = aggregateReview(restored.data, 'different-month');
+    migrated.ok && JSON.stringify(data) === oldJson && restored.ok &&
+      restored.data.settings.reduceMotion && calcBalance(restored.data, period.id) === 972 &&
+      known.count === 1 && known.satisfaction.value3 === 1 && known.percentages.value3 === 100 &&
+      review.total.amount === review.categories.reduce((n, bucket) => n + bucket.amount, 0) &&
+      other.categories.length === 4 && other.categories.every(bucket => bucket.count === 0);
+  `), true);
+});
+
+test('category IDs survive rename, hiding, restoration and reset; editing and deleting update all amount and satisfaction totals', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const date = new Date(2026, 0, 10);
+    const data = createDefaultData();
+    const period = ensurePeriod(data, date, 2000);
+    data.settings.monthlyBudget = 2000;
+    const add = changeWalletCategories(data, { action: 'add', name: '  <私の項目>  ' });
+    data.categories = add.categories;
+    const id = data.categories.at(-1).id;
+    const change = (action, name) => {
+      const result = changeWalletCategories(data, { action, id, name });
+      if (!result.error) data.categories = result.categories;
+      return !result.error;
+    };
+    if (changeWalletCategories(data, { action: 'add', name: '<私の項目>' }).error === undefined) throw Error('duplicate accepted');
+    const zero = aggregateReview(data, period.id);
+    if (zero.categories.at(-1).count !== 0 || zero.categories.at(-1).percentages.pending !== 0) throw Error('missing empty bucket');
+    if (!walletCategoryButtons(data).includes('&lt;私の項目&gt;')) throw Error('unescaped category');
+    change('up');
+    if (aggregateReview(data, period.id).categories.at(-2).id !== id) throw Error('order not reflected');
+    const tx = createTransaction(period.id, 500, id, 'メモ', date);
+    tx.satisfaction = { status: 'answered', value: 3, answeredAt: date.toISOString(), needsReview: false };
+    data.transactions.push(tx);
+    change('rename', '新しい名前');
+    change('delete');
+    if (walletCategoryAllowed(data, id) || !walletCategoryAllowed(data, id, id) ||
+        walletCategoryName(data, tx) !== '新しい名前' || !walletCsv(data, null).includes('新しい名前')) throw Error('wrong category link');
+    const hidden = aggregateReview(data, period.id).categories.find(bucket => bucket.id === id);
+    if (hidden.amount !== 500 || hidden.satisfaction.value3 !== 1) throw Error('hidden spending missing');
+    change('restore');
+    if (!walletCategoryAllowed(data, id)) throw Error('category not restored');
+    change('reset');
+    if (walletCategoryAllowed(data, id) || !data.categories.some(category => category.id === id)) throw Error('reset lost the category');
+    const restored = importDataJson(exportDataJson(data));
+    if (!restored.ok || restored.data.transactions[0].categoryId !== id) throw Error('backup lost category link');
+    if (!saveTransactionEdit(data, tx.id, { amount: 500, categoryId: 'fun', memo: '' }, date.toISOString(), () => ({ok:true})).ok) throw Error('edit failed');
+    const review = aggregateReview(data, period.id);
+    const fun = review.categories.find(bucket => bucket.id === 'fun');
+    data.transactions[0].deletedAt = date.toISOString();
+    fun.amount === 500 && fun.satisfaction.pending === 1 && review.total.count === 1 &&
+      !review.categories.some(bucket => bucket.id === id) && aggregateReview(data, period.id).total.count === 0;
+  `), true);
+});
+
+test('category management requires at least one selectable entry', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    data.categories = data.categories.slice(0, 1);
+    !!changeWalletCategories(data, { action: 'hide', id: 'essential' }).error &&
+      !!changeWalletCategories(data, { action: 'delete', id: 'essential' }).error;
+  `), true);
+});
+
+test('adding funds validates the input and calculates from the selected period without overwriting data', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    const date = new Date(2026, 0, 10);
+    const period = ensurePeriod(data, date, 1000);
+    period.carryover = 200;
+    period.added = 50;
+    data.transactions.push(createTransaction(period.id, 300, 'fun', '', date));
+    const before = JSON.stringify(data);
+    walletFundsAmount(data, period, '２５０').balance === 1200 &&
+      ['', '-1', '1.5', '1000000'].every(value => !walletFundsAmount(data, period, value).ok) &&
+      before === JSON.stringify(data);
+  `), true);
+});
+
+test('custom category labels appear escaped in generated spending analysis', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    const date = new Date(2026, 0, 10);
+    const period = ensurePeriod(data, date, 1000);
+    data.categories = changeWalletCategories(data, { action: 'add', name: '<本と文具>' }).categories;
+    const custom = data.categories.at(-1).id;
+    for (let i = 0; i < 6; i++) {
+      const tx = createTransaction(period.id, 100, custom, '', date);
+      tx.satisfaction = { status: 'answered', value: i < 3 ? 3 : 1, answeredAt: date.toISOString(), needsReview: false };
+      data.transactions.push(tx);
+    }
+    const feedback = generateReviewFeedback(data, period.id);
+    const markup = buildReviewFeedbackHtml(feedback);
+    markup.includes('&lt;本と文具&gt;') && !markup.includes('<本と文具>');
+  `), true);
+});
+
+test('update draft detection distinguishes saved category names from edits and an open funds dialog', () => {
+  const { context, run } = wallet();
+  context.window = { addEventListener() {} };
+  const input = { value: '楽しみ', defaultValue: '楽しみ' };
+  let dialog = null;
+  context.document.querySelectorAll = () => [input];
+  context.document.querySelector = selector => selector.includes('#add-funds-dialog[open]') ? dialog : null;
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  assert.equal(run('hasWalletDraft()'), false);
+  input.value = '';
+  assert.equal(run('hasWalletDraft()'), true);
+  input.value = input.defaultValue;
+  dialog = {};
+  assert.equal(run('hasWalletDraft()'), true);
 });

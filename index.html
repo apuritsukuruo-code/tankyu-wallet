@@ -7,7 +7,7 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Visual Wallet</title>
     <meta name="theme-color" content="#2563eb">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,13 +15,13 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-XsrTyLF7rsPq6OyqfToalNac2Lg287KQb3DLsvHWRRI=' 'sha256-bdxsReEVJwlfs6huMqX2u8vCRVMFVsS0jM2iChXlXfo=' 'sha256-1WayQPHlsmnLYfqJgWHudS1GB4EexHVYgxaaDyi21nw=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-JORNcEAuOCoW+JKrJYk9HsVsFobMcsrlcFzapDrz+UU=' 'sha256-Ev7MOopmO7ZbgdGUZe1I/DSq9yyFtQED2ZSzxD6SH98='; style-src 'self' 'sha256-Z4fCHj4O8VRs/Mit8JSEddgZSndy0LWY1+GFouwUnak='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-nR8yKAODeCqsGWS26dVwLLEFVu3Alx1qAa5hDhRYNkI=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-UUhHLYrJulax/Ug1tYKCxxp++rGDoLH+1zi+KjSvNfQ=' 'sha256-Ieq0yj6mvt0PWkIAewnyRYgd73e0W/1PFmVmZ9GmGLc='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
     <!-- アプリ全体のスタイル -->
     <style>
-*,*:before,*:after{box-sizing:border-box;margin:0;padding:0}:root{--color-bg: #f5f7fa;--color-surface: #ffffff;--color-border: #d1d9e0;--color-primary: #2563eb;--color-primary-dk: #1d4ed8;--color-danger: #dc2626;--color-danger-dk: #b91c1c;--color-text: #1e293b;--color-text-sub: #64748b;--color-success: #16a34a;--radius: 8px;--radius-lg: 12px;--shadow: 0 1px 4px rgba(0, 0, 0, .08);--shadow-md: 0 4px 16px rgba(0, 0, 0, .12);--font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;--min-touch: 44px}html{font-size:100%}body{font-family:var(--font-sans);background:var(--color-bg);color:var(--color-text);line-height:1.6;min-height:100dvh}.loading-msg{padding:2rem;text-align:center;color:var(--color-text-sub)}.page{display:flex;flex-direction:column;min-height:100dvh}.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:1.5rem}.container{width:100%;max-width:480px;margin:0 auto;padding:1rem}.page-title{font-size:1.25rem;font-weight:700;color:var(--color-text);margin-bottom:.25rem}.page-subtitle{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.5rem}.app-header{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}.app-header__title{font-size:1rem;font-weight:700;color:var(--color-primary)}.field{margin-bottom:1.25rem}.category-field{border:0;min-width:0}.field__label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin-bottom:.375rem}.field__hint{font-size:.8125rem;color:var(--color-text-sub);margin-bottom:.375rem;display:block}.field__input{display:block;width:100%;min-height:var(--min-touch);padding:.625rem .75rem;font-size:1rem;font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1.5px solid var(--color-border);border-radius:var(--radius);transition:border-color .15s;appearance:none}.field__input:focus{outline:3px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}.field__input--error{border-color:var(--color-danger)}.field__input--error:focus{outline-color:var(--color-danger)}.field__error{display:block;font-size:.8125rem;color:var(--color-danger);margin-top:.375rem}.error-summary{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1.25rem}.error-summary__title{font-size:.9375rem;font-weight:700;color:var(--color-danger);margin-bottom:.375rem}.error-summary__list{list-style:disc;padding-left:1.25rem;font-size:.875rem;color:var(--color-danger)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--min-touch);padding:.625rem 1.25rem;font-size:1rem;font-family:inherit;font-weight:600;border-radius:var(--radius);border:1.5px solid transparent;cursor:pointer;transition:background .15s,opacity .15s;text-decoration:none;white-space:nowrap}.btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.btn--primary{background:var(--color-primary);color:#fff;width:100%}.btn--primary:hover{background:var(--color-primary-dk)}.btn--danger{background:var(--color-danger);color:#fff}.btn--danger:hover{background:var(--color-danger-dk)}.btn--outline{background:transparent;color:var(--color-text-sub);border-color:var(--color-border)}.btn--outline:hover{background:var(--color-bg)}.btn-group{display:flex;gap:.75rem;flex-wrap:wrap}.setup-page{padding-top:2.5rem}.setup-page .container{display:flex;flex-direction:column;gap:0}.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:#1e40af;margin-bottom:1.25rem}.info-box p+p{margin-top:.375rem}.home-page{flex:1;display:flex;flex-direction:column}.home-page .container{display:flex;flex-direction:column;gap:1rem}.balance-card{text-align:center;padding:2rem 1.5rem}.balance-card__label{font-size:.875rem;color:var(--color-text-sub);margin-bottom:.5rem}.balance-card__amount{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--color-text);letter-spacing:-.02em}.balance-card__currency{font-size:1.25rem;font-weight:600;color:var(--color-text-sub);margin-left:.25rem}.coming-soon{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:var(--color-success);text-align:center}.reset-section{margin-top:auto;padding-top:.5rem}.reset-section__title{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);margin-bottom:.5rem}.confirm-box{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:1rem;margin-top:.75rem}.confirm-box__text{font-size:.875rem;color:var(--color-danger);margin-bottom:.75rem}.corruption-page{padding-top:2.5rem}.corruption-card{border-color:var(--color-danger);border-width:2px}.corruption-card__icon{font-size:2rem;margin-bottom:.75rem;display:block}.corruption-card__title{font-size:1.125rem;font-weight:700;color:var(--color-danger);margin-bottom:.5rem}.corruption-card__desc{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.25rem}.corruption-card__actions{display:flex;flex-direction:column;gap:.75rem}.app-tabs{display:flex;gap:.25rem;margin-top:.625rem}.app-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-text-sub);font:inherit;font-size:.875rem;font-weight:600;padding:.375rem .75rem;cursor:pointer}.app-tab--active{color:var(--color-primary);border-bottom-color:var(--color-primary)}.app-tab:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-summary{display:flex;flex-direction:column;gap:1rem}.review-summary__title,.review-distribution__title,.review-feedback__title{color:var(--color-text);font-size:1rem;font-weight:700}.review-summary__lead,.review-caution,.review-empty{color:var(--color-text-sub);font-size:.875rem;line-height:1.6}.review-summary__lead strong{color:var(--color-text)}.review-distribution,.review-category-card,.review-candidates{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem}.review-feedback{display:flex;flex-direction:column;gap:.75rem}.review-feedback__cards{display:grid;gap:.75rem}.review-feedback__card{background:var(--color-surface);border:1px solid var(--color-border);border-left:4px solid var(--color-primary);border-radius:var(--radius);padding:.875rem}.review-feedback__card--satisfied{border-left-color:#16a34a}.review-feedback__card--insight{border-left-color:#d97706}.review-feedback__card--action,.review-feedback__card--insufficient{border-left-color:#64748b}.review-feedback__card-title{color:var(--color-text);font-size:.875rem;margin:0}.review-feedback__text{color:var(--color-text-sub);font-size:.8125rem;line-height:1.6;margin-top:.375rem}.review-bars{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}.review-bar__label{display:flex;justify-content:space-between;gap:.75rem;font-size:.8125rem;color:var(--color-text);line-height:1.4}.review-bar__track{background:#e2e8f0;border-radius:99px;height:.625rem;margin-top:.25rem;overflow:hidden}.review-bar__fill{display:block;width:100%;height:.625rem;border:0;border-radius:inherit;background:#e2e8f0}.review-bar__fill::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}.review-bar__fill::-webkit-progress-value{border-radius:inherit}.review-bar__fill::-moz-progress-bar{border-radius:inherit}.review-bar__fill--value3::-webkit-progress-value{background:#16a34a}.review-bar__fill--value2::-webkit-progress-value{background:#d97706}.review-bar__fill--value1::-webkit-progress-value{background:#dc2626}.review-bar__fill--pending::-webkit-progress-value{background:#64748b}.review-bar__fill--value3::-moz-progress-bar{background:#16a34a}.review-bar__fill--value2::-moz-progress-bar{background:#d97706}.review-bar__fill--value1::-moz-progress-bar{background:#dc2626}.review-bar__fill--pending::-moz-progress-bar{background:#64748b}.review-categories{display:flex;flex-direction:column;gap:.625rem}.review-category-card{padding:.75rem}.review-category-card h4{color:var(--color-text);font-size:.875rem;margin:0}.review-category-card__amount{color:var(--color-text-sub);font-size:.8125rem;margin-top:.25rem}.review-category-card .review-bars{gap:.5rem}.review-category-card .review-bar__track{height:.5rem}.review-caution{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);color:#92400e;padding:.75rem}.review-candidates{border-left:4px solid #94a3b8}.review-candidates__title{color:var(--color-text);font-size:.875rem;margin:0}.review-candidates__note,.review-candidates__item{color:var(--color-text-sub);font-size:.8125rem;line-height:1.5;margin-top:.375rem}.settings-section{display:flex;flex-direction:column;gap:.75rem;margin-top:1.25rem}.settings-section__title{font-size:.9375rem;color:var(--color-text)}.settings-toggle{display:flex;align-items:center;gap:.625rem;min-height:var(--min-touch);font-size:.875rem;font-weight:600}.settings-toggle input{width:1.25rem;height:1.25rem;accent-color:var(--color-primary)}.settings-inline{display:flex;align-items:center;gap:.5rem}.settings-inline .field__input{flex:1}.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem}.file-label{display:inline-flex;align-items:center;justify-content:center}.settings-message{color:var(--color-text-sub);font-size:.8125rem}.settings-message--error{color:var(--color-danger)}.feedback-section{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--color-border)}.feedback-section__description{color:var(--color-text-sub);font-size:.875rem}.feedback-section .btn:disabled{cursor:not-allowed;opacity:.5}.storage-update-notice{position:fixed;z-index:1100;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:480px;margin:auto;padding:.75rem 1rem;background:var(--color-text);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow-md);font-size:.8125rem}.storage-update-notice .btn{white-space:nowrap}.modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#0f172a8c}.modal{width:min(100%,420px);max-height:calc(100dvh - 2rem);overflow:auto;background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:1.25rem}.modal h2{font-size:1.125rem;margin-bottom:.625rem}.modal p{font-size:.875rem;color:var(--color-text-sub)}.import-summary{display:grid;grid-template-columns:1fr auto;gap:.375rem 1rem;margin:1rem 0;font-size:.875rem}.import-summary dd{font-weight:700}.modal-warning{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:.625rem}.modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}@media(max-width:360px){.app-header{align-items:flex-start;flex-direction:column}.settings-actions .btn{flex:1 1 100%}}@media(min-width:480px){.card{padding:2rem}.container{padding:1.5rem}.balance-card__amount{font-size:3rem}}@media(min-width:768px){.setup-page,.corruption-page{padding-top:4rem}.home-page .container{gap:1.5rem}}.wallet-section{padding:1.125rem 1rem 1rem}.wallet-section__header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}.wallet-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);line-height:1.2}.wallet-badge{font-size:.6875rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d;white-space:nowrap;flex-shrink:0}.wallet-visual{display:flex;flex-direction:column;gap:.875rem}.wallet-notes{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:flex-end}.wallet-divider{height:1px;background:var(--color-border);opacity:.6;margin:0}.wallet-coins{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end}.wallet-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1rem 0 .5rem}.note-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.note-stack,.coin-stack{position:relative}.note-item,.coin-item{position:absolute}.note-stack--1{width:160px;height:76px}.note-stack--2{width:165px;height:80px}.note-stack--3{width:170px;height:84px}.note-stack--4{width:175px;height:88px}.note-stack--5{width:180px;height:92px}.note-stack--6{width:185px;height:96px}.note-item--denom-10000,.note-item--denom-5000,.note-item--denom-1000{width:160px}.note-item--offset-0{left:0;top:0}.note-item--offset-1{left:5px;top:4px}.note-item--offset-2{left:10px;top:8px}.note-item--offset-3{left:15px;top:12px}.note-item--offset-4{left:20px;top:16px}.note-item--offset-5{left:25px;top:20px}.note-item--z-1{z-index:1}.note-item--z-2{z-index:2}.note-item--z-3{z-index:3}.note-item--z-4{z-index:4}.note-item--z-5{z-index:5}.note-item--z-6{z-index:6}.note-item svg{width:160px;height:auto;display:block;border-radius:3px;box-shadow:0 1px 4px #271f192e;transition:box-shadow .15s}.coin-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.coin-stack--denom-500{--coin-size: 52px}.coin-stack--denom-100{--coin-size: 44px}.coin-stack--denom-50{--coin-size: 40px}.coin-stack--denom-10{--coin-size: 46px}.coin-stack--denom-5{--coin-size: 42px}.coin-stack--denom-1{--coin-size: 38px}.coin-stack--1{width:var(--coin-size);height:var(--coin-size)}.coin-stack--2{width:calc(var(--coin-size) + 4px);height:calc(var(--coin-size) + 3px)}.coin-stack--3{width:calc(var(--coin-size) + 8px);height:calc(var(--coin-size) + 6px)}.coin-stack--4{width:calc(var(--coin-size) + 12px);height:calc(var(--coin-size) + 9px)}.coin-stack--5{width:calc(var(--coin-size) + 16px);height:calc(var(--coin-size) + 12px)}.coin-stack--6{width:calc(var(--coin-size) + 20px);height:calc(var(--coin-size) + 15px)}.coin-item--denom-500{width:52px;height:52px}.coin-item--denom-100{width:44px;height:44px}.coin-item--denom-50{width:40px;height:40px}.coin-item--denom-10{width:46px;height:46px}.coin-item--denom-5{width:42px;height:42px}.coin-item--denom-1{width:38px;height:38px}.coin-item--offset-0{left:0;top:0}.coin-item--offset-1{left:4px;top:3px}.coin-item--offset-2{left:8px;top:6px}.coin-item--offset-3{left:12px;top:9px}.coin-item--offset-4{left:16px;top:12px}.coin-item--offset-5{left:20px;top:15px}.coin-item--z-1{z-index:1}.coin-item--z-2{z-index:2}.coin-item--z-3{z-index:3}.coin-item--z-4{z-index:4}.coin-item--z-5{z-index:5}.coin-item--z-6{z-index:6}.coin-item svg{width:100%;height:100%;display:block}.denom-label{font-size:.6875rem;color:var(--color-text-sub);white-space:nowrap}.count-badge{background:#0f172ac7;color:#fff;font-size:.8125rem;font-weight:700;padding:2px 7px;border-radius:5px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);position:absolute;top:4px;right:4px;z-index:99}.count-badge--coin{font-size:.75rem;padding:1px 5px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.spend-page{display:flex;flex-direction:column;min-height:100dvh}.spend-page .container{display:flex;flex-direction:column;gap:1rem;padding-top:1.25rem}.btn-back{background:none;border:none;color:var(--color-primary);font-size:.9375rem;font-family:inherit;cursor:pointer;padding:0;min-height:var(--min-touch);display:flex;align-items:center}.btn-back:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}.balance-hint{font-size:.875rem;color:var(--color-text-sub)}.balance-hint strong{color:var(--color-text)}.field__required{color:var(--color-danger);margin-left:.2em}.field__optional{font-size:.8125rem;color:var(--color-text-sub);font-weight:400}.category-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.cat-btn{font-size:.875rem;font-family:inherit;font-weight:500;padding:.4375rem .875rem;border-radius:99px;border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;min-height:var(--min-touch);transition:background .12s,border-color .12s,color .12s}.cat-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}.cat-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.cat-btn--selected{background:var(--color-primary);border-color:var(--color-primary);color:#fff}.btn--spend{width:100%;margin-top:1rem;font-size:1rem}.btn--sm{min-height:36px;font-size:.875rem;padding:.3125rem .875rem}.wallet-anim-wrapper{position:relative}.wallet-overlay{position:absolute;inset:0;z-index:10;border-radius:var(--radius-lg);overflow:hidden;opacity:1;transition:opacity .6s ease;pointer-events:none}.wallet-overlay--fade{opacity:0}.spend-tray{background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius);padding:.875rem 1rem 1rem;opacity:1;transition:opacity .6s ease}.spend-tray__label{font-size:1rem;font-weight:700;color:var(--color-text);margin-bottom:.625rem}.spend-tray--fade{opacity:0}@media(prefers-reduced-motion:reduce){.wallet-overlay,.spend-tray{transition:none}}.history-section{margin-top:.25rem}.history-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);margin-bottom:.75rem}.history-date-group{margin-bottom:1rem}.history-date-group__date{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);padding-bottom:.375rem;border-bottom:1px solid var(--color-border);margin-bottom:.375rem}.history-items{list-style:none;display:flex;flex-direction:column;gap:.125rem}.history-item{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.625rem .75rem}.history-item__row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.history-item__time{font-size:.75rem;color:var(--color-text-sub);white-space:nowrap;min-width:2.75rem}.history-item__amount{font-size:1rem;font-weight:700;color:var(--color-text);white-space:nowrap}.history-item__category{font-size:.75rem;font-weight:600;padding:.1875rem .5625rem;border-radius:99px;white-space:nowrap;flex-shrink:0}.cat--essential{background:#eff6ff;color:#1d4ed8}.cat--fun{background:#f0fdf4;color:#15803d}.cat--memory{background:#faf5ff;color:#7e22ce}.cat--invest{background:#fff7ed;color:#c2410c}.history-item__actions{display:flex;gap:.375rem;margin-left:auto}.btn-action{font-size:.75rem;font-family:inherit;font-weight:500;padding:.25rem .625rem;border-radius:4px;border:1px solid var(--color-border);background:transparent;cursor:pointer;min-height:32px;transition:background .1s}.btn-action:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}.btn-action--edit{color:var(--color-primary);border-color:#bfdbfe}.btn-action--edit:hover{background:#eff6ff}.btn-action--delete{color:var(--color-danger);border-color:#fecaca}.btn-action--delete:hover{background:#fef2f2}.history-item__memo{font-size:.8125rem;color:var(--color-text-sub);margin-top:.25rem;line-height:1.4}.history-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1.5rem 0}.edit-area{margin-top:.625rem}.edit-form{background:#f8fafc;border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem;display:flex;flex-direction:column;gap:0}.edit-form .field{margin-bottom:.875rem}.edit-form .category-picker{gap:.375rem}.edit-form .cat-btn{font-size:.8125rem;padding:.3125rem .75rem;min-height:36px}.edit-form__note{font-size:.75rem;color:var(--color-text-sub);margin-bottom:.625rem}.edit-form__actions{margin-top:.25rem}.review-card{display:flex;flex-direction:column;gap:.875rem;border-left:4px solid var(--color-primary)}.review-card--rest{border-left-color:var(--color-text-sub);background:#f8fafc}.review-card__rest-title{font-size:.9375rem;font-weight:700;color:var(--color-text)}.review-card__rest-desc{font-size:.875rem;color:var(--color-text-sub)}.review-card__question{font-size:.9375rem;font-weight:600;color:var(--color-text);line-height:1.5}.review-card__memo-area{display:flex;flex-direction:column;gap:.375rem}.btn-memo-toggle{font-size:.8125rem;font-family:inherit;font-weight:500;color:var(--color-primary);background:none;border:none;padding:0;cursor:pointer;text-align:left;min-height:var(--min-touch);width:fit-content}.btn-memo-toggle:hover{text-decoration:underline}.btn-memo-toggle:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-card__memo{font-size:.875rem;color:var(--color-text-sub);background:#f1f5f9;border-radius:var(--radius);padding:.5rem .75rem;line-height:1.5}.review-card__answers{display:flex;flex-direction:column;gap:.5rem}.review-ans-btn{width:100%;font-size:.9375rem;font-family:inherit;font-weight:500;padding:.6875rem 1rem;border-radius:var(--radius);border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;text-align:left;min-height:var(--min-touch);transition:background .1s,border-color .1s,color .1s}.review-ans-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.review-ans-btn--positive{border-color:#bbf7d0;color:#15803d}.review-ans-btn--positive:hover{background:#f0fdf4;border-color:#86efac}.review-ans-btn--neutral{border-color:#fde68a;color:#92400e}.review-ans-btn--neutral:hover{background:#fffbeb;border-color:#fbbf24}.review-ans-btn--negative{border-color:#fecaca;color:var(--color-danger)}.review-ans-btn--negative:hover{background:#fef2f2;border-color:#f87171}.review-ans-btn--later{color:var(--color-text-sub);font-size:.875rem}.review-ans-btn--later:hover{background:#f8fafc}.review-card__remaining{font-size:.8125rem;color:var(--color-text-sub);text-align:right}.undo-toast{position:fixed;bottom:1.25rem;left:50%;transform:translate(-50%) translateY(120%);z-index:1000;display:flex;align-items:center;gap:.875rem;background:#1e293b;color:#f8fafc;border-radius:var(--radius);padding:.75rem 1rem;box-shadow:var(--shadow-md);min-width:240px;max-width:calc(100vw - 2rem);transition:transform .28s ease;pointer-events:none}.undo-toast--visible{transform:translate(-50%) translateY(0);pointer-events:auto}.undo-toast__msg{font-size:.875rem;flex:1}.undo-toast__btn{font-size:.875rem;font-family:inherit;font-weight:700;color:#7dd3fc;background:none;border:none;cursor:pointer;padding:.25rem .375rem;border-radius:4px;min-height:var(--min-touch);white-space:nowrap}.undo-toast__btn:hover{color:#bae6fd}.undo-toast__btn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}@media(prefers-reduced-motion:reduce){.undo-toast{transition:none}}
+*,*:before,*:after{box-sizing:border-box;margin:0;padding:0}:root{--color-bg: #f5f7fa;--color-surface: #ffffff;--color-border: #d1d9e0;--color-primary: #2563eb;--color-primary-dk: #1d4ed8;--color-danger: #dc2626;--color-danger-dk: #b91c1c;--color-text: #1e293b;--color-text-sub: #64748b;--color-success: #16a34a;--radius: 8px;--radius-lg: 12px;--shadow: 0 1px 4px rgba(0, 0, 0, .08);--shadow-md: 0 4px 16px rgba(0, 0, 0, .12);--font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;--min-touch: 44px}html{font-size:100%}body{font-family:var(--font-sans);background:var(--color-bg);color:var(--color-text);line-height:1.6;min-height:100dvh}.loading-msg{padding:2rem;text-align:center;color:var(--color-text-sub)}.page{display:flex;flex-direction:column;min-height:100dvh}.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:1.5rem}.container{width:100%;max-width:480px;margin:0 auto;padding:1rem}.page-title{font-size:1.25rem;font-weight:700;color:var(--color-text);margin-bottom:.25rem}.page-subtitle{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.5rem}.app-header{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}.app-header__title{font-size:1rem;font-weight:700;color:var(--color-primary)}.field{margin-bottom:1.25rem}.category-field{border:0;min-width:0}.field__label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin-bottom:.375rem}.field__hint{font-size:.8125rem;color:var(--color-text-sub);margin-bottom:.375rem;display:block}.field__input{display:block;width:100%;min-height:var(--min-touch);padding:.625rem .75rem;font-size:1rem;font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1.5px solid var(--color-border);border-radius:var(--radius);transition:border-color .15s;appearance:none}.field__input:focus{outline:3px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}.field__input--error{border-color:var(--color-danger)}.field__input--error:focus{outline-color:var(--color-danger)}.field__error{display:block;font-size:.8125rem;color:var(--color-danger);margin-top:.375rem}.error-summary{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1.25rem}.error-summary__title{font-size:.9375rem;font-weight:700;color:var(--color-danger);margin-bottom:.375rem}.error-summary__list{list-style:disc;padding-left:1.25rem;font-size:.875rem;color:var(--color-danger)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--min-touch);padding:.625rem 1.25rem;font-size:1rem;font-family:inherit;font-weight:600;border-radius:var(--radius);border:1.5px solid transparent;cursor:pointer;transition:background .15s,opacity .15s;text-decoration:none;white-space:nowrap}.btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.btn--primary{background:var(--color-primary);color:#fff;width:100%}.btn--primary:hover{background:var(--color-primary-dk)}.btn--danger{background:var(--color-danger);color:#fff}.btn--danger:hover{background:var(--color-danger-dk)}.btn--outline{background:transparent;color:var(--color-text-sub);border-color:var(--color-border)}.btn--outline:hover{background:var(--color-bg)}.btn-group{display:flex;gap:.75rem;flex-wrap:wrap}.setup-page{padding-top:2.5rem}.setup-page .container{display:flex;flex-direction:column;gap:0}.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:#1e40af;margin-bottom:1.25rem}.info-box p+p{margin-top:.375rem}.home-page{flex:1;display:flex;flex-direction:column}.home-page .container{display:flex;flex-direction:column;gap:1rem}.balance-card{text-align:center;padding:2rem 1.5rem}.balance-card__label{font-size:.875rem;color:var(--color-text-sub);margin-bottom:.5rem}.balance-card__amount{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--color-text);letter-spacing:-.02em}.balance-card__currency{font-size:1.25rem;font-weight:600;color:var(--color-text-sub);margin-left:.25rem}.coming-soon{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:var(--color-success);text-align:center}.reset-section{margin-top:auto;padding-top:.5rem}.reset-section__title{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);margin-bottom:.5rem}.confirm-box{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:1rem;margin-top:.75rem}.confirm-box__text{font-size:.875rem;color:var(--color-danger);margin-bottom:.75rem}.corruption-page{padding-top:2.5rem}.corruption-card{border-color:var(--color-danger);border-width:2px}.corruption-card__icon{font-size:2rem;margin-bottom:.75rem;display:block}.corruption-card__title{font-size:1.125rem;font-weight:700;color:var(--color-danger);margin-bottom:.5rem}.corruption-card__desc{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.25rem}.corruption-card__actions{display:flex;flex-direction:column;gap:.75rem}.app-tabs{display:flex;gap:.25rem;margin-top:.625rem}.app-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-text-sub);font:inherit;font-size:.875rem;font-weight:600;padding:.375rem .75rem;cursor:pointer}.app-tab--active{color:var(--color-primary);border-bottom-color:var(--color-primary)}.app-tab:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-summary{display:flex;flex-direction:column;gap:1rem}.review-summary__title,.review-distribution__title,.review-feedback__title{color:var(--color-text);font-size:1rem;font-weight:700}.review-summary__lead,.review-caution,.review-empty{color:var(--color-text-sub);font-size:.875rem;line-height:1.6}.review-summary__lead strong{color:var(--color-text)}.review-distribution,.review-category-card,.review-candidates{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem}.review-feedback{display:flex;flex-direction:column;gap:.75rem}.review-feedback__cards{display:grid;gap:.75rem}.review-feedback__card{background:var(--color-surface);border:1px solid var(--color-border);border-left:4px solid var(--color-primary);border-radius:var(--radius);padding:.875rem}.review-feedback__card--satisfied{border-left-color:#16a34a}.review-feedback__card--insight{border-left-color:#d97706}.review-feedback__card--action,.review-feedback__card--insufficient{border-left-color:#64748b}.review-feedback__card-title{color:var(--color-text);font-size:.875rem;margin:0}.review-feedback__text{color:var(--color-text-sub);font-size:.8125rem;line-height:1.6;margin-top:.375rem}.review-bars{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}.review-bar__label{display:flex;justify-content:space-between;gap:.75rem;font-size:.8125rem;color:var(--color-text);line-height:1.4}.review-bar__track{background:#e2e8f0;border-radius:99px;height:.625rem;margin-top:.25rem;overflow:hidden}.review-bar__fill{display:block;width:100%;height:.625rem;border:0;border-radius:inherit;background:#e2e8f0}.review-bar__fill::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}.review-bar__fill::-webkit-progress-value{border-radius:inherit}.review-bar__fill::-moz-progress-bar{border-radius:inherit}.review-bar__fill--value3::-webkit-progress-value{background:#16a34a}.review-bar__fill--value2::-webkit-progress-value{background:#d97706}.review-bar__fill--value1::-webkit-progress-value{background:#dc2626}.review-bar__fill--pending::-webkit-progress-value{background:#64748b}.review-bar__fill--value3::-moz-progress-bar{background:#16a34a}.review-bar__fill--value2::-moz-progress-bar{background:#d97706}.review-bar__fill--value1::-moz-progress-bar{background:#dc2626}.review-bar__fill--pending::-moz-progress-bar{background:#64748b}.review-categories{display:flex;flex-direction:column;gap:.625rem}.review-category-card{padding:.75rem}.review-category-card h4{color:var(--color-text);font-size:.875rem;margin:0}.review-category-card__amount{color:var(--color-text-sub);font-size:.8125rem;margin-top:.25rem}.review-category-card .review-bars{gap:.5rem}.review-category-card .review-bar__track{height:.5rem}.review-caution{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);color:#92400e;padding:.75rem}.review-candidates{border-left:4px solid #94a3b8}.review-candidates__title{color:var(--color-text);font-size:.875rem;margin:0}.review-candidates__note,.review-candidates__item{color:var(--color-text-sub);font-size:.8125rem;line-height:1.5;margin-top:.375rem}.settings-section{display:flex;flex-direction:column;gap:.75rem;margin-top:1.25rem}.settings-section__title{font-size:.9375rem;color:var(--color-text)}.settings-toggle{display:flex;align-items:center;gap:.625rem;min-height:var(--min-touch);font-size:.875rem;font-weight:600}.settings-toggle input{width:1.25rem;height:1.25rem;accent-color:var(--color-primary)}.settings-inline{display:flex;align-items:center;gap:.5rem}.settings-inline .field__input{flex:1}.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem}.file-label{display:inline-flex;align-items:center;justify-content:center}.settings-message{color:var(--color-text-sub);font-size:.8125rem}.settings-message--error{color:var(--color-danger)}.feedback-section{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--color-border)}.feedback-section__description{color:var(--color-text-sub);font-size:.875rem}.feedback-section .btn:disabled{cursor:not-allowed;opacity:.5}.storage-update-notice{position:fixed;z-index:1100;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:480px;margin:auto;padding:.75rem 1rem;background:var(--color-text);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow-md);font-size:.8125rem}.storage-update-notice .btn{white-space:nowrap}.modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#0f172a8c}.modal{width:min(100%,420px);max-height:calc(100dvh - 2rem);overflow:auto;background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:1.25rem}.modal h2{font-size:1.125rem;margin-bottom:.625rem}.modal p{font-size:.875rem;color:var(--color-text-sub)}.import-summary{display:grid;grid-template-columns:1fr auto;gap:.375rem 1rem;margin:1rem 0;font-size:.875rem}.import-summary dd{font-weight:700}.modal-warning{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:.625rem}.modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}@media(max-width:360px){.app-header{align-items:flex-start;flex-direction:column}.settings-actions .btn{flex:1 1 100%}}@media(min-width:480px){.card{padding:2rem}.container{padding:1.5rem}.balance-card__amount{font-size:3rem}}@media(min-width:768px){.setup-page,.corruption-page{padding-top:4rem}.home-page .container{gap:1.5rem}}.wallet-section{padding:1.125rem 1rem 1rem}.wallet-section__header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}.wallet-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);line-height:1.2}.wallet-badge{font-size:.6875rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d;white-space:nowrap;flex-shrink:0}.wallet-visual{display:flex;flex-direction:column;gap:.875rem}.wallet-notes{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:flex-end}.wallet-divider{height:1px;background:var(--color-border);opacity:.6;margin:0}.wallet-coins{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end}.wallet-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1rem 0 .5rem}.note-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.note-stack,.coin-stack{position:relative}.note-item,.coin-item{position:absolute}.note-stack--1{width:160px;height:76px}.note-stack--2{width:165px;height:80px}.note-stack--3{width:170px;height:84px}.note-stack--4{width:175px;height:88px}.note-stack--5{width:180px;height:92px}.note-stack--6{width:185px;height:96px}.note-item--denom-10000,.note-item--denom-5000,.note-item--denom-1000{width:160px}.note-item--offset-0{left:0;top:0}.note-item--offset-1{left:5px;top:4px}.note-item--offset-2{left:10px;top:8px}.note-item--offset-3{left:15px;top:12px}.note-item--offset-4{left:20px;top:16px}.note-item--offset-5{left:25px;top:20px}.note-item--z-1{z-index:1}.note-item--z-2{z-index:2}.note-item--z-3{z-index:3}.note-item--z-4{z-index:4}.note-item--z-5{z-index:5}.note-item--z-6{z-index:6}.note-item svg{width:160px;height:auto;display:block;border-radius:3px;box-shadow:0 1px 4px #271f192e;transition:box-shadow .15s}.coin-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.coin-stack--denom-500{--coin-size: 52px}.coin-stack--denom-100{--coin-size: 44px}.coin-stack--denom-50{--coin-size: 40px}.coin-stack--denom-10{--coin-size: 46px}.coin-stack--denom-5{--coin-size: 42px}.coin-stack--denom-1{--coin-size: 38px}.coin-stack--1{width:var(--coin-size);height:var(--coin-size)}.coin-stack--2{width:calc(var(--coin-size) + 4px);height:calc(var(--coin-size) + 3px)}.coin-stack--3{width:calc(var(--coin-size) + 8px);height:calc(var(--coin-size) + 6px)}.coin-stack--4{width:calc(var(--coin-size) + 12px);height:calc(var(--coin-size) + 9px)}.coin-stack--5{width:calc(var(--coin-size) + 16px);height:calc(var(--coin-size) + 12px)}.coin-stack--6{width:calc(var(--coin-size) + 20px);height:calc(var(--coin-size) + 15px)}.coin-item--denom-500{width:52px;height:52px}.coin-item--denom-100{width:44px;height:44px}.coin-item--denom-50{width:40px;height:40px}.coin-item--denom-10{width:46px;height:46px}.coin-item--denom-5{width:42px;height:42px}.coin-item--denom-1{width:38px;height:38px}.coin-item--offset-0{left:0;top:0}.coin-item--offset-1{left:4px;top:3px}.coin-item--offset-2{left:8px;top:6px}.coin-item--offset-3{left:12px;top:9px}.coin-item--offset-4{left:16px;top:12px}.coin-item--offset-5{left:20px;top:15px}.coin-item--z-1{z-index:1}.coin-item--z-2{z-index:2}.coin-item--z-3{z-index:3}.coin-item--z-4{z-index:4}.coin-item--z-5{z-index:5}.coin-item--z-6{z-index:6}.coin-item svg{width:100%;height:100%;display:block}.denom-label{font-size:.6875rem;color:var(--color-text-sub);white-space:nowrap}.count-badge{background:#0f172ac7;color:#fff;font-size:.8125rem;font-weight:700;padding:2px 7px;border-radius:5px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);position:absolute;top:4px;right:4px;z-index:99}.count-badge--coin{font-size:.75rem;padding:1px 5px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.spend-page{display:flex;flex-direction:column;min-height:100dvh}.spend-page .container{display:flex;flex-direction:column;gap:1rem;padding-top:1.25rem}.btn-back{background:none;border:none;color:var(--color-primary);font-size:.9375rem;font-family:inherit;cursor:pointer;padding:0;min-height:var(--min-touch);display:flex;align-items:center}.btn-back:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}.balance-hint{font-size:.875rem;color:var(--color-text-sub)}.balance-hint strong{color:var(--color-text)}.field__required{color:var(--color-danger);margin-left:.2em}.field__optional{font-size:.8125rem;color:var(--color-text-sub);font-weight:400}.category-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.cat-btn{font-size:.875rem;font-family:inherit;font-weight:500;padding:.4375rem .875rem;border-radius:99px;border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;min-height:var(--min-touch);transition:background .12s,border-color .12s,color .12s}@media(hover:hover){.cat-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}}.cat-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.cat-btn--selected{background:var(--color-surface);border-color:var(--color-primary);color:var(--color-primary-dk);font-weight:700}.btn--spend{width:100%;margin-top:1rem;font-size:1rem}.btn--sm{min-height:36px;font-size:.875rem;padding:.3125rem .875rem}.wallet-anim-wrapper{position:relative}.wallet-overlay{position:absolute;inset:0;z-index:10;border-radius:var(--radius-lg);overflow:hidden;opacity:1;transition:opacity .6s ease;pointer-events:none}.wallet-overlay--fade{opacity:0}.spend-tray{background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius);padding:.875rem 1rem 1rem;opacity:1;transition:opacity .6s ease}.spend-tray__label{font-size:1rem;font-weight:700;color:var(--color-text);margin-bottom:.625rem}.spend-tray--fade{opacity:0}@media(prefers-reduced-motion:reduce){.wallet-overlay,.spend-tray{transition:none}}.history-section{margin-top:.25rem}.history-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);margin-bottom:.75rem}.history-date-group{margin-bottom:1rem}.history-date-group__date{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);padding-bottom:.375rem;border-bottom:1px solid var(--color-border);margin-bottom:.375rem}.history-items{list-style:none;display:flex;flex-direction:column;gap:.125rem}.history-item{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.625rem .75rem}.history-item__row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.history-item__time{font-size:.75rem;color:var(--color-text-sub);white-space:nowrap;min-width:2.75rem}.history-item__amount{font-size:1rem;font-weight:700;color:var(--color-text);white-space:nowrap}.history-item__category{font-size:.75rem;font-weight:600;padding:.1875rem .5625rem;border-radius:99px;white-space:nowrap;flex-shrink:0}.cat--essential{background:#eff6ff;color:#1d4ed8}.cat--fun{background:#f0fdf4;color:#15803d}.cat--memory{background:#faf5ff;color:#7e22ce}.cat--invest{background:#fff7ed;color:#c2410c}.history-item__actions{display:flex;gap:.375rem;margin-left:auto}.btn-action{font-size:.75rem;font-family:inherit;font-weight:500;padding:.25rem .625rem;border-radius:4px;border:1px solid var(--color-border);background:transparent;cursor:pointer;min-height:32px;transition:background .1s}.btn-action:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}.btn-action--edit{color:var(--color-primary);border-color:#bfdbfe}.btn-action--edit:hover{background:#eff6ff}.btn-action--delete{color:var(--color-danger);border-color:#fecaca}.btn-action--delete:hover{background:#fef2f2}.history-item__memo{font-size:.8125rem;color:var(--color-text-sub);margin-top:.25rem;line-height:1.4}.history-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1.5rem 0}.edit-area{margin-top:.625rem}.edit-form{background:#f8fafc;border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem;display:flex;flex-direction:column;gap:0}.edit-form .field{margin-bottom:.875rem}.edit-form .category-picker{gap:.375rem}.edit-form .cat-btn{font-size:.8125rem;padding:.3125rem .75rem;min-height:36px}.edit-form__note{font-size:.75rem;color:var(--color-text-sub);margin-bottom:.625rem}.edit-form__actions{margin-top:.25rem}.review-card{display:flex;flex-direction:column;gap:.875rem;border-left:4px solid var(--color-primary)}.review-card--rest{border-left-color:var(--color-text-sub);background:#f8fafc}.review-card__rest-title{font-size:.9375rem;font-weight:700;color:var(--color-text)}.review-card__rest-desc{font-size:.875rem;color:var(--color-text-sub)}.review-card__question{font-size:.9375rem;font-weight:600;color:var(--color-text);line-height:1.5}.review-card__memo-area{display:flex;flex-direction:column;gap:.375rem}.btn-memo-toggle{font-size:.8125rem;font-family:inherit;font-weight:500;color:var(--color-primary);background:none;border:none;padding:0;cursor:pointer;text-align:left;min-height:var(--min-touch);width:fit-content}.btn-memo-toggle:hover{text-decoration:underline}.btn-memo-toggle:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-card__memo{font-size:.875rem;color:var(--color-text-sub);background:#f1f5f9;border-radius:var(--radius);padding:.5rem .75rem;line-height:1.5}.review-card__answers{display:flex;flex-direction:column;gap:.5rem}.review-ans-btn{width:100%;font-size:.9375rem;font-family:inherit;font-weight:500;padding:.6875rem 1rem;border-radius:var(--radius);border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;text-align:left;min-height:var(--min-touch);transition:background .1s,border-color .1s,color .1s}.review-ans-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.review-ans-btn--positive{border-color:#bbf7d0;color:#15803d}.review-ans-btn--positive:hover{background:#f0fdf4;border-color:#86efac}.review-ans-btn--neutral{border-color:#fde68a;color:#92400e}.review-ans-btn--neutral:hover{background:#fffbeb;border-color:#fbbf24}.review-ans-btn--negative{border-color:#fecaca;color:var(--color-danger)}.review-ans-btn--negative:hover{background:#fef2f2;border-color:#f87171}.review-ans-btn--later{color:var(--color-text-sub);font-size:.875rem}.review-ans-btn--later:hover{background:#f8fafc}.review-card__remaining{font-size:.8125rem;color:var(--color-text-sub);text-align:right}.undo-toast{position:fixed;bottom:1.25rem;left:50%;transform:translate(-50%) translateY(120%);z-index:1000;display:flex;align-items:center;gap:.875rem;background:#1e293b;color:#f8fafc;border-radius:var(--radius);padding:.75rem 1rem;box-shadow:var(--shadow-md);min-width:240px;max-width:calc(100vw - 2rem);transition:transform .28s ease;pointer-events:none}.undo-toast--visible{transform:translate(-50%) translateY(0);pointer-events:auto}.undo-toast__msg{font-size:.875rem;flex:1}.undo-toast__btn{font-size:.875rem;font-family:inherit;font-weight:700;color:#7dd3fc;background:none;border:none;cursor:pointer;padding:.25rem .375rem;border-radius:4px;min-height:var(--min-touch);white-space:nowrap}.undo-toast__btn:hover{color:#bae6fd}.undo-toast__btn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}@media(prefers-reduced-motion:reduce){.undo-toast{transition:none}}
 
 </style>
     <link rel="stylesheet" href="./guide.css">
@@ -56,13 +56,13 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 /**
  * データ構造のバージョン。
  * データの形を変えるときに数字を上げ、古いデータを移行できるようにします。
  */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 // ---- localStorage のキー名 -------------------------------------------
 
@@ -257,18 +257,12 @@ function createDefaultData() {
     settings: {
       monthlyBudget: null, // null = 初回設定がまだ
     },
+    categories:   defaultWalletCategories(),
     periods:      [],  // 月ごとの期間（段階2以降で使用）
     transactions: [],  // 支出記録（段階2以降で使用）
     events:       [],  // イベントログ（段階2以降で使用）
   };
 }
-
-// ---- カテゴリー ---------------------------------------------------------
-
-/**
- * 支出カテゴリーの許可リスト（この配列以外は受け付けない）。
- */
-const CATEGORIES = ['生活に必要', '楽しみ', '経験・思い出', '自己投資'];
 
 // ---- ID 生成 ----------------------------------------------------------
 
@@ -328,7 +322,7 @@ function getCurrentPeriod(data, date) {
 }
 
 /**
- * schema 1のperiodへ年月を補完してschema 2へ移行します。
+ * schema 1では期間の年月を補完し、schema 1・2のカテゴリー名を固有IDに移行します。
  * transactionのperiodIdは変更しません。
  *
  * @param {object} data
@@ -340,18 +334,23 @@ function migrateData(data, date) {
     return { ok: false, error: 'データ形式が不正です。' };
   }
   if (data.schemaVersion === SCHEMA_VERSION) {
+    if (!validWalletCategories(data.categories)) return { ok: false, error: 'カテゴリー情報が不正です。' };
     return { ok: true, data: data, migrated: false };
   }
-  if (data.schemaVersion !== 1) {
+  if (data.schemaVersion !== 1 && data.schemaVersion !== 2) {
     return { ok: false, error: '対応していないデータバージョンです。' };
   }
 
+  if (!Array.isArray(data.transactions) || !Array.isArray(data.periods) ||
+      [...data.transactions, ...data.periods].some(item => !item || typeof item !== 'object' || Array.isArray(item))) {
+    return { ok: false, error: '支出履歴または月別予算の形式が不正です。' };
+  }
   var migrated = JSON.parse(JSON.stringify(data));
   var fallbackYearMonth = getLocalYearMonth(date);
   var transactions = Array.isArray(migrated.transactions) ? migrated.transactions : [];
   var periods = Array.isArray(migrated.periods) ? migrated.periods : [];
 
-  periods.forEach(function (period) {
+  if (data.schemaVersion === 1) periods.forEach(function (period) {
     if (typeof period.yearMonth === 'string') return;
     var latestYearMonth = '';
     transactions.forEach(function (tx) {
@@ -362,6 +361,7 @@ function migrateData(data, date) {
     period.yearMonth = latestYearMonth || fallbackYearMonth;
   });
 
+  migrateWalletCategories(migrated);
   migrated.schemaVersion = SCHEMA_VERSION;
   return { ok: true, data: migrated, migrated: true };
 }
@@ -438,12 +438,12 @@ function ensurePeriod(data, date, opening) {
  * 支出フォームの入力値を検証します。
  *
  * @param {string} rawAmount  - 金額の生入力文字列
- * @param {string} category   - カテゴリー文字列
+ * @param {string} categoryId - カテゴリーID
  * @param {string} rawMemo    - メモの生入力文字列
  * @param {number} balance    - 現在の残高（この値以下でなければならない）
- * @returns {{ ok: true, amount, category, memo } | { ok: false, field, error }}
+ * @returns {{ ok: true, amount, categoryId, memo } | { ok: false, field, error }}
  */
-function validateTransaction(rawAmount, category, rawMemo, balance) {
+function validateTransaction(rawAmount, categoryId, rawMemo, balance, data, existingCategoryId) {
   // 金額バリデーション
   var amountResult = validateAmount(rawAmount);
   if (!amountResult.ok) {
@@ -460,7 +460,7 @@ function validateTransaction(rawAmount, category, rawMemo, balance) {
   }
 
   // カテゴリー許可リストチェック
-  if (CATEGORIES.indexOf(category) === -1) {
+  if (!walletCategoryAllowed(data, categoryId, existingCategoryId)) {
     return { ok: false, field: 'category', error: 'カテゴリーを選んでください。' };
   }
 
@@ -473,7 +473,7 @@ function validateTransaction(rawAmount, category, rawMemo, balance) {
     };
   }
 
-  return { ok: true, amount: amount, category: category, memo: memo };
+  return { ok: true, amount: amount, categoryId: categoryId, memo: memo };
 }
 
 // ---- 支出トランザクション生成 ----------------------------------------
@@ -483,11 +483,11 @@ function validateTransaction(rawAmount, category, rawMemo, balance) {
  *
  * @param {string} periodId  - 紐付ける期間 ID
  * @param {number} amount    - 支出額（正の整数）
- * @param {string} category  - カテゴリー（CATEGORIES の値）
+ * @param {string} categoryId - カテゴリーID
  * @param {string} memo      - メモ（空文字も可）
  * @returns {object} transaction オブジェクト
  */
-function createTransaction(periodId, amount, category, memo, now = new Date()) {
+function createTransaction(periodId, amount, categoryId, memo, now = new Date()) {
   var localDate = now.getFullYear() + '-' +
     String(now.getMonth() + 1).padStart(2, '0') + '-' +
     String(now.getDate()).padStart(2, '0');
@@ -497,7 +497,7 @@ function createTransaction(periodId, amount, category, memo, now = new Date()) {
     id:                    generateId(),
     periodId:              periodId,
     amount:                amount,
-    category:              category,
+    categoryId:            categoryId,
     memo:                  memo,
     occurredAt:            nowISO,
     localDate:             localDate,
@@ -622,39 +622,25 @@ function getPendingReviews(state, now) {
  * @returns {object} 期間全体とカテゴリー別の集計結果
  */
 function aggregateReview(state, periodId) {
-  var categories = {};
-  for (var c = 0; c < CATEGORIES.length; c++) {
-    categories[CATEGORIES[c]] = createReviewBucket(CATEGORIES[c]);
-  }
+  const categories = new Map(state.categories.map(({ id, name, hidden }) =>
+    [id, { ...createReviewBucket(name), id, hidden }]));
+  const total = createReviewBucket('全体');
 
-  var total = createReviewBucket('全体');
-  var transactions = state.transactions || [];
-
-  for (var i = 0; i < transactions.length; i++) {
-    var tx = transactions[i];
-    if (tx.deletedAt !== null || tx.periodId !== periodId) continue;
-
-    var category = categories[tx.category];
-    // 古いデータや許可外カテゴリーは集計対象から除外せず、
-    // 全体には含める。表示対象のカテゴリー別には許可リストのみ出す。
-    var sat = getSatisfactionObj(tx);
-    addReviewTransaction(total, tx, sat);
-    if (category) addReviewTransaction(category, tx, sat);
+  for (const tx of state.transactions) {
+    if (tx.deletedAt != null || tx.periodId !== periodId) continue;
+    const id = tx.categoryId || 'unassigned';
+    if (!categories.has(id)) {
+      categories.set(id, { ...createReviewBucket(walletCategoryName(state, tx)), id, hidden: true });
+    }
+    const satisfaction = getSatisfactionObj(tx);
+    addReviewTransaction(total, tx, satisfaction);
+    addReviewTransaction(categories.get(id), tx, satisfaction);
   }
 
   finalizeReviewBucket(total);
-  var categoryResults = [];
-  for (var j = 0; j < CATEGORIES.length; j++) {
-    var bucket = categories[CATEGORIES[j]];
-    finalizeReviewBucket(bucket);
-    categoryResults.push(bucket);
-  }
-
-  return {
-    periodId: periodId,
-    total: total,
-    categories: categoryResults,
-  };
+  const visible = [...categories.values()].filter(bucket => !bucket.hidden || bucket.count > 0);
+  visible.forEach(finalizeReviewBucket);
+  return { periodId, total, categories: visible };
 }
 
 // ---- 振り返りフィードバック ------------------------------------------
@@ -666,7 +652,7 @@ function aggregateReview(state, periodId) {
  * 判定ルール:
  * - 回答済みが5件未満なら傾向を判定しない。
  * - カテゴリー別の傾向は、回答済みが3件以上あるカテゴリーだけを対象にする。
- * - 満足度3・満足度1の割合が最も高いカテゴリーを固定カテゴリー順で選ぶ。
+ * - 満足度3・満足度1の割合が最も高いカテゴリーを選び、同率なら設定順を使う。
  * - 時系列比較は回答済み6件以上を前半・後半に分け、各3件以上で比較する。
  *   同率時の選択順と並び順を固定し、同じ入力から常に同じ結果を返す。
  *
@@ -752,7 +738,7 @@ function reviewPercent(count, total) {
 
 /**
  * 指定割合が最大で、該当件数が1件以上の事実を選びます。
- * categoryFacts は CATEGORIES の固定順なので、同率時も決定的です。
+ * 同率時は設定されたカテゴリー順を使います。
  */
 function chooseHighestFact(categoryFacts, percentKey, countKey) {
   var best = null;
@@ -875,7 +861,7 @@ function isValidData(data) {
     return false;
   }
   // 現行または移行可能なschemaVersionだけを受け入れる
-  if ([1, SCHEMA_VERSION].indexOf(data.schemaVersion) === -1) return false;
+  if ([1, 2, SCHEMA_VERSION].indexOf(data.schemaVersion) === -1) return false;
   // appVersion は文字列
   if (typeof data.appVersion !== 'string') return false;
   // settings はオブジェクト
@@ -910,6 +896,9 @@ function validateImportData(data) {
 
   if (!isPlainObject(data)) return { ok: false, errors: ['JSONの形式が不正です。'] };
   if (data.schemaVersion !== SCHEMA_VERSION) errors.push('schemaVersionが対応していません。');
+  const validCategories = validWalletCategories(data.categories);
+  if (!validCategories) errors.push('カテゴリー情報が不正です。');
+  const categoryIds = new Set(validCategories ? data.categories.map(category => category.id) : []);
   if (typeof data.appVersion !== 'string' || data.appVersion.length > 30) errors.push('appVersionが不正です。');
   if (!isPlainObject(data.settings)) errors.push('settingsが不正です。');
   else {
@@ -941,7 +930,7 @@ function validateImportData(data) {
     requiredString(tx.id, prefix + 'id', 100);
     requiredString(tx.periodId, prefix + 'periodId', 100);
     validAmount(tx.amount, prefix + 'amount');
-    if (CATEGORIES.indexOf(tx.category) === -1) errors.push(prefix + 'categoryが不正です。');
+    if (!categoryIds.has(tx.categoryId)) errors.push(prefix + 'categoryIdが不正です。');
     if (typeof tx.memo !== 'string' || tx.memo.length > MEMO_MAX_LENGTH) errors.push(prefix + 'memoが不正です。');
     validDate(tx.occurredAt, prefix + 'occurredAt');
     requiredString(tx.localDate, prefix + 'localDate', 10);
@@ -1139,11 +1128,11 @@ function saveTransactionEdit(data, txId, edit, updatedAt, saveFn) {
 
   var originalTx = data.transactions[txIndex];
   var amountChanged = originalTx.amount !== edit.amount;
-  var categoryChanged = originalTx.category !== edit.category;
+  var categoryChanged = originalTx.categoryId !== edit.categoryId;
   var satisfactionReset = amountChanged || categoryChanged;
   var editedTx = Object.assign({}, originalTx, {
     amount: edit.amount,
-    category: edit.category,
+    categoryId: edit.categoryId,
     memo: edit.memo,
     updatedAt: updatedAt,
   });
@@ -1981,10 +1970,7 @@ function renderSpendScreen(balance) {
               カテゴリー<span class="field__required" aria-hidden="true">*</span>
             </legend>
             <div class="category-picker">
-              <button type="button" class="cat-btn" data-cat="生活に必要" aria-pressed="false">生活に必要</button>
-              <button type="button" class="cat-btn" data-cat="楽しみ" aria-pressed="false">楽しみ</button>
-              <button type="button" class="cat-btn" data-cat="経験・思い出" aria-pressed="false">経験・思い出</button>
-              <button type="button" class="cat-btn" data-cat="自己投資" aria-pressed="false">自己投資</button>
+              ${walletCategoryButtons(appData)}
             </div>
             <span class="field__error" id="spend-cat-error" role="alert" hidden></span>
           </fieldset>
@@ -2032,8 +2018,8 @@ function renderSpendScreen(balance) {
 function renderHomeScreen(data, reviewState) {
   var balance = calcBalance(data);
   var walletHtml = buildWalletHtml(balance);
-  var historyHtml = buildHistoryHtml(data.transactions);
-  var reviewHtml = buildReviewSectionHtml(reviewState || null);
+  var historyHtml = buildHistoryHtml(data.transactions, data);
+  var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
 
   renderScreen(`
     <div class="page home-page" role="main">
@@ -2058,7 +2044,9 @@ function renderHomeScreen(data, reviewState) {
           <button class="btn btn--primary btn--spend" type="button" id="spend-btn">
             支出を記録
           </button>
+          <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">＋ 自由費を追加</button>
         </div>
+        ${walletFundsDialog()}
 
         <!-- ウォレット表示（アニメーション用ラッパー付き） -->
         <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">
@@ -2129,13 +2117,10 @@ function renderReviewScreen(data, periodId) {
 
 function buildReviewSummaryHtml(summary, feedback) {
   var total = summary.total;
-  if (total.count === 0) {
-    return '<p class="review-empty" role="status">この期間の記録では、支出がまだありません。</p>' +
-      buildReviewFeedbackHtml(feedback);
-  }
-
   var answered = total.count - total.satisfaction.pending;
-  var html = [
+  var html = total.count === 0 ? [
+    '<p class="review-empty" role="status">この期間の記録では、支出がまだありません。</p>',
+  ] : [
     '<p class="review-summary__lead">この期間の記録では、支出は <strong>' +
       formatCurrency(total.amount) + '円</strong>・<strong>' + total.count + '件</strong>です。</p>',
     '<section class="review-distribution" aria-labelledby="review-distribution-title">',
@@ -2144,9 +2129,9 @@ function buildReviewSummaryHtml(summary, feedback) {
     '</section>',
   ];
 
-  if (answered < 3) {
+  if (total.count > 0 && answered < 3) {
     html.push('<p class="review-caution" role="note">まだ記録が少ないため、傾向は表示しません</p>');
-  } else {
+  } else if (answered >= 3) {
     html.push(buildCandidateHtml(summary.categories));
   }
 
@@ -2171,8 +2156,8 @@ function buildReviewFeedbackHtml(feedback) {
     var card = feedback.cards[i];
     html.push(
       '<article class="review-feedback__card review-feedback__card--' + card.type + '">' +
-      '<h3 class="review-feedback__card-title">' + card.title + '</h3>' +
-      '<p class="review-feedback__text">' + card.text + '</p>' +
+      '<h3 class="review-feedback__card-title">' + escapeWalletHtml(card.title) + '</h3>' +
+      '<p class="review-feedback__text">' + escapeWalletHtml(card.text) + '</p>' +
       '</article>'
     );
   }
@@ -2206,8 +2191,8 @@ function buildDistributionHtml(bucket) {
 
 function buildCategorySummaryHtml(bucket) {
   return [
-    '<article class="review-category-card" aria-labelledby="review-cat-' + categoryKey(bucket.category) + '">',
-    '<h4 id="review-cat-' + categoryKey(bucket.category) + '">' + bucket.category + '</h4>',
+    '<article class="review-category-card" aria-labelledby="review-cat-' + escapeWalletHtml(bucket.id) + '">',
+    '<h4 id="review-cat-' + escapeWalletHtml(bucket.id) + '">' + escapeWalletHtml(bucket.category) + '</h4>',
     '<p class="review-category-card__amount">' + formatCurrency(bucket.amount) + '円・' + bucket.count + '件</p>',
     buildDistributionHtml(bucket),
     '</article>',
@@ -2222,7 +2207,7 @@ function buildCandidateHtml(categories) {
   for (var i = 0; i < categories.length; i++) {
     if (categories[i].satisfaction.value1 > 0) {
       hasCandidate = true;
-      html.push('<p class="review-candidates__item">' + categories[i].category + '：' +
+      html.push('<p class="review-candidates__item">' + escapeWalletHtml(categories[i].category) + '：' +
         categories[i].satisfaction.value1 + '件</p>');
     }
   }
@@ -2240,7 +2225,7 @@ function buildCandidateHtml(categories) {
  * @param {object|null} reviewState
  * @returns {string}
  */
-function buildReviewSectionHtml(reviewState) {
+function buildReviewSectionHtml(reviewState, data) {
   if (!reviewState) return '';
 
   // 1回の訪問で3件回答済み → 休憩案内
@@ -2260,7 +2245,7 @@ function buildReviewSectionHtml(reviewState) {
 
   return [
     '<section class="review-section" aria-label="満足度の確認">',
-    buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now),
+    buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now, data),
     '</section>',
   ].join('');
 }
@@ -2274,11 +2259,10 @@ function buildReviewSectionHtml(reviewState) {
  * @param {Date}   now          - 現在時刻（formatRelativeDate に渡す）
  * @returns {string}
  */
-function buildReviewCardHtml(tx, pendingCount, now) {
+function buildReviewCardHtml(tx, pendingCount, now, data) {
   var relDate  = formatRelativeDate(tx.localDate, now);
-  // カテゴリーと金額は許可リスト由来 / 数値のみ → innerHTML に安全
-  var question = relDate + 'の' + formatCurrency(tx.amount) + '円（' + tx.category + '）の支出に、今も満足していますか？';
-  var txId     = tx.id; // 英数字のみ → 属性に安全
+  var question = relDate + 'の' + formatCurrency(tx.amount) + '円（' + walletCategoryName(data, tx) + '）の支出に、今も満足していますか？';
+  var txId = escapeWalletHtml(tx.id);
 
   // 件数ラベル（2件以上のとき「他にN件」を表示）
   var remaining = pendingCount - 1;
@@ -2304,7 +2288,7 @@ function buildReviewCardHtml(tx, pendingCount, now) {
   return [
     '<div class="review-card card" id="review-card">',
 
-    '  <p class="review-card__question" id="review-card-q">' + question + '</p>',
+    '  <p class="review-card__question" id="review-card-q">' + escapeWalletHtml(question) + '</p>',
 
     memoHtml,
 
@@ -2345,23 +2329,10 @@ function buildReviewCardHtml(tx, pendingCount, now) {
 // ---- 履歴 HTML 生成 ------------------------------------------
 
 /**
- * カテゴリー名からCSSクラス用識別子を返します。
- */
-function categoryKey(category) {
-  var map = {
-    '生活に必要': 'essential',
-    '楽しみ':     'fun',
-    '経験・思い出': 'memory',
-    '自己投資':   'invest',
-  };
-  return map[category] || 'other';
-}
-
-/**
  * 支出履歴セクション全体のHTMLを返します。
  * @param {Array} transactions - 全トランザクション配列
  */
-function buildHistoryHtml(transactions) {
+function buildHistoryHtml(transactions, data) {
   // 削除されていないものだけ
   var active = [];
   for (var i = 0; i < transactions.length; i++) {
@@ -2380,7 +2351,7 @@ function buildHistoryHtml(transactions) {
   });
 
   // localDate でグループ化
-  var groups = {};
+  var groups = Object.create(null);
   var order = [];
   for (var j = 0; j < active.length; j++) {
     var tx = active[j];
@@ -2405,7 +2376,7 @@ function buildHistoryHtml(transactions) {
 
     var items = groups[date];
     for (var m = 0; m < items.length; m++) {
-      html += buildHistoryItemHtml(items[m]);
+      html += buildHistoryItemHtml(items[m], data);
     }
 
     html += '</ul></div>';
@@ -2418,18 +2389,15 @@ function buildHistoryHtml(transactions) {
 /**
  * 1件の履歴アイテムHTMLを返します。
  * メモはプレースホルダー要素で返し、呼び出し元が textContent で設定します。
- * tx.id は generateId() 生成の英数字のみ → 属性値として安全。
- * tx.category は CATEGORIES 許可リスト値 → HTML として安全。
- * tx.amount は Number → HTML として安全。
  */
-function buildHistoryItemHtml(tx) {
+function buildHistoryItemHtml(tx, data) {
   var amountStr = '\u2212' + formatCurrency(tx.amount) + '円'; // −X円
   var occurredDate = new Date(tx.occurredAt);
   var timeStr = occurredDate.toLocaleTimeString('ja-JP', {
     hour: '2-digit', minute: '2-digit'
   });
-  var catKey = categoryKey(tx.category);
-  var txId = tx.id; // alphanumeric only, safe in HTML attributes
+  var catKey = DEFAULT_WALLET_CATEGORIES.some(([id]) => id === tx.categoryId) ? tx.categoryId : 'other';
+  var txId = escapeWalletHtml(tx.id);
 
   return [
     '<li class="history-item" data-tx-id="' + txId + '">',
@@ -2438,7 +2406,7 @@ function buildHistoryItemHtml(tx) {
     '<div class="history-item__row">',
     '<span class="history-item__time">' + timeStr + '</span>',
     '<span class="history-item__amount">' + amountStr + '</span>',
-    '<span class="history-item__category cat--' + catKey + '">' + tx.category + '</span>',
+    '<span class="history-item__category cat--' + catKey + '">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
     ' data-action="edit" data-tx-id="' + txId + '" aria-label="この支出を編集">編集</button>',
@@ -2469,33 +2437,30 @@ function expandEditForm(tx) {
   var area = document.getElementById('edit-area-' + tx.id);
   if (!area) return;
 
-  // フォームの骨格（静的テンプレートのみ。ユーザー入力は含まない）
+  const safeId = escapeWalletHtml(tx.id);
   area.innerHTML = [
-    '<form class="edit-form" id="edit-form-' + tx.id + '" novalidate>',
+    '<form class="edit-form" id="edit-form-' + safeId + '" novalidate>',
 
     '<div class="field">',
-    '<label class="field__label" for="edit-amount-' + tx.id + '">金額（円）</label>',
+    '<label class="field__label" for="edit-amount-' + safeId + '">金額（円）</label>',
     '<input class="field__input" type="text" inputmode="numeric"',
-    ' id="edit-amount-' + tx.id + '" autocomplete="off"/>',
-    '<span class="field__error" id="edit-amount-err-' + tx.id + '" role="alert" hidden></span>',
+    ' id="edit-amount-' + safeId + '" autocomplete="off"/>',
+    '<span class="field__error" id="edit-amount-err-' + safeId + '" role="alert" hidden></span>',
     '</div>',
 
     '<fieldset class="field category-field">',
-    '<legend class="field__label" id="edit-cat-legend-' + tx.id + '">カテゴリー</legend>',
-    '<div class="category-picker" id="edit-cat-picker-' + tx.id + '">',
-    '<button type="button" class="cat-btn" data-cat="生活に必要" aria-pressed="false">生活に必要</button>',
-    '<button type="button" class="cat-btn" data-cat="楽しみ" aria-pressed="false">楽しみ</button>',
-    '<button type="button" class="cat-btn" data-cat="経験・思い出" aria-pressed="false">経験・思い出</button>',
-    '<button type="button" class="cat-btn" data-cat="自己投資" aria-pressed="false">自己投資</button>',
+    '<legend class="field__label" id="edit-cat-legend-' + safeId + '">カテゴリー</legend>',
+    '<div class="category-picker" id="edit-cat-picker-' + safeId + '">',
+    walletCategoryButtons(appData, tx.categoryId),
     '</div>',
-    '<span class="field__error" id="edit-cat-err-' + tx.id + '" role="alert" hidden></span>',
+    '<span class="field__error" id="edit-cat-err-' + safeId + '" role="alert" hidden></span>',
     '</fieldset>',
 
     '<div class="field">',
-    '<label class="field__label" for="edit-memo-' + tx.id + '">メモ <span class="field__optional">（任意・60文字以内）</span></label>',
-    '<input class="field__input" type="text" id="edit-memo-' + tx.id + '"',
+    '<label class="field__label" for="edit-memo-' + safeId + '">メモ <span class="field__optional">（任意・60文字以内）</span></label>',
+    '<input class="field__input" type="text" id="edit-memo-' + safeId + '"',
     ' autocomplete="off" maxlength="80"/>',
-    '<span class="field__error" id="edit-memo-err-' + tx.id + '" role="alert" hidden></span>',
+    '<span class="field__error" id="edit-memo-err-' + safeId + '" role="alert" hidden></span>',
     '</div>',
 
     '<div class="edit-form__note">支出日時は変更できません</div>',
@@ -2503,10 +2468,10 @@ function expandEditForm(tx) {
     '<div class="btn-group edit-form__actions">',
     '<button class="btn btn--primary btn--sm" type="submit">保存</button>',
     '<button class="btn btn--outline btn--sm" type="button"',
-    ' id="edit-cancel-' + tx.id + '">キャンセル</button>',
+    ' id="edit-cancel-' + safeId + '">キャンセル</button>',
     '</div>',
 
-    '<span class="field__error" id="edit-gen-err-' + tx.id + '" role="alert" hidden></span>',
+    '<span class="field__error" id="edit-gen-err-' + safeId + '" role="alert" hidden></span>',
 
     '</form>',
   ].join('');
@@ -2517,17 +2482,6 @@ function expandEditForm(tx) {
 
   var memoInput = document.getElementById('edit-memo-' + tx.id);
   if (memoInput) memoInput.value = tx.memo;
-
-  // カテゴリーの選択状態を反映
-  var picker = document.getElementById('edit-cat-picker-' + tx.id);
-  if (picker) {
-    var catBtns = picker.querySelectorAll('.cat-btn');
-    for (var i = 0; i < catBtns.length; i++) {
-      var pressed = catBtns[i].getAttribute('data-cat') === tx.category;
-      catBtns[i].setAttribute('aria-pressed', pressed ? 'true' : 'false');
-      catBtns[i].classList.toggle('cat-btn--selected', pressed);
-    }
-  }
 
   area.hidden = false;
   if (amountInput) amountInput.focus();
@@ -2544,7 +2498,7 @@ function collapseEditForm(txId) {
   area.innerHTML = '';
 
   // 編集ボタンにフォーカスを戻す
-  var editBtn = document.querySelector('[data-action="edit"][data-tx-id="' + txId + '"]');
+  var editBtn = document.querySelector('[data-action="edit"][data-tx-id="' + CSS.escape(txId) + '"]');
   if (editBtn) editBtn.focus();
 }
 
@@ -2720,6 +2674,7 @@ function showHomeScreen() {
 
   renderHomeScreen(appData, reviewState);
   bindHomeEvents();
+  bindWalletFunds();
   document.getElementById('home-pending-review')?.addEventListener('click', enterPendingReview);
 
   // アニメーションが予約されていれば実行
@@ -2860,7 +2815,7 @@ function handleSpendSubmit(balance, selectedCategory) {
   var rawAmount = (document.getElementById('spend-amount-input') || {}).value || '';
   var rawMemo   = (document.getElementById('spend-memo-input') || {}).value || '';
 
-  var result = validateTransaction(rawAmount, selectedCategory, rawMemo, balance);
+  var result = validateTransaction(rawAmount, selectedCategory, rawMemo, balance, appData);
 
   if (!result.ok) {
     if (result.field === 'amount') {
@@ -2879,7 +2834,7 @@ function handleSpendSubmit(balance, selectedCategory) {
   }
 
   // データ保存
-  var tx = createTransaction(period.id, result.amount, result.category, result.memo, now);
+  var tx = createTransaction(period.id, result.amount, result.categoryId, result.memo, now);
   var oldBalance = balance;
 
   appData.transactions.push(tx);
@@ -2939,32 +2894,6 @@ function bindHomeEvents() {
   if (container) {
     container.addEventListener('click', handleHomeClick);
   }
-}
-
-function handleAddFunds(event) {
-  event.preventDefault();
-  if (refreshWalletMonth()) return;
-  var input = document.getElementById('add-funds-input');
-  var error = document.getElementById('add-funds-error');
-  var result = validateAmount(input ? input.value : '');
-  if (!result.ok) {
-    if (error) { error.textContent = result.error; error.hidden = false; }
-    return;
-  }
-  var period = getCurrentPeriod(appData);
-  if (!period) { showSetupScreen(); return; }
-  if (!Number.isSafeInteger(period.opening + period.carryover + period.added + result.value)) {
-    showSettingsMessage('追加後の合計金額が大きすぎます。', true);
-    return;
-  }
-  period.added += result.value;
-  if (!saveData(appData).ok) {
-    period.added -= result.value;
-    if (error) { error.textContent = '保存に失敗しました。'; error.hidden = false; }
-    return;
-  }
-  showSettingsScreen();
-  showSettingsMessage('自由費を追加しました。');
 }
 
 function handleExportJson() {
@@ -3235,7 +3164,7 @@ function handleEditSave(txId) {
   var rawMemo   = memoInput   ? memoInput.value   : '';
 
   // 選択中のカテゴリーを取得
-  var selectedCat = tx.category; // デフォルト: 変更なし
+  var selectedCat = tx.categoryId; // デフォルト: 変更なし
   if (picker) {
     var selected = picker.querySelector('.cat-btn[aria-pressed="true"]');
     if (selected) selectedCat = selected.getAttribute('data-cat');
@@ -3245,7 +3174,7 @@ function handleEditSave(txId) {
   var currentBalance = calcBalance(appData, tx.periodId);
   var maxForEdit = currentBalance + tx.amount; // 元の支出分を戻した仮残高
 
-  var result = validateTransaction(rawAmount, selectedCat, rawMemo, maxForEdit);
+  var result = validateTransaction(rawAmount, selectedCat, rawMemo, maxForEdit, appData, tx.categoryId);
 
   // エラー表示リセット
   var amtErr = document.getElementById('edit-amount-err-' + txId);
@@ -3659,6 +3588,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-categories.js" defer></script>
 <script src="./wallet-features.js" defer></script>
 <script src="./pwa.js" defer></script>
 <script src="./guide.js" defer></script>

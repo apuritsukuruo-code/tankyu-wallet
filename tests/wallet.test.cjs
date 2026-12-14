@@ -510,3 +510,57 @@ test('install illustrations use the device layout and the actual application ico
   context.navigator = { userAgent: 'Android', platform: 'Linux' };
   assert.equal(run('walletInstallSteps().length'), 3);
 });
+
+test('release notes match APP_VERSION and include each skipped version in descending order', () => {
+  const { context, run } = wallet();
+  context.history = JSON.parse(readFileSync(resolve(root, 'releases.json'), 'utf8'));
+  vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
+  assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
+  assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
+    ['1.3.1', '1.3.0', '1.2.0']);
+  assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
+  assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
+  assert.equal(run(`
+    renderWalletReleaseEntry({ ...history[0], features: ['<img src=x>'] }, true)
+      .includes('&lt;img src=x&gt;')
+  `), true);
+});
+
+test('a waiting worker serves its own release notes and rejects mixed release files', async () => {
+  const handlers = new Map();
+  const deleted = [];
+  const match = [];
+  const scope = 'https://example.github.io/tankyu-wallet/';
+  const history = JSON.parse(readFileSync(resolve(root, 'releases.json'), 'utf8'));
+  const cache = {
+    addAll: async () => {},
+    match: async url => {
+      match.push(url);
+      if (url.endsWith('releases.json')) return Response.json(history);
+      return new Response('Content from a different release');
+    },
+  };
+  const self = {
+    registration: { scope },
+    addEventListener(name, listener) { handlers.set(name, listener); },
+  };
+  const caches = {
+    open: async name => {
+      assert.match(name, /^visual-wallet:\/tankyu-wallet\/:/);
+      return cache;
+    },
+    delete: async name => deleted.push(name),
+  };
+  vm.runInNewContext(readFileSync(resolve(root, 'sw.js'), 'utf8'),
+    { self, caches, URL, Request, crypto: require('node:crypto').webcrypto });
+  let pending;
+  let sent;
+  const waitUntil = promise => { pending = promise; };
+  handlers.get('message')({ data: 'wallet-release-history', ports: [{ postMessage: value => { sent = value; } }], waitUntil });
+  await pending;
+  assert.deepEqual(sent, history);
+  assert.deepEqual(match, [scope + 'releases.json']);
+  handlers.get('install')({ waitUntil });
+  await assert.rejects(pending, /release files do not match/);
+  assert.equal(deleted.length, 1);
+});

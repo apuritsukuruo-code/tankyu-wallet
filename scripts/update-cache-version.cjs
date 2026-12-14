@@ -4,6 +4,23 @@ const { resolve } = require('node:path');
 
 const root = resolve(__dirname, '..');
 const versionPattern = /^const cacheName = cachePrefix \+ '[a-f0-9]+';$/m;
+const hashesPattern = /^const shellHashes = \{.*\};$/m;
+
+function validateReleaseVersion(directory, assets) {
+  if (!assets.includes('releases.json')) return;
+  const history = JSON.parse(readFileSync(resolve(directory, 'releases.json'), 'utf8'));
+  const html = readFileSync(resolve(directory, 'index.html'), 'utf8');
+  const version = html.match(/^const APP_VERSION = '(\d+\.\d+\.\d+)';$/m)?.[1];
+  const cmp = new Intl.Collator('en', { numeric: true }).compare;
+  if (!Array.isArray(history) || history[0]?.version !== version || !version ||
+      history.some((release, index) => !/^\d+\.\d+\.\d+$/.test(release.version) ||
+        (index > 0 && cmp(history[index - 1].version, release.version) <= 0) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(release.date) ||
+        !['features', 'improvements', 'fixes'].every(key => Array.isArray(release[key]) &&
+          release[key].every(text => typeof text === 'string' && text.trim())))) {
+    throw new Error('releases.json must be newest first and match APP_VERSION.');
+  }
+}
 
 function versionedWorker(directory = root) {
   const path = resolve(directory, 'sw.js');
@@ -12,15 +29,15 @@ function versionedWorker(directory = root) {
   if (!shell || !versionPattern.test(source)) throw new Error('Could not read the Service Worker version or shell.');
   const assets = [...shell[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
   if (!assets.length || new Set(assets).size !== assets.length) throw new Error('The cache asset list is empty or has duplicates.');
+  validateReleaseVersion(directory, assets);
 
-  const hash = createHash('sha256');
-  hash.update(source.replace(versionPattern, "const cacheName = cachePrefix + '0';"));
-  for (const asset of assets) {
-    const content = readFileSync(resolve(directory, asset));
-    hash.update(JSON.stringify([asset, createHash('sha256').update(content).digest('hex')]));
-  }
-  const version = hash.digest('hex').slice(0, 20);
-  const updated = source.replace(versionPattern, "const cacheName = cachePrefix + '" + version + "';");
+  const shellHashes = Object.fromEntries(assets.map(asset =>
+    [asset, createHash('sha256').update(readFileSync(resolve(directory, asset))).digest('hex')]));
+  const template = source.replace(versionPattern, "const cacheName = cachePrefix + '0';")
+    .replace(hashesPattern, 'const shellHashes = {};');
+  const version = createHash('sha256').update(template).update(JSON.stringify(shellHashes)).digest('hex').slice(0, 20);
+  const updated = source.replace(versionPattern, "const cacheName = cachePrefix + '" + version + "';")
+    .replace(hashesPattern, 'const shellHashes = ' + JSON.stringify(shellHashes) + ';');
   return { path, source, updated, version };
 }
 

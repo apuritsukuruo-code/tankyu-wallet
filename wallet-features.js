@@ -268,6 +268,7 @@ function showSettingsScreen() {
           <h3>ご意見・改善提案</h3>
           <p id="feedback-state"></p>
           <p>Visual Wallet バージョン ${APP_VERSION}</p>
+          <button class="btn btn--outline" id="wallet-release-history" type="button" aria-haspopup="dialog">アップデート履歴</button>
         </section>
         <section class="card settings-section wallet-pwa-panel" id="wallet-pwa-settings" aria-label="アプリと振り返り通知"></section>
         <p id="settings-message" class="settings-message" role="status"></p>
@@ -282,6 +283,8 @@ function bindWalletSettings() {
   document.getElementById('open-budget-setup')?.addEventListener('click', showSetupScreen);
   document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
   bindWalletCategorySettings();
+  const history = document.getElementById('wallet-release-history');
+  history.addEventListener('click', () => openWalletReleaseDialog('history'));
   document.getElementById('export-json-btn')?.addEventListener('click', handleExportJson);
   const file = document.getElementById('import-json-input');
   file?.addEventListener('change', handleImportFile);

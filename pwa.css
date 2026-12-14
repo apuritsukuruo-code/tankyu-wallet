@@ -7,11 +7,50 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: .5rem;
-  padding: .5rem 1rem;
+  gap: .25rem .625rem;
+  padding: .375rem clamp(.5rem, 3vw, 1rem);
   background: #eff6ff;
   color: var(--color-primary-dk);
 }
-.wallet-update[hidden] { display: none; }
+.wallet-update[hidden], .wallet-release-footer[hidden], .wallet-release-apply[hidden] { display: none; }
+.wallet-update-copy { display: flex; flex: 1 1 10rem; align-items: center; gap: .5rem; }
+.wallet-update-copy svg { flex-shrink: 0; }
+.wallet-update-title { font-size: .875rem; font-weight: 700; }
+.wallet-update-link {
+  color: var(--color-primary-dk);
+  font: inherit;
+  font-size: .8125rem;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  min-height: 1.75rem;
+}
+.wallet-update-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.wallet-update-button { width: auto; font-size: .875rem; padding-inline: .75rem; }
+.wallet-update-button:disabled,
+.wallet-release-apply:disabled { opacity: .65; cursor: wait; }
+.wallet-update-status { width: 100%; font-size: .8125rem; }
+.wallet-update-status:empty, .wallet-release-status:empty { display: none; }
+.wallet-release-meta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .25rem .5rem;
+  font-size: .875rem;
+  margin-bottom: .75rem;
+}
+.wallet-release-meta dd { font-weight: 700; }
+.wallet-release-entries { display: grid; gap: .5rem; }
+.wallet-release-entry { border: 1px solid var(--color-border); border-radius: var(--radius); padding: .625rem; }
+.wallet-release-entry summary { cursor: pointer; color: var(--color-primary-dk); }
+.wallet-release-entry time { margin-inline-start: .5rem; font-size: .8125rem; color: var(--color-text-sub); }
+.wallet-release-group { margin-block-start: .5rem; font-size: .875rem; overflow-wrap: anywhere; }
+.wallet-release-group h3 span { color: var(--color-primary-dk); }
+.wallet-release-group ul { padding-inline-start: 1.25rem; }
+.wallet-release-footer { padding: .625rem 1rem; border-top: 1px solid var(--color-border); }
+.wallet-release-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.wallet-release-actions .btn { flex: 1 1 auto; width: auto; font-size: .875rem; padding-inline: .625rem; }
+.wallet-release-status { font-size: .875rem; color: var(--color-primary-dk); margin-top: .375rem; }
 .wallet-pending-summary { margin-bottom: .75rem; }
 #guide-image[hidden], [data-wallet-install][hidden] { display: none; }

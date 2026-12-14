@@ -327,37 +327,7 @@ function showPendingReview() {
 function hasWalletDraft() {
   return [...document.querySelectorAll('#app form input:not([type="radio"]):not([type="checkbox"]), #app form textarea')]
     .some(input => input.value !== input.defaultValue) ||
-    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, .guide-dialog[open], #add-funds-dialog[open]');
-}
-
-function offerWalletUpdate(registration) {
-  if (!registration.waiting || !navigator.serviceWorker.controller) return;
-  if (document.getElementById('wallet-update')) return;
-  const notice = document.createElement('div');
-  notice.id = 'wallet-update';
-  notice.className = 'wallet-update';
-  notice.innerHTML = '<p role="status">新しいバージョンを利用できます。</p><button class="btn btn--outline" type="button">更新する</button>';
-  const button = notice.querySelector('button');
-  function reloadIfSafe() {
-    if (hasWalletDraft()) {
-      notice.querySelector('p').textContent = '入力中の内容を保存するか、入力画面を閉じてから更新してください。';
-      button.disabled = false;
-      return false;
-    }
-    return true;
-  }
-  button.addEventListener('click', () => {
-    if (!reloadIfSafe()) return;
-    if (!registration.waiting) { location.reload(); return; }
-
-    button.disabled = true;
-    // 別タブでの起動やユーザー入力が非同期の切り替え中に起きることがある。
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloadIfSafe()) location.reload();
-    }, { once: true });
-    registration.waiting.postMessage('activate-wallet-update');
-  });
-  document.body.prepend(notice);
+    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, .guide-dialog[open]:not(#wallet-release-dialog), #add-funds-dialog[open]');
 }
 
 function updateWalletBadge() {
@@ -371,11 +341,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
     walletWorker = navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       .then(async registration => {
-        offerWalletUpdate(registration);
-        registration.addEventListener('updatefound', () => {
-          const worker = registration.installing;
-          worker?.addEventListener('statechange', () => offerWalletUpdate(registration));
-        });
+        bindWalletReleaseUpdates(registration);
         return navigator.serviceWorker.ready;
       });
     walletWorker.then(syncWalletPush).catch(() => showWalletPushStatus('オフライン機能の準備ができませんでした。'));
@@ -395,7 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('wallet-data-saved', () => queueMicrotask(refresh));
   const checkForUpdate = () => {
     walletWorker?.then(registration => {
-      offerWalletUpdate(registration);
+      refreshWalletReleaseUpdates();
       return registration.update();
     }).catch(() => {});
   };

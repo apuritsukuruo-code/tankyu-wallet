@@ -2,9 +2,10 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'visual-wallet:' + scope.pathname + ':';
-const cacheName = cachePrefix + '5cfd72ab30573aefaa86';
+const cacheName = cachePrefix + '558150755b816726d225';
+const shellHashes = {"index.html":"9944ee4206e4bb746cc0c2ded2726abb5640797ebb2b4a1a1f50dcff592ecdc8","manifest.webmanifest":"508033b805aa45d38fdc57009c5b267ccd1c1e0cf943d925cbeaa9d58f99eaa5","releases.json":"1368258184b9b4179df81fad17d4ea1ee96bbeb3ac316817b50a1dec2ce6179a","wallet-releases.js":"ba0b856dbcff286d82f33d45c5df90e392c7c98cce94143595598231dbea4a0a","guide.js":"fc38893179ebf46a37fb4ab2e2974379869a23c7f16383d4b6ff0fafbfba890d","guide-illustrations.js":"25ddd5fce75efbb9fc9628dfd1c8de1f313d34a101fc9e072779f253b875082c","guide.css":"aca388ca668e0189b9db3c045b80d7a52b4d64d4679bb838cf36b3ac2eeb0641","wallet-features.js":"7a99fd1cad111130dfe8d95f48e1131667e02eaf8871564bcb741f5edfca7ae4","wallet-features.css":"756c678d70cd59afc362009824a7096f19284d3ca09b2876a1f117e1f66a1aca","wallet-categories.js":"fc58f4303eebbe180c916d3f746fd1797fba969222e563445f60dab31c06cd02","pwa.js":"4a753cc40052afd23ec1da42de4f56c972247a19faf94caaa744b9111b184ea4","pwa.css":"1f2d711b1e240aa95bb7efa8e701e70fe8619a51ff739e0b131eb7e38c570697","assets/guide/budget.webp":"b3d7768b606c3e77471a479dc6ffb0cd0c0446dd5cee350d6dee60d6be3eb977","assets/guide/home.webp":"1f6768b36c717db237cf2b0363bc475f88ddd131e63732368fc7341166e0b38b","assets/guide/expense.webp":"6e287de4f1fb45bc52ad9d5d490043138cccbd0f8ff27aaa111ea632c511bf67","assets/guide/balance.webp":"7a1bd350960b459301c4dd72a0682ae680bb666f431f533fdfc8d2762f5bfbb4","assets/guide/review.webp":"00f6a8d5265da1e95332482de3e91c64fc67938bd7bdf1d525506e133454a7c0","assets/icons/wallet-180.png":"b968a3c3e28353f2af8b4dacc9ac88516889e963df5f06ab16f2c0fbd609a081","assets/icons/wallet-192.png":"f0bf564d70635a7679136d53c5577760e40180577d58b23705c144deaf905c13","assets/icons/wallet-512.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502","assets/icons/wallet-maskable.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502"};
 const shell = [
-  'index.html', 'manifest.webmanifest', 'guide.js', 'guide-illustrations.js', 'guide.css', 'wallet-features.js',
+  'index.html', 'manifest.webmanifest', 'releases.json', 'wallet-releases.js', 'guide.js', 'guide-illustrations.js', 'guide.css', 'wallet-features.js',
   'wallet-features.css', 'wallet-categories.js', 'pwa.js', 'pwa.css',
   'assets/guide/budget.webp', 'assets/guide/home.webp', 'assets/guide/expense.webp',
   'assets/guide/balance.webp', 'assets/guide/review.webp',
@@ -13,8 +14,22 @@ const shell = [
 ].map(path => new URL(path, scope).href);
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache =>
-    cache.addAll(shell.map(url => new Request(url, { cache: 'reload' })))));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    try {
+      await cache.addAll(shell.map(url => new Request(url, { cache: 'reload' })));
+      // 配信サーバーに新旧ファイルが混在する間は、更新を待機状態にしない。
+      for (const [asset, expected] of Object.entries(shellHashes)) {
+        const response = await cache.match(new URL(asset, scope).href);
+        const digest = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+        const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+        if (actual !== expected) throw new Error('Wallet release files do not match');
+      }
+    } catch (error) {
+      await caches.delete(cacheName);
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -28,6 +43,14 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   if (event.data === 'activate-wallet-update') event.waitUntil(self.skipWaiting());
+  if (event.data === 'wallet-release-history' && event.ports[0]) {
+    // このWorkerがインストール時に取得した履歴だけを返す。
+    event.waitUntil((async () => {
+      const cache = await caches.open(cacheName);
+      const response = await cache.match(new URL('releases.json', scope).href);
+      event.ports[0].postMessage(response ? await response.json() : null);
+    })());
+  }
 });
 
 self.addEventListener('fetch', event => {

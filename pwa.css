@@ -1,20 +1,3 @@
-.wallet-install-steps {
-  display: grid;
-  gap: .625rem;
-  list-style: none;
-  margin: .625rem 0;
-}
-.wallet-install-steps li {
-  display: grid;
-  grid-template-columns: 1.75rem 1fr;
-  gap: .5rem;
-  align-items: start;
-}
-.wallet-install-steps span {
-  color: var(--color-primary-dk);
-  text-align: center;
-  font-weight: 700;
-}
 .wallet-pwa-panel { display: grid; gap: .75rem; }
 .wallet-pwa-panel:empty { display: none; }
 .wallet-pwa-panel .btn { justify-self: start; white-space: normal; }

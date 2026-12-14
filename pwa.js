@@ -35,36 +35,12 @@ function updateInstallButtons() {
   document.querySelectorAll('[data-wallet-install]').forEach(button => { button.hidden = !installPrompt; });
 }
 
-function renderInstallInstructions(container) {
-  if (walletStandalone()) {
-    container.innerHTML = '<p>ホーム画面から Visual Wallet を起動しています。</p>';
-    return;
-  }
-  if (walletAppleMobile()) {
-    container.innerHTML = `
-      <ol class="wallet-install-steps">
-        <li><span aria-hidden="true">⇧</span>Safariの共有ボタンを押す。</li>
-        <li><span aria-hidden="true">＋</span>「ホーム画面に追加」を選ぶ。</li>
-        <li><span aria-hidden="true">☑</span>「Webアプリとして開く」があればオンにする。</li>
-        <li><span aria-hidden="true">✓</span>「追加」を押す。</li>
-        <li><span aria-hidden="true">▣</span>ホーム画面のVisual Walletを開く。</li>
-      </ol>
-      <p class="wallet-pwa-note">追加後にデータが表示されない場合は、Safari版の「設定 → データ管理」でJSONを書き出し、ホーム画面から開いたアプリで読み込んでください。</p>`;
-    return;
-  }
-  const android = /Android/i.test(navigator.userAgent);
-  container.innerHTML = `
-    <button class="btn btn--primary" type="button" data-wallet-install hidden>Visual Walletをインストール</button>
-    <p>${android ? 'ブラウザのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。' :
-      '対応ブラウザでは、アドレスバーのインストールアイコンやブラウザのメニューから追加できます。'}</p>`;
-  container.querySelector('button').addEventListener('click', async () => {
-    if (!installPrompt) return;
-    const prompt = installPrompt;
-    installPrompt = undefined;
-    updateInstallButtons();
-    try { await prompt.prompt(); } catch { /* ブラウザのメニューからも追加できる */ }
-  });
+async function promptWalletInstall() {
+  if (!installPrompt) return;
+  const prompt = installPrompt;
+  installPrompt = undefined;
   updateInstallButtons();
+  try { await prompt.prompt(); } catch { /* 手動の手順は引き続き表示する */ }
 }
 
 function readPushPreferences() {
@@ -92,30 +68,6 @@ function walletPushBlock() {
   return '';
 }
 
-function renderNotificationGuide(container, close) {
-  const apple = walletAppleMobile();
-  container.innerHTML = `
-    ${apple ? '<p>iPhone・iPadでは、ホーム画面へ追加したアプリを開いてから通知を設定します。</p>' : ''}
-    <p role="status"></p>
-    <button class="btn btn--primary" type="button">通知を有効にする</button>
-    <button class="btn btn--outline" type="button">あとで設定する</button>`;
-  const [enable, later] = container.querySelectorAll('button');
-  const status = container.querySelector('[role="status"]');
-  function update() {
-    const reason = walletPushBlock();
-    const enabled = readPushPreferences().enabled;
-    enable.disabled = !!reason || enabled;
-    status.textContent = reason || pushStatus;
-  }
-  enable.addEventListener('click', async () => {
-    enable.disabled = true;
-    try { await enableWalletPush(); } catch (error) { pushStatus = error.message; }
-    update();
-  });
-  later.addEventListener('click', close);
-  update();
-}
-
 function renderPwaSettings() {
   const container = document.getElementById('wallet-pwa-settings');
   if (!container) return;
@@ -124,10 +76,7 @@ function renderPwaSettings() {
     ({ granted: '許可済み', denied: '拒否', default: '未確認' })[Notification.permission];
   const reason = walletPushBlock();
   container.innerHTML = `
-    <details>
-      <summary>ホーム画面への追加方法</summary>
-      <div class="wallet-pwa-panel" data-install-help></div>
-    </details>
+    ${walletStandalone() ? '' : '<button class="btn btn--outline" type="button" id="wallet-install-help" aria-haspopup="dialog">ホーム画面への追加方法</button>'}
     <h2>振り返り通知</h2>
     <p>通知の許可状況 ${permission}</p>
     <label for="wallet-notification-time">翌日の通知時刻</label>
@@ -142,7 +91,8 @@ function renderPwaSettings() {
       <summary>通知が届かない場合</summary>
       <p>端末の通知設定や集中モードを確認してください。オフライン中の変更は再接続後に同期されます。予定時刻を大幅に過ぎた通知は送信しません。iPhone・iPadではホーム画面に追加したアプリが必要です。</p>
     </details>`;
-  renderInstallInstructions(container.querySelector('[data-install-help]'));
+  const installHelp = container.querySelector('#wallet-install-help');
+  installHelp?.addEventListener('click', () => openWalletInstallGuide(installHelp));
   const time = container.querySelector('#wallet-notification-time');
   time.value = prefs.time;
   time.addEventListener('change', () => {
@@ -377,7 +327,7 @@ function showPendingReview() {
 function hasWalletDraft() {
   return [...document.querySelectorAll('#app form input:not([type="radio"]):not([type="checkbox"]), #app form textarea')]
     .some(input => input.value !== input.defaultValue) ||
-    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, #wallet-guide[open], #add-funds-dialog[open]');
+    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, .guide-dialog[open], #add-funds-dialog[open]');
 }
 
 function offerWalletUpdate(registration) {
@@ -432,8 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.addEventListener('message', event => {
       if (event.data !== 'open-wallet-review') return;
       if (hasWalletDraft() && !window.confirm('入力中の画面を閉じて、振り返りを開きますか？')) return;
-      const guide = document.getElementById('wallet-guide');
-      if (guide.open) guide.close();
+      document.querySelector('.guide-dialog[open]')?.close();
       if (demoMode) { demoMode = false; resetWalletSession(); }
       history.replaceState(history.state, '', reviewRoute);
       init();

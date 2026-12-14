@@ -1,8 +1,11 @@
-(() => {
+const openWalletInstallGuide = (() => {
   'use strict';
 
   const seenKey = 'visualWallet.guide.seen';
-  const pwaSeenKey = 'visualWallet.guide.pwa.v1';
+  const legacyPwaKey = 'visualWallet.guide.pwa.v1';
+  const feedbackSeenKey = 'visualWallet.guide.feedback.v1';
+  const installSeenKey = 'visualWallet.guide.install.v1';
+  const notificationSeenKey = 'visualWallet.guide.standaloneNotifications.v1';
   const originalSteps = [
     ['予算設定画面', 'まず、今月自由に使える金額を設定します', 'budget', 560, '今月の予算を入力する画面'],
     ['ホーム画面', '設定した予算と現在の残高を確認できます。必要なときはホームから自由費を追加できます。', 'home', 645, '残高10,000円と1万円札が表示されたホーム画面'],
@@ -15,13 +18,17 @@
   const title = document.getElementById('guide-step-title');
   const description = document.getElementById('guide-description');
   const image = document.getElementById('guide-image');
-  const installStep = [
-    'Visual Walletをアプリとして使おう',
-    'ホーム画面に追加すると、毎回ブラウザを開かなくても、普通のアプリのように利用できます。',
+  const feedbackStep = [
+    'あなたの意見を聞かせてください',
+    'Visual Walletは、皆さんの意見を参考に、より使いやすいアプリへと改善していきます。',
   ];
-  const notificationStep = [
-    '翌日にお金の使い方を振り返ろう',
-    '支出を記録した翌日に通知を受け取ることで、その買い物が自分にとって価値のあるものだったか振り返ることができます。',
+  const installStep = [
+    'ホーム画面に追加しよう',
+    'Visual Walletをホーム画面に追加すると、通常のアプリのようにいつでも簡単に開くことができます。',
+  ];
+  const notificationHelp = [
+    '翌日の振り返り通知',
+    '「設定 → 振り返り通知」から通知をオンにできます。通知を受け取る時刻やオン・オフはいつでも変更できます。',
   ];
   const extra = document.getElementById('guide-extra');
   const progress = document.getElementById('guide-progress');
@@ -31,50 +38,128 @@
   let currentStep = 0;
   let steps = [];
   let opener;
+  let installing = false;
   let touchStart;
+
+  function markGuide(key) {
+    if (demoMode) return;
+    try { localStorage.setItem(key, '1'); } catch { /* 案内は引き続き使える */ }
+  }
 
   function showStep(index) {
     if (index < 0 || index >= steps.length) return;
     currentStep = index;
-    const [heading, message, file, height, alt] = steps[index];
+    const focused = document.activeElement;
+    const hadExtraFocus = extra.contains(focused);
+    const step = steps[index];
+    const [heading, message, visual, height, alt] = step;
     title.textContent = heading;
     description.textContent = message;
     extra.replaceChildren();
-    image.hidden = !file;
-    if (file) {
+    image.hidden = installing || !visual;
+    if (installing) {
+      extra.innerHTML = visual;
+      if (height) {
+        const native = document.createElement('button');
+        native.className = 'btn btn--primary';
+        native.type = 'button';
+        native.dataset.walletInstall = '';
+        native.textContent = 'インストール画面を開く';
+        native.addEventListener('click', promptWalletInstall);
+        extra.appendChild(native);
+        updateInstallButtons();
+      }
+      const note = document.createElement('p');
+      note.className = 'wallet-pwa-note';
+      note.textContent = index === steps.length - 1
+        ? guideDataTransfer : '画面は操作例です。OSやブラウザによって表示が変わります。';
+      extra.appendChild(note);
+    } else if (visual) {
       image.width = 540;
       image.height = height;
       image.alt = alt;
-      image.src = './assets/guide/' + file + '.webp';
-    } else if (steps[index] === installStep) {
-      renderInstallInstructions(extra);
-    } else {
-      renderNotificationGuide(extra, () => dialog.close());
+      image.src = './assets/guide/' + visual + '.webp';
+    } else if (step === feedbackStep) {
+      markGuide(feedbackSeenKey);
+      renderFeedbackGuide(extra);
+    } else if (step === installStep) {
+      markGuide(installSeenKey);
+      extra.innerHTML = `
+        <p>ホーム画面から開くことで、翌日の振り返り通知も利用できるようになります。</p>
+        ${walletAppleMobile() ? '<p class="wallet-pwa-note">iPhone・iPadでは、Safariの共有メニューからご自身で追加します。</p>' : ''}
+        <button class="btn btn--primary" type="button" id="guide-show-install">ホーム画面に追加</button>
+        <button class="btn btn--outline" type="button" id="guide-later-install">あとで追加する</button>`;
+      extra.querySelector('#guide-show-install').addEventListener('click', () => openInstallGuide(opener));
+      extra.querySelector('#guide-later-install').addEventListener('click', () => dialog.close());
     }
-    progress.textContent = (index + 1) + ' / ' + steps.length;
-    progress.setAttribute('aria-label', steps.length + 'ページ中' + (index + 1) + 'ページ目');
-    if (index === 0 && document.activeElement === back) next.focus();
+    const label = installing ? 'ステップ' : 'ページ';
+    progress.textContent = (installing ? 'ステップ ' : '') + (index + 1) + ' / ' + steps.length;
+    progress.setAttribute('aria-label', steps.length + label + '中' + (index + 1) + label + '目');
     back.disabled = index === 0;
-    next.textContent = index === steps.length - 1 ? 'はじめる' : '次へ';
+    next.hidden = step === installStep;
+    next.textContent = index === steps.length - 1 ? (installing ? '閉じる' : 'はじめる') : '次へ';
+    if (dialog.open && (hadExtraFocus || (focused === back && back.disabled) || (focused === next && next.hidden))) {
+      (next.hidden ? extra.querySelector('button') : next)?.focus();
+    }
     content.scrollTop = 0;
   }
 
-  function openGuide(button, pwaOnly = false) {
-    if (dialog.open) return;
+  function openGuide(button) {
+    if (document.querySelector('dialog[open]')) return;
     opener = button;
-    steps = [
-      ...(pwaOnly ? [] : originalSteps),
-      ...(walletStandalone() ? [] : [installStep]),
-      notificationStep,
-    ];
+    installing = false;
+    skip.textContent = 'スキップ';
+    steps = [...originalSteps, feedbackStep, walletStandalone() ? notificationHelp : installStep];
+    markGuide(seenKey);
     showStep(0);
     dialog.showModal();
-    if (demoMode) return;
+  }
+
+  function openInstallGuide(button) {
+    if (walletStandalone() || document.querySelector('dialog[open]:not(#wallet-guide)')) return;
+    opener = button;
+    installing = true;
+    skip.textContent = '閉じる';
+    steps = walletInstallSteps();
+    markGuide(installSeenKey);
+    showStep(0);
+    if (!dialog.open) dialog.showModal();
+    else skip.focus();
+  }
+
+  function openStandaloneNotification() {
+    if (document.querySelector('dialog[open]') || !shouldOfferStandaloneNotification()) return;
+    const notification = document.getElementById('wallet-notification-guide');
+    const panel = notification.querySelector('.guide-notification-body');
+    const enable = panel.querySelector('#guide-enable-push');
+    const later = panel.querySelector('#guide-later-push');
+    const status = panel.querySelector('[role="status"]');
+    panel.querySelector('.guide-notification-icon').innerHTML = guideBellIcon;
+    panel.querySelector('.guide-notification-transfer').textContent = guideDataTransfer;
+    markGuide(notificationSeenKey);
+    enable.addEventListener('click', async () => {
+      enable.disabled = true;
+      try {
+        await enableWalletPush();
+        notification.close();
+      } catch {
+        status.textContent = walletPushBlock() || '通知を有効にできませんでした。あとから設定画面で変更できます。';
+        enable.disabled = Boolean(walletPushBlock());
+      }
+    });
+    later.addEventListener('click', () => notification.close());
+    notification.showModal();
+  }
+
+  function shouldOfferStandaloneNotification() {
+    if (!walletStandalone() || walletPushBlock() || readPushPreferences().enabled) return false;
     try {
-      if (!pwaOnly) localStorage.setItem(seenKey, '1');
-      localStorage.setItem(pwaSeenKey, '1');
+      if (localStorage.getItem(notificationSeenKey)) return false;
+      // 以前のホーム画面版と同じ履歴を持つ利用者には、案内を繰り返さない。
+      const legacy = localStorage.getItem(legacyPwaKey) && localStorage.getItem(STORAGE_KEY);
+      return !legacy || Boolean(localStorage.getItem(installSeenKey));
     } catch {
-      // ストレージが使えない場合もガイドは操作できる。
+      return false;
     }
   }
 
@@ -134,17 +219,18 @@
     const app = document.getElementById('app');
     addGuideButton();
     new MutationObserver(addGuideButton).observe(app, { childList: true });
-    let firstVisit = false;
-    let showPwa = false;
+    if (location.hash === reviewRoute) return;
+    if (walletStandalone()) {
+      openStandaloneNotification();
+      return;
+    }
     try {
-      firstVisit = ![seenKey, STORAGE_KEY, STORAGE_KEY_PREV, STORAGE_KEY_TMP]
-        .some(key => localStorage.getItem(key) !== null);
-      showPwa = !localStorage.getItem(pwaSeenKey);
+      if (![seenKey, legacyPwaKey, STORAGE_KEY, STORAGE_KEY_PREV, STORAGE_KEY_TMP]
+        .some(key => localStorage.getItem(key) !== null)) openGuide();
     } catch {
       // 訪問を判定できない場合は「使い方」から開ける。
     }
-    if (location.hash === reviewRoute) return;
-    if (firstVisit) openGuide();
-    else if (showPwa) openGuide(undefined, true);
   });
+
+  return openInstallGuide;
 })();

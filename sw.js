@@ -2,9 +2,9 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'visual-wallet:' + scope.pathname + ':';
-const cacheName = cachePrefix + '7c867d1317d515593e6f';
+const cacheName = cachePrefix + '5cfd72ab30573aefaa86';
 const shell = [
-  'index.html', 'manifest.webmanifest', 'guide.js', 'guide.css', 'wallet-features.js',
+  'index.html', 'manifest.webmanifest', 'guide.js', 'guide-illustrations.js', 'guide.css', 'wallet-features.js',
   'wallet-features.css', 'wallet-categories.js', 'pwa.js', 'pwa.css',
   'assets/guide/budget.webp', 'assets/guide/home.webp', 'assets/guide/expense.webp',
   'assets/guide/balance.webp', 'assets/guide/review.webp',

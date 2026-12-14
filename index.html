@@ -3591,6 +3591,24 @@ function showStorageUpdateNotice() {
 <script src="./wallet-categories.js" defer></script>
 <script src="./wallet-features.js" defer></script>
 <script src="./pwa.js" defer></script>
+<dialog id="wallet-notification-guide" class="guide-dialog" aria-labelledby="guide-notification-title">
+  <div class="guide-notification-body">
+    <span class="guide-notification-icon"></span>
+    <h2 id="guide-notification-title">翌日の振り返り通知を受け取りますか？</h2>
+    <p>支出を記録した翌日に通知を受け取ることで、その買い物が自分にとって価値のあるものだったか振り返ることができます。</p>
+    <p>通知を受け取る時刻はあとから変更できます。通知は任意で、いつでも停止できます。</p>
+    <details>
+      <summary>Safari版のデータを引き継ぐ</summary>
+      <p class="guide-notification-transfer"></p>
+    </details>
+    <p role="status"></p>
+    <div class="guide-notification-actions">
+      <button class="btn btn--primary" type="button" id="guide-enable-push">通知を有効にする</button>
+      <button class="btn btn--outline" type="button" id="guide-later-push" autofocus>あとで設定する</button>
+    </div>
+  </div>
+</dialog>
+<script src="./guide-illustrations.js" defer></script>
 <script src="./guide.js" defer></script>
   </body>
 </html>

@@ -72,3 +72,88 @@
 }
 .app-header:has(.guide-launch) { flex-wrap: wrap; }
 body:has(.guide-dialog[open]) { overflow: hidden; }
+
+#guide-next[hidden] { display: none; }
+#guide-extra h4 { font-size: .9375rem; }
+#guide-extra p { margin: 0; }
+.guide-topic-list { padding-inline-start: 1.35rem; }
+.guide-feedback-steps { display: grid; gap: .875rem; list-style: none; }
+.guide-feedback-steps li { display: grid; gap: .375rem; }
+.guide-feedback-steps p { font-size: .875rem; }
+.guide-scene {
+  width: min(100%, 27rem);
+  display: grid;
+  gap: .375rem;
+  padding: .75rem;
+  margin-inline: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-sub);
+  background: var(--color-bg);
+  font-size: .875rem;
+}
+.guide-feedback-scene { margin-inline: 0; }
+.guide-scene-nav, .guide-scene-app-row, .guide-scene-home {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.guide-scene-nav { justify-content: space-between; }
+.guide-scene-bar { font-weight: 700; color: var(--color-text); }
+.guide-scene-address, .guide-scene-field, .guide-scene-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .4rem .6rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.guide-scene-address { flex: 1; min-width: 0; font-size: .75rem; }
+.guide-scene-skeleton { display: grid; min-height: 5.5rem; justify-content: center; gap: .375rem; text-align: center; }
+.guide-scene-skeleton span { width: 7rem; height: .5rem; border-radius: 99px; background: var(--color-border); }
+.guide-scene-arrow { color: var(--color-primary-dk); padding-inline-start: .75rem; }
+.guide-target {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .25rem .5rem;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary-dk);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+.guide-share-icon svg, .guide-notification-icon svg { width: 1.625rem; height: 1.625rem; flex-shrink: 0; }
+.guide-scene-home { justify-content: center; gap: 1rem; min-height: 6.5rem; }
+.guide-placeholder { width: 2rem; height: 2rem; border-radius: .5rem; background: var(--color-border); }
+.guide-icon-target { display: grid; justify-items: center; }
+.guide-scene .guide-app-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  border: 0;
+  border-radius: .625rem;
+}
+.guide-switch { margin-inline-start: .5rem; color: var(--color-primary-dk); font-weight: 700; }
+.guide-notification-body {
+  display: grid;
+  gap: .75rem;
+  max-height: calc(var(--wallet-safe-height, 100dvh) - 1rem - 2px);
+  overflow: auto;
+  padding: 1rem;
+}
+.guide-notification-body h2 { font-size: 1.125rem; }
+.guide-notification-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  color: var(--color-primary-dk);
+  background: #eff6ff;
+  border-radius: .875rem;
+}
+.guide-notification-body p:empty { display: none; }
+.guide-notification-actions { display: grid; gap: .5rem; }
+.guide-notification-actions .btn { white-space: normal; }

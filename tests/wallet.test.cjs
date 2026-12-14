@@ -476,3 +476,37 @@ test('update draft detection distinguishes saved category names from edits and a
   dialog = {};
   assert.equal(run('hasWalletDraft()'), true);
 });
+
+test('feedback guide uses the configured form state and shows instructions for all four steps', () => {
+  const { context, run } = wallet();
+  vm.runInContext(readFileSync(resolve(root, 'guide-illustrations.js'), 'utf8'), context);
+  const result = JSON.parse(run(`
+    const panel = {};
+    renderFeedbackGuide(panel);
+    const configured = panel.innerHTML;
+    getFeedbackUrl = () => null;
+    renderFeedbackGuide(panel);
+    JSON.stringify([configured, panel.innerHTML]);
+  `));
+  assert.equal((result[0].match(/STEP [1-4]/g) || []).length, 4);
+  assert.match(result[0], /Googleフォームを開く/);
+  assert.match(result[1], /フォームは準備中/);
+  assert.doesNotMatch(result[1], /class="guide-target ">送信/);
+});
+
+test('install illustrations use the device layout and the actual application icon', () => {
+  const { context, run } = wallet();
+  context.navigator = { userAgent: 'iPhone', platform: 'iPhone' };
+  context.window = { addEventListener() {} };
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'guide-illustrations.js'), 'utf8'), context);
+  assert.equal(run('walletInstallSteps().length'), 5);
+  assert.match(run('walletInstallSteps()[0][1]'), /下部/);
+  assert.match(run('walletInstallSteps()[0][2]'), /guide-share-icon/);
+  assert.match(run('walletInstallSteps()[2][1]'), /表示を増やす/);
+  assert.match(run('walletInstallSteps()[3][2]'), /wallet-180\.png/);
+  context.navigator = { userAgent: 'iPad', platform: 'iPad' };
+  assert.match(run('walletInstallSteps()[0][1]'), /上部/);
+  context.navigator = { userAgent: 'Android', platform: 'Linux' };
+  assert.equal(run('walletInstallSteps().length'), 3);
+});

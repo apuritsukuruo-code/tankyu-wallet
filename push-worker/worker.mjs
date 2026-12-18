@@ -195,15 +195,16 @@ function vapidProblem(env, apple) {
 
 const providerReasons = new Set([
   'BadJwtToken', 'BadAuthorizationHeader', 'BadVapidPublicKey', 'VapidPkHashMismatch',
+  'BadWebPushTopic', 'BadPath', 'MethodNotAllowed', 'IdleTimeout', 'Shutdown',
   'BadWebPushRequest', 'BadTtl', 'BadUrgency', 'BadTopic', 'BadContentEncoding',
   'BadDeviceToken', 'Unregistered', 'ExpiredToken', 'Unauthorized', 'Forbidden',
   'PayloadTooLarge', 'TooManyRequests', 'InternalServerError', 'ServiceUnavailable',
 ]);
 
 async function providerReason(response) {
-  const reader = response.body?.getReader();
-  if (!reader) return 'unavailable';
-  const decoder = new TextDecoder();
+  if (!response.body) return 'unavailable';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
   let text = '';
   let size = 0;
   try {
@@ -211,13 +212,20 @@ async function providerReason(response) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 4096) return 'unrecognized';
+      if (size > 4096) return 'response_too_large';
       text += decoder.decode(value, { stream: true });
     }
-    const reason = JSON.parse(text + decoder.decode())?.reason;
+    const body = (text + decoder.decode()).trim();
+    if (!body) return 'unavailable';
+    // Only exact documented codes may reach logs. Never echo a message or body.
+    if (providerReasons.has(body)) return body;
+    let parsed;
+    try { parsed = JSON.parse(body); } catch { return 'non_json_response'; }
+    const reason = parsed?.reason;
+    if (typeof reason !== 'string') return 'missing_reason';
     return providerReasons.has(reason) ? reason : 'unrecognized';
   } catch {
-    return 'unrecognized';
+    return 'unreadable_response';
   } finally {
     await reader.cancel().catch(() => {});
   }

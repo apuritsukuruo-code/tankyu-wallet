@@ -296,3 +296,32 @@ test('answer during backoff cancels the review but preserves the scheduled test'
   assert.deepEqual(kinds, ['review', 'scheduled-test']);
   assert.equal((await status()).test.status, 'accepted');
 });
+
+test('Apple 400 diagnostics keep only documented reasons and distinguish malformed responses', async t => {
+  const { device } = fixture(t);
+  const apple = { ...subscription, endpoint: 'https://web.push.apple.com/private-subscription' };
+  const secret = apple.endpoint + ' ' + token + ' ' + vapid.privateKey;
+  const warnings = [];
+  t.mock.method(console, 'warn', (_, entry) => warnings.push(entry));
+  let body;
+  t.mock.method(globalThis, 'fetch', async () => new Response(body, { status: 400 }));
+  for (const [input, expected] of [
+    ...['BadWebPushTopic', 'BadTtl', 'BadUrgency', 'BadWebPushRequest', 'BadPath',
+      'IdleTimeout', 'Shutdown', 'MethodNotAllowed'].map(reason => [JSON.stringify({ reason, detail: secret }), reason]),
+    [' BadWebPushTopic\n', 'BadWebPushTopic'],
+    [JSON.stringify({ reason: 'BadWebPushTopic ' + secret }), 'unrecognized'],
+    [JSON.stringify({ message: secret }), 'missing_reason'],
+    ['<html>' + secret, 'non_json_response'],
+    [null, 'unavailable'],
+    ['x'.repeat(4097) + secret, 'response_too_large'],
+    [new Uint8Array([255]), 'unreadable_response'],
+  ]) {
+    body = input;
+    const outcome = await device.send(apple, 'scheduled-test');
+    assert.equal(outcome.status, 'failed');
+    assert.equal(outcome.transient, false);
+    assert.deepEqual(warnings.pop(), {
+      provider: 'apple', kind: 'scheduled-test', stage: 'provider_response', status: 400, reason: expected,
+    });
+  }
+});

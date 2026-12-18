@@ -522,7 +522,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.4.0', '1.3.1', '1.3.0', '1.2.0']);
+    ['1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`

@@ -1,4 +1,5 @@
 """Check a real Service Worker upgrade with disposable Chromium profiles and mock push."""
+import json
 import re
 import shutil
 import subprocess
@@ -10,7 +11,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS = "04e5d5bbe324d3fa7d9288b4f3e5ba188b9c0937"
+PREVIOUS = "d410eb851509ec56b4c7536dfd48191bb11bc71d"
+CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 
 
 def prepare_site(directory, revision=None):
@@ -89,7 +91,7 @@ def check(ctx, server, current, standalone):
     assert page.evaluate("walletStandalone()") == standalone
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    assert page.evaluate("APP_VERSION") == "1.3.1"
+    assert page.evaluate("APP_VERSION") == "1.4.0"
     assert page.evaluate("""() => {
       const data = createDefaultData(), now = new Date(), p = ensurePeriod(data, now, 12345);
       const tx = createTransaction(p.id, 110, 'fun', 'saved', now);
@@ -114,7 +116,7 @@ def check(ctx, server, current, standalone):
     page.evaluate("showHomeScreen()")
     with page.expect_navigation(wait_until="domcontentloaded"):
         page.click(".wallet-update-button")
-    wait(page, "APP_VERSION !== '1.3.1' && appData !== null")
+    wait(page, f"APP_VERSION === '{CURRENT_VERSION}' && appData !== null")
     assert page.evaluate(data) == before
     page.evaluate("showSettingsScreen()")
     wait(page, "document.getElementById('wallet-delivery').innerText.includes('予約済み')")

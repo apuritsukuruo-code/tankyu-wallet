@@ -53,4 +53,16 @@ Workers Free は Workers と Durable Objects がそれぞれ日10万リクエス
 「3分後にテスト通知を予約」は通常の振り返りとは別の予約です。予約時刻を確認後、アプリを閉じて受信を確認します。再起動を試すときは通知前に再度開いて「予約を再同期」を押し、予約時刻が変わらないことを確認します。予約テストの繰り返し操作で、同時に複数の予約は作成されません。
 
 - `push-worker` で `npm ci` 後に `npx wrangler deploy --dry-run --outdir .wrangler/check && node alarm-check.mjs` を実行すると、ローカルの workerd で実時間の Alarm と模擬配信先を使い、約3分で再試行と予約テストを検証できます。
-- v1.3.1 のコミットを含む作業ツリーで、Python 版 Playwright と Chromium が利用できる場合は、ルートで `python tests/update-browser.py` を実行します。通常ブラウザとインストール済み PWA で、更新時の入力保護、データ保持、再同期と回答後の取り消しを検証します。テスト用の一時プロファイルと模擬購読を使用します。
+- v1.4.0 のコミットを含む作業ツリーで、Python 版 Playwright と Chromium が利用できる場合は、ルートで `python tests/update-browser.py` を実行します。通常ブラウザとインストール済み PWA で、更新時の入力保護、データ保持、再同期と回答後の取り消しを検証します。テスト用の一時プロファイルと模擬購読を使用します。
+
+### Apple 宛ての HTTP 400 の切り分け
+
+即時テストは Durable Object の `fetch`、予約テストと通常の振り返りは `alarm` から同じ送信処理を呼びます。いずれも POST、Urgency は normal、暗号化は aes128gcm です。TTL は即時が60秒、予約と振り返りが600秒です。暗号化前の本文には種類だけが入ります。
+
+v1.4.0 の `Topic` は即時が `wallet-test`（11文字）、予約が `wallet-scheduled-test`（21文字）、振り返りが `wallet-review`（13文字）でした。いずれも RFC 8030 の文字種・長さの範囲内ですが、後者の2つは長さが 4n+1 のため Base64URL データとしては復号できません。厳密に復号する模擬サービスではこの2種類だけが拒否されます。旧版は Apple の `BadWebPushTopic` を `unrecognized` と記録しており、過去の実際の理由は復元できません。
+
+v1.4.1 では Apple 宛ての任意ヘッダー `Topic` を省略します。Apple 側で同一トピックの保留通知を置き換える機能は使いません。端末別の重複防止、Service Worker の表示タグ、他の配信先のヘッダーは維持します。再発時は Observability の `wallet_push_failed` の `kind`、`stage`、`status`、`reason` を確認します。未知の文字列やレスポンス本文、認証情報は記録しません。
+
+ローカルの `alarm-check.mjs` は使い捨ての購読と鍵を用い、即時・予約・振り返りの送信内容を模擬配信先で検証します。署名と JWT の宛先・有効期限、Content-Length、暗号化本文、種類別の再試行回数を確認します。Apple の受理と実機への到達は別途確認が必要です。
+
+参照資料は [Apple の Web Push ガイド](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)、[RFC 8030 §5.4](https://www.rfc-editor.org/rfc/rfc8030#section-5.4)、[RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)、[RFC 8292](https://www.rfc-editor.org/rfc/rfc8292) です。

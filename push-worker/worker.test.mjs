@@ -2,6 +2,7 @@ import { createECDH, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import webpush from 'web-push';
+import { verifyPush } from './verify-request.mjs';
 import worker, { ReviewDevice, validateSnapshot, MAX_LATE } from './worker.mjs';
 
 const origin = 'https://example.github.io';
@@ -323,5 +324,33 @@ test('Apple 400 diagnostics keep only documented reasons and distinguish malform
     assert.deepEqual(warnings.pop(), {
       provider: 'apple', kind: 'scheduled-test', stage: 'provider_response', status: 400, reason: expected,
     });
+  }
+});
+
+test('Apple fetch and alarm requests omit Topic and retain valid VAPID, TTL and encrypted payloads', async t => {
+  const subject = 'mailto:sender@example.test';
+  const device = new ReviewDevice({}, {
+    VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: subject,
+  });
+  const apple = { ...subscription, endpoint: 'https://web.push.apple.com/mock' };
+  let captured;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    captured = new Request(url, options);
+    return new Response(null, { status: 201 });
+  });
+  for (const kind of ['test', 'scheduled-test', 'review']) {
+    // v1.4.0 values pass the RFC alphabet check, but two cannot be decoded.
+    const oldTopic = 'wallet-' + kind;
+    assert.match(oldTopic, /^[A-Za-z0-9_-]{1,32}$/);
+    const decode = () => atob(oldTopic.replaceAll('-', '+'));
+    if (kind === 'test') assert.doesNotThrow(decode);
+    else assert.throws(decode, { name: 'InvalidCharacterError' });
+
+    for (const target of [apple, subscription]) {
+      captured = undefined;
+      assert.equal((await device.send(target, kind)).status, 'accepted');
+      assert.equal(captured.headers.get('Topic'), target === apple ? null : oldTopic);
+      assert.equal(await verifyPush(captured, client, target, vapid, subject), kind);
+    }
   }
 });

@@ -1,16 +1,20 @@
 // Run after wrangler deploy --dry-run --outdir .wrangler/check.
 // Real workerd alarms, ephemeral SQLite, isolated transport and disposable keys.
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { verifyPush } from './verify-request.mjs';
+import { createECDH, randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Miniflare, Response } from 'miniflare';
 import webpush from 'web-push';
 
 const origin = 'https://example.test';
 const vapid = webpush.generateVAPIDKeys();
+const receiver = createECDH('prime256v1');
+receiver.generateKeys();
+const subject = 'mailto:test@example.test';
 const subscription = {
   endpoint: 'https://web.push.apple.com/mock',
-  keys: { auth: randomBytes(16).toString('base64url'), p256dh: webpush.generateVAPIDKeys().publicKey },
+  keys: { auth: randomBytes(16).toString('base64url'), p256dh: receiver.getPublicKey().toString('base64url') },
 };
 const attempts = [];
 const mf = new Miniflare({
@@ -28,12 +32,15 @@ const mf = new Miniflare({
   durableObjects: { DEVICES: { className: 'ReviewDevice', useSQLite: true } },
   bindings: {
     ALLOWED_ORIGIN: origin, VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey,
-    VAPID_SUBJECT: 'mailto:test@example.test',
+    VAPID_SUBJECT: subject,
   },
-  outboundService: request => {
-    assert.equal(request.url, subscription.endpoint);
-    attempts.push(request.headers.get('Topic'));
-    return new Response(null, { status: attempts.length === 1 ? 503 : 201 });
+  outboundService: async request => {
+    assert.equal(request.headers.has('Topic'), false);
+    const kind = await verifyPush(request, receiver, subscription, vapid, subject);
+    attempts.push(kind);
+    console.log('Verified encrypted POST', kind);
+    const reject = kind === 'review' && attempts.filter(value => value === 'review').length === 1;
+    return new Response(null, { status: reject ? 503 : 201 });
   },
 });
 const token = randomBytes(32).toString('hex');
@@ -43,6 +50,7 @@ async function call(path, days) {
     headers: { Origin: origin, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: days ? JSON.stringify({ subscription, days }) : undefined,
   });
+  if (path === 'test') return assert.equal(response.status, 202);
   assert.equal(response.status, 200);
   return response.json();
 }
@@ -50,6 +58,7 @@ try {
   const at = Date.now() + 6000;
   const days = [{ id: new Date(at).toISOString().slice(0, 10), at }];
   assert.equal((await call('device?v=2', days)).alarmAt, at);
+  await call('test');
   const test = (await call('scheduled-test')).test;
   assert.equal((await call('scheduled-test')).test.at, test.at);
   assert.equal((await call('device?v=2', days)).test.at, test.at);
@@ -63,7 +72,7 @@ try {
   const result = await call('status');
   assert.equal(result.last.status, 'accepted');
   assert.equal(result.test.status, 'accepted');
-  assert.deepEqual(attempts, ['wallet-review', 'wallet-review', 'wallet-scheduled-test']);
+  assert.deepEqual(attempts, ['test', 'review', 'review', 'scheduled-test']);
   console.log('Alarm check passed');
 } finally {
   await mf.dispose();

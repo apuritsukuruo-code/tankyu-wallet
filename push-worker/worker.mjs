@@ -400,7 +400,10 @@ export class ReviewDevice {
       const request = webpush.generateRequestDetails(subscription, JSON.stringify({ kind }), {
         TTL: kind === 'test' ? 60 : 600,
         urgency: 'normal',
-        topic: 'wallet-' + kind,
+        // RFC 8030 §5.4 is optional. Apple can reject otherwise legal Topic
+        // tokens whose lengths cannot decode as base64url (13 and 21 here).
+        // The per-device alarm and notification tag still prevent duplicates.
+        ...(provider === 'apple' ? {} : { topic: 'wallet-' + kind }),
         vapidDetails: {
           subject: this.env.VAPID_SUBJECT,
           publicKey: this.env.VAPID_PUBLIC_KEY,

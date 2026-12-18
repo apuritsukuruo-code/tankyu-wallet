@@ -45,3 +45,12 @@ CloudflareのGit連携を使う場合は、Worker名を `tankyu-wallet`、本番
 Workers Free は Workers と Durable Objects がそれぞれ日10万リクエスト、Durable Objects の SQLite 書き込みが日10万行などの上限を設けています。アラーム実行も Durable Objects のリクエストに含まれ、無料枠を超えると該当する操作が失敗します。現在の上限と条件は公式資料を確認してください。[Workers の料金](https://developers.cloudflare.com/workers/platform/pricing/) · [Durable Objects の料金](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 
 テストはリポジトリのルートで `node --test tests/wallet.test.cjs`、`push-worker` で `npm ci && npm test` を実行します。
+
+### 予約通知の確認と回帰テスト
+
+設定の「振り返り通知」には、端末で計算した予定と、同期先の端末別予約を分けて表示します。対象件数は次回分で、サーバーには送信しません。予定時刻から15分までを送信可能とし、配信サービスの一時エラー時は1分後、さらに3分後の最大2回まで再試行します。配信サービスが指定した待機時間も守り、期限を超える再試行はしません。応答不明の場合は重複防止のため再送しません。受理済みでも端末への到達は未確認です。
+
+「3分後にテスト通知を予約」は通常の振り返りとは別の予約です。予約時刻を確認後、アプリを閉じて受信を確認します。再起動を試すときは通知前に再度開いて「予約を再同期」を押し、予約時刻が変わらないことを確認します。予約テストの繰り返し操作で、同時に複数の予約は作成されません。
+
+- `push-worker` で `npm ci` 後に `npx wrangler deploy --dry-run --outdir .wrangler/check && node alarm-check.mjs` を実行すると、ローカルの workerd で実時間の Alarm と模擬配信先を使い、約3分で再試行と予約テストを検証できます。
+- v1.3.1 のコミットを含む作業ツリーで、Python 版 Playwright と Chromium が利用できる場合は、ルートで `python tests/update-browser.py` を実行します。通常ブラウザとインストール済み PWA で、更新時の入力保護、データ保持、再同期と回答後の取り消しを検証します。テスト用の一時プロファイルと模擬購読を使用します。

@@ -276,3 +276,23 @@ test('scheduled test uses a separate alarm job, cannot replace reviews or expose
   assert.equal(requests.mock.callCount(), 1);
   assert.doesNotMatch(JSON.stringify(result), /endpoint|keys|subscription|auth|token/);
 });
+
+test('answer during backoff cancels the review but preserves the scheduled test', async t => {
+  const { device, sync, time, call, status } = fixture(t);
+  const kinds = [];
+  t.mock.method(device, 'send', async (_, kind) => {
+    kinds.push(kind);
+    return kind === 'review' ? { status: 'failed', transient: true } : { status: 'accepted' };
+  });
+  await sync();
+  await call('scheduled-test');
+  await device.alarm();
+  const report = await status();
+  assert.ok(report.days[0].retryAt < report.test.at);
+  assert.equal((await sync([])).alarmAt, report.test.at);
+  time(3);
+  await device.alarm();
+  await device.alarm();
+  assert.deepEqual(kinds, ['review', 'scheduled-test']);
+  assert.equal((await status()).test.status, 'accepted');
+});

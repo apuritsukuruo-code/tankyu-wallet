@@ -226,6 +226,11 @@ test('the worker uses generic messages and opens a pending-review route in proje
   assert.equal(sent.length, 1);
   assert.equal(sent[0].title, 'Visual Wallet');
   assert.equal(sent[0].body, '昨日のお金の使い方を振り返ってみませんか？');
+  for (const kind of ['test', 'scheduled-test']) {
+    listeners.get('push')({ data: { json: () => ({ kind }) }, waitUntil() {} });
+  }
+  assert.deepEqual(sent.map(item => item.tag), ['wallet-review', 'wallet-test', 'wallet-scheduled-test']);
+  assert.match(sent[2].body, /予約/);
   let navigation;
   listeners.get('notificationclick')({ notification: { close() {} }, waitUntil: promise => { navigation = promise; } });
   await navigation;

@@ -117,6 +117,13 @@ const RETRIES = [60000, 180000];
 const LEASE = 60000;
 const TEST_DELAY = 180000;
 
+// Fixed per kind, independent of the subscription, date and retry count.
+const TOPICS = Object.freeze({
+  test: 'wallet-test',
+  'scheduled-test': Buffer.from('wallet-scheduled-test').toString('base64url'),
+  review: Buffer.from('wallet-review').toString('base64url'),
+});
+
 function logEvent(event, kind, attempts = 0) {
   console.info('wallet_alarm', { event, kind, attempts });
 }
@@ -128,11 +135,11 @@ function wakeAt(job) {
 function describe(job) {
   if (!job) return null;
   const { at, attempts = 0, retryAt = null, status = 'scheduled', updated = null } = job;
-  return { at, attempts, retryAt, status, updated };
+  return { at, attempts, retryAt, status, updated, delivery: job.delivery || null };
 }
 
 function finish(state, job, status, now) {
-  const result = { at: job.at, attempts: job.attempts || 0, status, updated: now };
+  const result = { at: job.at, attempts: job.attempts || 0, status, updated: now, delivery: job.delivery || null };
   if (job === state.test) {
     delete state.test;
     state.testResult = result;
@@ -352,6 +359,7 @@ export class ReviewDevice {
           job.attempts = (job.attempts || 0) + 1;
           job.lease = now + LEASE;
           delete job.retryAt;
+          delete job.delivery;
           claim = { kind, id: job.id, lease: job.lease, subscription: state.subscription };
         }
       }
@@ -366,6 +374,7 @@ export class ReviewDevice {
       const state = await this.get();
       const job = kind === 'review' ? state.days.find(day => day.id === id) : state.test;
       if (!job || job.lease !== lease) return;
+      if (outcome.delivery) job.delivery = outcome.delivery;
       const delay = RETRIES[job.attempts - 1];
       const retryAt = Math.max(now + delay, outcome.retryAfter || 0);
       if (outcome.transient && !job.cancelled && delay !== undefined && retryAt <= job.at + MAX_LATE) {
@@ -400,10 +409,7 @@ export class ReviewDevice {
       const request = webpush.generateRequestDetails(subscription, JSON.stringify({ kind }), {
         TTL: kind === 'test' ? 60 : 600,
         urgency: 'normal',
-        // RFC 8030 §5.4 is optional. Apple can reject otherwise legal Topic
-        // tokens whose lengths cannot decode as base64url (13 and 21 here).
-        // The per-device alarm and notification tag still prevent duplicates.
-        ...(provider === 'apple' ? {} : { topic: 'wallet-' + kind }),
+        topic: TOPICS[kind],
         vapidDetails: {
           subject: this.env.VAPID_SUBJECT,
           publicKey: this.env.VAPID_PUBLIC_KEY,
@@ -419,12 +425,15 @@ export class ReviewDevice {
         signal: AbortSignal.timeout(10000),
       });
       stage = 'provider_response';
-      if (!response.ok) {
-        const reason = response.status >= 300 && response.status < 400
-          ? 'redirect_refused' : await providerReason(response);
-        log(reason, { status: response.status });
+      // Keep only fixed header values, HTTP status and a sanitized reason.
+      const delivery = { provider, httpStatus: response.status, topic: TOPICS[kind] };
+      if (response.ok) {
+        console.info('wallet_push_accepted', { kind, ...delivery });
+        return { status: 'accepted', delivery };
       }
-      if (response.ok) return { status: 'accepted' };
+      delivery.reason = response.status >= 300 && response.status < 400
+        ? 'redirect_refused' : await providerReason(response);
+      log(delivery.reason, { status: response.status, topic: delivery.topic });
       if ([404, 410].includes(response.status) && kind !== 'scheduled-test') {
         stage = 'subscription_cleanup';
         await this.context.blockConcurrencyWhile(async () => {
@@ -438,7 +447,7 @@ export class ReviewDevice {
       }
       const wait = response.headers.get('Retry-After');
       const retryAfter = /^\d+$/.test(wait) ? Date.now() + Number(wait) * 1000 : Date.parse(wait);
-      return { status: 'failed', transient: [408, 429, 500, 502, 503, 504].includes(response.status), retryAfter };
+      return { status: 'failed', delivery, transient: [408, 429, 500, 502, 503, 504].includes(response.status), retryAfter };
     } catch (error) {
       log('exception', safeException(error));
       return { status: stage === 'transport' ? 'unknown' : 'failed' };

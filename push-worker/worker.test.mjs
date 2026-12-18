@@ -323,11 +323,12 @@ test('Apple 400 diagnostics keep only documented reasons and distinguish malform
     assert.equal(outcome.transient, false);
     assert.deepEqual(warnings.pop(), {
       provider: 'apple', kind: 'scheduled-test', stage: 'provider_response', status: 400, reason: expected,
+      topic: 'd2FsbGV0LXNjaGVkdWxlZC10ZXN0',
     });
   }
 });
 
-test('Apple fetch and alarm requests omit Topic and retain valid VAPID, TTL and encrypted payloads', async t => {
+test('fixed Topics distinguish all three kinds and preserve VAPID, TTL and encrypted payloads', async t => {
   const subject = 'mailto:sender@example.test';
   const device = new ReviewDevice({}, {
     VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: subject,
@@ -338,6 +339,7 @@ test('Apple fetch and alarm requests omit Topic and retain valid VAPID, TTL and 
     captured = new Request(url, options);
     return new Response(null, { status: 201 });
   });
+  const topics = new Set();
   for (const kind of ['test', 'scheduled-test', 'review']) {
     // v1.4.0 values pass the RFC alphabet check, but two cannot be decoded.
     const oldTopic = 'wallet-' + kind;
@@ -349,8 +351,42 @@ test('Apple fetch and alarm requests omit Topic and retain valid VAPID, TTL and 
     for (const target of [apple, subscription]) {
       captured = undefined;
       assert.equal((await device.send(target, kind)).status, 'accepted');
-      assert.equal(captured.headers.get('Topic'), target === apple ? null : oldTopic);
+      const topic = captured.headers.get('Topic');
+      assert.match(topic, /^[A-Za-z0-9_-]{1,32}$/);
+      if (kind === 'test') assert.equal(topic, 'wallet-test');
+      else {
+        assert.equal(atob(topic.replaceAll('-', '+').replaceAll('_', '/')), oldTopic);
+        assert.equal(Buffer.from(oldTopic).toString('base64url'), topic);
+      }
+      topics.add(topic);
       assert.equal(await verifyPush(captured, client, target, vapid, subject), kind);
     }
   }
+  assert.equal(topics.size, 3);
+});
+
+test('scheduled Apple rejection survives resync as a safe HTTP result without retry or unsubscribe', async t => {
+  const { device, call, sync, storage, time, status } = fixture(t);
+  const apple = { ...subscription, endpoint: 'https://web.push.apple.com/private-subscription' };
+  await sync([]);
+  const saved = await storage.get();
+  await storage.put('device', { ...saved, subscription: apple });
+  const requests = t.mock.method(globalThis, 'fetch', async () => Response.json(
+    { reason: 'BadWebPushTopic', detail: apple.endpoint + token }, { status: 400 }));
+  await call('scheduled-test');
+  time(3);
+  await device.alarm();
+  const result = await status();
+  assert.equal(result.test.status, 'failed');
+  assert.equal(result.test.retryAt, null);
+  assert.deepEqual(result.test.delivery, {
+    provider: 'apple', httpStatus: 400, reason: 'BadWebPushTopic', topic: 'd2FsbGV0LXNjaGVkdWxlZC10ZXN0',
+  });
+  assert.deepEqual((await storage.get()).subscription, apple);
+  const resync = await device.fetch(new Request('https://internal/device?v=2', {
+    method: 'PUT', body: JSON.stringify({ subscription: apple, days: [] }),
+  }));
+  assert.deepEqual((await resync.json()).test, result.test);
+  await device.alarm();
+  assert.equal(requests.mock.callCount(), 1);
 });

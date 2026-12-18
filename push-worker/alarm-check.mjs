@@ -35,8 +35,9 @@ const mf = new Miniflare({
     VAPID_SUBJECT: subject,
   },
   outboundService: async request => {
-    assert.equal(request.headers.has('Topic'), false);
     const kind = await verifyPush(request, receiver, subscription, vapid, subject);
+    const topic = request.headers.get('Topic');
+    assert.equal(topic, kind === 'test' ? 'wallet-test' : Buffer.from('wallet-' + kind).toString('base64url'));
     attempts.push(kind);
     console.log('Verified encrypted POST', kind);
     const reject = kind === 'review' && attempts.filter(value => value === 'review').length === 1;
@@ -65,6 +66,7 @@ try {
   await sleep(12000);
   const failed = await call('status');
   assert.equal(failed.days[0].status, 'failed');
+  assert.equal(failed.days[0].delivery.httpStatus, 503);
   assert.equal(failed.days[0].retryAt, failed.alarmAt);
   assert.equal((await call('device?v=2', days)).alarmAt, failed.alarmAt);
   // No client activity until both alarms have elapsed.
@@ -72,6 +74,10 @@ try {
   const result = await call('status');
   assert.equal(result.last.status, 'accepted');
   assert.equal(result.test.status, 'accepted');
+  assert.equal(result.test.delivery.httpStatus, 201);
+  assert.equal(result.last.delivery.httpStatus, 201);
+  assert.equal(result.last.delivery.topic, failed.days[0].delivery.topic);
+  assert.notEqual(result.last.delivery.topic, result.test.delivery.topic);
   assert.deepEqual(attempts, ['test', 'review', 'review', 'scheduled-test']);
   console.log('Alarm check passed');
 } finally {

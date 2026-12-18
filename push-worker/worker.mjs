@@ -3,7 +3,7 @@ import webpush from 'web-push';
 
 const DAY = 86400000;
 const MAX_BODY = 8192;
-const MAX_LATE = 15 * 60000;
+export const MAX_LATE = 15 * 60000;
 
 function reply(status) {
   return new Response(null, { status });
@@ -92,7 +92,7 @@ export default {
     const respond = status => new Response(null, { status, headers });
     const path = new URL(request.url).pathname;
     const method = request.method;
-    if (path !== '/device' && path !== '/test') return respond(404);
+    if (!['/device', '/test', '/scheduled-test', '/status'].includes(path)) return respond(404);
     if (method === 'OPTIONS') return respond(204);
     if (path === '/device' ? !['PUT', 'DELETE'].includes(method) : method !== 'POST') return respond(405);
     const auth = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') || '');
@@ -103,16 +103,70 @@ export default {
     const id = env.DEVICES.idFromName(auth[1]);
     const body = method === 'PUT' ? JSON.stringify(await readSnapshot(request)) : undefined;
     if (method === 'PUT' && !validateSnapshot(JSON.parse(body), Date.now())) return respond(400);
-    const forwarded = await env.DEVICES.get(id).fetch('https://device.internal' + path, { method, body });
+    const version = new URL(request.url).searchParams.get('v') === '2' ? '?v=2' : '';
+    const forwarded = await env.DEVICES.get(id).fetch('https://device.internal' + path + version, { method, body });
+    if (forwarded.headers.has('Content-Type') && forwarded.ok) {
+      headers.set('Content-Type', 'application/json');
+      return new Response(forwarded.body, { status: forwarded.status, headers });
+    }
     return respond(forwarded.status);
   },
 };
 
-export function claimReminders(state, now) {
-  const due = state.days.filter(day => day.at <= now && !state.sent[day.id]);
-  for (const { id } of due) state.sent[id] = now;
-  state.days = state.days.filter(day => day.at > now && !state.sent[day.id]);
-  return due.some(day => now - day.at <= MAX_LATE);
+const RETRIES = [60000, 180000];
+const LEASE = 60000;
+const TEST_DELAY = 180000;
+
+function logEvent(event, kind, attempts = 0) {
+  console.info('wallet_alarm', { event, kind, attempts });
+}
+
+function wakeAt(job) {
+  return job.lease || job.retryAt || job.at;
+}
+
+function describe(job) {
+  if (!job) return null;
+  const { at, attempts = 0, retryAt = null, status = 'scheduled', updated = null } = job;
+  return { at, attempts, retryAt, status, updated };
+}
+
+function finish(state, job, status, now) {
+  const result = { at: job.at, attempts: job.attempts || 0, status, updated: now };
+  if (job === state.test) {
+    delete state.test;
+    state.testResult = result;
+  } else {
+    state.days = state.days.filter(day => day !== job);
+    // Legacy sent timestamps also act as deduplication markers. Only accepted pushes go there.
+    if (status === 'accepted') state.sent[job.id] = now;
+    else state.closed[job.id] = now;
+    state.last = result;
+  }
+}
+
+function syncDays(state, days, now, modern) {
+  const old = new Map(state.days.map(job => [job.id, job]));
+  const next = [];
+  for (const day of days) {
+    if (state.sent[day.id] || state.closed[day.id]) continue;
+    const job = old.get(day.id);
+    old.delete(day.id);
+    // Never reset an in-flight attempt, backoff or deadline on resync.
+    if (job?.attempts) {
+      delete job.cancelled;
+      next.push(job);
+    } else next.push(day);
+  }
+  for (const job of old.values()) {
+    // v1 clients omit days after 10 minutes, even when still pending.
+    if (!modern && now > job.at + 600000 && now <= job.at + MAX_LATE) next.push(job);
+    else if (job.lease) {
+      job.cancelled = true;
+      next.push(job);
+    }
+  }
+  state.days = next;
 }
 
 function vapidProblem(env, apple) {
@@ -186,66 +240,136 @@ export class ReviewDevice {
   }
 
   async get() {
-    return await this.storage.get('device') || { subscription: null, days: [], sent: {}, expires: 0, nextTest: 0 };
+    const state = await this.storage.get('device') ||
+      { subscription: null, days: [], sent: {}, expires: 0, nextTest: 0 };
+    state.closed ||= {};
+    return state;
   }
 
   async put(state, now) {
-    state.sent = Object.fromEntries(Object.entries(state.sent).filter(([, at]) => at + 4 * DAY > now));
-    const dates = [...state.days.map(day => day.at), ...Object.values(state.sent).map(at => at + 4 * DAY)];
+    const dates = state.days.map(wakeAt);
+    if (state.test) dates.push(wakeAt(state.test));
+    for (const markers of [state.sent, state.closed]) {
+      for (const [id, at] of Object.entries(markers)) {
+        if (at + 4 * DAY <= now) delete markers[id];
+        else dates.push(at + 4 * DAY);
+      }
+    }
     if (state.subscription) dates.push(state.expires);
+    // Submit both writes together under the Durable Object storage output gate.
     if (!dates.length) {
-      await this.storage.delete('device');
-      await this.storage.deleteAlarm();
+      await Promise.all([this.storage.delete('device'), this.storage.deleteAlarm()]);
       return;
     }
-    await this.storage.put('device', state);
-    await this.storage.setAlarm(Math.max(now, Math.min(...dates)));
+    await Promise.all([
+      this.storage.put('device', state),
+      this.storage.setAlarm(Math.max(now, Math.min(...dates))),
+    ]);
+  }
+
+  async report(state) {
+    const alarmAt = await this.storage.getAlarm();
+    return Response.json({
+      registered: !!state.subscription, syncedAt: state.syncedAt || null, alarmAt,
+      days: state.days.filter(job => !job.cancelled).map(describe),
+      last: describe(state.last), test: describe(state.test || state.testResult),
+      maxRetries: RETRIES.length,
+    });
   }
 
   async fetch(request) {
-    const now = Date.now();
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const modern = url.searchParams.get('v') === '2';
     const snapshot = request.method === 'PUT' ? await request.json() : null;
     const result = await this.context.blockConcurrencyWhile(async () => {
+      const now = Date.now();
       const state = await this.get();
       if (request.method === 'DELETE') {
-        state.subscription = null;
-        state.days = [];
-        state.nextTest = 0;
-        await this.put(state, now);
-        return { status: 204 };
+        for (const job of state.days) if (job.lease) state.closed[job.id] = now;
+        await this.put({ subscription: null, days: [], sent: state.sent, closed: state.closed }, now);
+        return reply(204);
       }
       if (request.method === 'PUT') {
         state.subscription = snapshot.subscription;
-        state.days = snapshot.days.filter(day => !state.sent[day.id]);
+        syncDays(state, snapshot.days, now, modern);
         state.expires = now + 90 * DAY;
+        state.syncedAt = now;
         await this.put(state, now);
-        return { status: 204 };
+        logEvent('sync', 'review');
+        return modern ? this.report(state) : reply(204);
       }
-      if (path !== '/test' || !state.subscription) return { status: 404 };
-      if (state.nextTest > now) return { status: 429 };
+      if (url.pathname === '/status') return this.report(state);
+      if (!state.subscription) return reply(404);
+      if (url.pathname === '/scheduled-test') {
+        if (!state.test) {
+          if (state.testResult?.updated + 60000 > now) return reply(429);
+          state.test = { at: now + TEST_DELAY };
+          await this.put(state, now);
+          logEvent('scheduled', 'scheduled-test');
+        }
+        return this.report(state);
+      }
+      if (url.pathname !== '/test') return reply(404);
+      if (state.nextTest > now) return reply(429);
       state.nextTest = now + 60000;
       await this.put(state, now);
-      return { status: 202, subscription: state.subscription };
+      return state.subscription;
     });
-    if (result.subscription) {
-      const delivered = await this.send(result.subscription, 'test');
-      if (!delivered) return reply(502);
-    }
-    return reply(result.status);
+    if (result instanceof Response) return result;
+    const outcome = await this.send(result, 'test');
+    return reply(outcome.status === 'accepted' ? 202 : 502);
   }
 
   async alarm() {
-    const now = Date.now();
-    const subscription = await this.context.blockConcurrencyWhile(async () => {
+    const claim = await this.context.blockConcurrencyWhile(async () => {
+      const now = Date.now();
       const state = await this.get();
-      if (state.expires <= now) { state.subscription = null; state.days = []; }
-      // 送信前に確定し、応答が不明な場合にも同じ月日へ再送しない。
-      const shouldSend = claimReminders(state, now);
+      logEvent('alarm', 'device');
+      if (state.expires <= now) {
+        state.subscription = null;
+        state.days = [];
+        delete state.test;
+      }
+      let claim;
+      for (const job of [...state.days, state.test].filter(Boolean)) {
+        if (wakeAt(job) > now) continue;
+        const kind = job === state.test ? 'scheduled-test' : 'review';
+        if (job.lease || now > job.at + MAX_LATE) {
+          // A crash after dispatch may have lost the provider response.
+          const status = job.lease ? 'unknown' : 'expired';
+          logEvent(status, kind, job.attempts);
+          finish(state, job, status, now);
+        } else if (!claim && state.subscription) {
+          job.status = 'sending';
+          job.attempts = (job.attempts || 0) + 1;
+          job.lease = now + LEASE;
+          delete job.retryAt;
+          claim = { kind, id: job.id, lease: job.lease, subscription: state.subscription };
+        }
+      }
       await this.put(state, now);
-      return shouldSend ? state.subscription : null;
+      return claim;
     });
-    if (subscription) await this.send(subscription, 'review');
+    if (!claim) return;
+    const { kind, id, lease, subscription } = claim;
+    const outcome = await this.send(subscription, kind);
+    await this.context.blockConcurrencyWhile(async () => {
+      const now = Date.now();
+      const state = await this.get();
+      const job = kind === 'review' ? state.days.find(day => day.id === id) : state.test;
+      if (!job || job.lease !== lease) return;
+      const delay = RETRIES[job.attempts - 1];
+      const retryAt = Math.max(now + delay, outcome.retryAfter || 0);
+      if (outcome.transient && !job.cancelled && delay !== undefined && retryAt <= job.at + MAX_LATE) {
+        delete job.lease;
+        Object.assign(job, { status: 'failed', updated: now, retryAt });
+        logEvent('retry_scheduled', kind, job.attempts);
+      } else {
+        logEvent(outcome.status, kind, job.attempts);
+        finish(state, job, outcome.status, now);
+      }
+      await this.put(state, now);
+    });
   }
 
   async send(subscription, kind) {
@@ -257,12 +381,12 @@ export class ReviewDevice {
       if (!validEndpoint(endpoint)) {
         stage = 'request_generation';
         log('invalid_endpoint');
-        return false;
+        return { status: 'failed' };
       }
       const problem = vapidProblem(this.env, provider === 'apple');
       if (problem) {
         log(problem);
-        return false;
+        return { status: 'failed' };
       }
       stage = 'request_generation';
       const request = webpush.generateRequestDetails(subscription, JSON.stringify({ kind }), {
@@ -289,20 +413,24 @@ export class ReviewDevice {
           ? 'redirect_refused' : await providerReason(response);
         log(reason, { status: response.status });
       }
-      if ([404, 410].includes(response.status)) {
+      if (response.ok) return { status: 'accepted' };
+      if ([404, 410].includes(response.status) && kind !== 'scheduled-test') {
         stage = 'subscription_cleanup';
         await this.context.blockConcurrencyWhile(async () => {
           const state = await this.get();
           if (state.subscription?.endpoint !== subscription.endpoint) return;
           state.subscription = null;
-          state.days = [];
+          state.days = state.days.filter(job => job.lease);
+          delete state.test;
           await this.put(state, Date.now());
         });
       }
-      return response.ok;
+      const wait = response.headers.get('Retry-After');
+      const retryAfter = /^\d+$/.test(wait) ? Date.now() + Number(wait) * 1000 : Date.parse(wait);
+      return { status: 'failed', transient: [408, 429, 500, 502, 503, 504].includes(response.status), retryAfter };
     } catch (error) {
       log('exception', safeException(error));
-      return false;
+      return { status: stage === 'transport' ? 'unknown' : 'failed' };
     }
   }
 }

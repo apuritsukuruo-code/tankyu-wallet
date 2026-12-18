@@ -517,7 +517,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.3.1', '1.3.0', '1.2.0']);
+    ['1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`
@@ -563,4 +563,36 @@ test('a waiting worker serves its own release notes and rejects mixed release fi
   handlers.get('install')({ waitUntil });
   await assert.rejects(pending, /release files do not match/);
   assert.equal(deleted.length, 1);
+});
+
+test('JST reservations survive 10–15 minute resync, including year rollover and the 6am floor', t => {
+  const previous = process.env.TZ;
+  process.env.TZ = 'Asia/Tokyo';
+  t.after(() => { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; });
+  const { context, run } = wallet();
+  context.window = { addEventListener() {} };
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  const plan = (date, time, now) => {
+    Object.assign(context, { date, time, now });
+    return JSON.parse(run(`(() => {
+      const counts = new Map();
+      const make = () => createTransaction('p', 100, 'fun', '', new Date(date));
+      const data = { transactions: [make(), make(), make(), make()] };
+      data.transactions[0].deletedAt = now;
+      data.transactions[1].satisfaction = { status: 'answered', value: 3 };
+      const days = planWalletReminders(data, time, new Date(now), counts);
+      return JSON.stringify([days, [...counts.values()]]);
+    })()`));
+  };
+  const date = '2026-12-14T14:59:00Z';
+  const due = Date.parse('2026-12-15T11:00:00Z');
+  for (const minutes of [-1, 10, 12, 15]) {
+    assert.deepEqual(plan(date, '20:00', due + minutes * 60000),
+      [[{ id: '2026-12-15', at: due }], [2]]);
+  }
+  assert.deepEqual(plan(date, '20:00', due + 900001), [[], []]);
+  assert.deepEqual(plan('2026-12-31T14:59:00Z', '00:01', '2026-12-31T16:00:00Z'),
+    [[{ id: '2027-01-01', at: Date.parse('2026-12-31T21:00:00Z') }], [2]]);
+  assert.deepEqual(plan(date, '23:55', '2026-12-15T15:08:00Z'),
+    [[{ id: '2026-12-15', at: Date.parse('2026-12-15T14:55:00Z') }], [2]]);
 });

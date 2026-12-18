@@ -54,3 +54,9 @@
 .wallet-release-status { font-size: .875rem; color: var(--color-primary-dk); margin-top: .375rem; }
 .wallet-pending-summary { margin-bottom: .75rem; }
 #guide-image[hidden], [data-wallet-install][hidden] { display: none; }
+
+.wallet-delivery { background: var(--color-bg); padding: 1rem; border-radius: var(--radius); }
+.wallet-delivery:empty { display: none; }
+.wallet-delivery dt { color: var(--color-text-sub); font-size: .8125rem; }
+.wallet-delivery dd { font-weight: 600; font-size: .9375rem; overflow-wrap: anywhere; }
+.wallet-delivery dd + dt { margin-top: .625rem; }

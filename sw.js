@@ -2,8 +2,8 @@
 
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'visual-wallet:' + scope.pathname + ':';
-const cacheName = cachePrefix + '558150755b816726d225';
-const shellHashes = {"index.html":"9944ee4206e4bb746cc0c2ded2726abb5640797ebb2b4a1a1f50dcff592ecdc8","manifest.webmanifest":"508033b805aa45d38fdc57009c5b267ccd1c1e0cf943d925cbeaa9d58f99eaa5","releases.json":"1368258184b9b4179df81fad17d4ea1ee96bbeb3ac316817b50a1dec2ce6179a","wallet-releases.js":"ba0b856dbcff286d82f33d45c5df90e392c7c98cce94143595598231dbea4a0a","guide.js":"fc38893179ebf46a37fb4ab2e2974379869a23c7f16383d4b6ff0fafbfba890d","guide-illustrations.js":"25ddd5fce75efbb9fc9628dfd1c8de1f313d34a101fc9e072779f253b875082c","guide.css":"aca388ca668e0189b9db3c045b80d7a52b4d64d4679bb838cf36b3ac2eeb0641","wallet-features.js":"7a99fd1cad111130dfe8d95f48e1131667e02eaf8871564bcb741f5edfca7ae4","wallet-features.css":"756c678d70cd59afc362009824a7096f19284d3ca09b2876a1f117e1f66a1aca","wallet-categories.js":"fc58f4303eebbe180c916d3f746fd1797fba969222e563445f60dab31c06cd02","pwa.js":"4a753cc40052afd23ec1da42de4f56c972247a19faf94caaa744b9111b184ea4","pwa.css":"1f2d711b1e240aa95bb7efa8e701e70fe8619a51ff739e0b131eb7e38c570697","assets/guide/budget.webp":"b3d7768b606c3e77471a479dc6ffb0cd0c0446dd5cee350d6dee60d6be3eb977","assets/guide/home.webp":"1f6768b36c717db237cf2b0363bc475f88ddd131e63732368fc7341166e0b38b","assets/guide/expense.webp":"6e287de4f1fb45bc52ad9d5d490043138cccbd0f8ff27aaa111ea632c511bf67","assets/guide/balance.webp":"7a1bd350960b459301c4dd72a0682ae680bb666f431f533fdfc8d2762f5bfbb4","assets/guide/review.webp":"00f6a8d5265da1e95332482de3e91c64fc67938bd7bdf1d525506e133454a7c0","assets/icons/wallet-180.png":"b968a3c3e28353f2af8b4dacc9ac88516889e963df5f06ab16f2c0fbd609a081","assets/icons/wallet-192.png":"f0bf564d70635a7679136d53c5577760e40180577d58b23705c144deaf905c13","assets/icons/wallet-512.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502","assets/icons/wallet-maskable.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502"};
+const cacheName = cachePrefix + '42dc887823c0e79316c2';
+const shellHashes = {"index.html":"6a9f522c590a74366a9483762195485706247b45efc34a2e1d13305adb7d833a","manifest.webmanifest":"508033b805aa45d38fdc57009c5b267ccd1c1e0cf943d925cbeaa9d58f99eaa5","releases.json":"3928f517b7dc9f59a73faacad7e75961e7c76379e7ee41d3cbc23f6671eed906","wallet-releases.js":"ba0b856dbcff286d82f33d45c5df90e392c7c98cce94143595598231dbea4a0a","guide.js":"fc38893179ebf46a37fb4ab2e2974379869a23c7f16383d4b6ff0fafbfba890d","guide-illustrations.js":"25ddd5fce75efbb9fc9628dfd1c8de1f313d34a101fc9e072779f253b875082c","guide.css":"aca388ca668e0189b9db3c045b80d7a52b4d64d4679bb838cf36b3ac2eeb0641","wallet-features.js":"7a99fd1cad111130dfe8d95f48e1131667e02eaf8871564bcb741f5edfca7ae4","wallet-features.css":"756c678d70cd59afc362009824a7096f19284d3ca09b2876a1f117e1f66a1aca","wallet-categories.js":"fc58f4303eebbe180c916d3f746fd1797fba969222e563445f60dab31c06cd02","pwa.js":"b970a41e6ab1abc6899be0c601ccbde5b7baa458a4707f09a958da9d86444dca","pwa.css":"fa2e0ec0886c1615269c32711b3c5afbdf4f41f228944dc6f485f5c51ea171f1","assets/guide/budget.webp":"b3d7768b606c3e77471a479dc6ffb0cd0c0446dd5cee350d6dee60d6be3eb977","assets/guide/home.webp":"1f6768b36c717db237cf2b0363bc475f88ddd131e63732368fc7341166e0b38b","assets/guide/expense.webp":"6e287de4f1fb45bc52ad9d5d490043138cccbd0f8ff27aaa111ea632c511bf67","assets/guide/balance.webp":"7a1bd350960b459301c4dd72a0682ae680bb666f431f533fdfc8d2762f5bfbb4","assets/guide/review.webp":"00f6a8d5265da1e95332482de3e91c64fc67938bd7bdf1d525506e133454a7c0","assets/icons/wallet-180.png":"b968a3c3e28353f2af8b4dacc9ac88516889e963df5f06ab16f2c0fbd609a081","assets/icons/wallet-192.png":"f0bf564d70635a7679136d53c5577760e40180577d58b23705c144deaf905c13","assets/icons/wallet-512.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502","assets/icons/wallet-maskable.png":"e57e57ee69044c555267693943730912393e7275326d3a25c6c7a7188e2ba502"};
 const shell = [
   'index.html', 'manifest.webmanifest', 'releases.json', 'wallet-releases.js', 'guide.js', 'guide-illustrations.js', 'guide.css', 'wallet-features.js',
   'wallet-features.css', 'wallet-categories.js', 'pwa.js', 'pwa.css',
@@ -68,12 +68,12 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let kind;
   try { kind = event.data?.json()?.kind; } catch { return; }
-  if (kind !== 'test' && kind !== 'review') return;
+  if (!['test', 'scheduled-test', 'review'].includes(kind)) return;
   const test = kind === 'test';
   event.waitUntil(self.registration.showNotification('Visual Wallet', {
-    body: test ? '振り返り通知のテストです。' : '昨日のお金の使い方を振り返ってみませんか？',
+    body: kind === 'scheduled-test' ? '3分後に予約したテスト通知です。' : test ? '振り返り通知のテストです。' : '昨日のお金の使い方を振り返ってみませんか？',
     icon: new URL('assets/icons/wallet-192.png', scope).href,
-    tag: test ? 'wallet-test' : 'wallet-review',
+    tag: 'wallet-' + kind,
   }));
 });
 

@@ -11,6 +11,8 @@ let pushSync;
 let pushSyncAgain = false;
 let pushedSnapshot = '';
 let pushStatus = '';
+let pushReport;
+const walletReminderGrace = 15 * 60000; // Worker MAX_LATE と同じ。再試行でも延長しない。
 
 function walletStandalone() {
   return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -87,6 +89,13 @@ function renderPwaSettings() {
       <button class="btn btn--outline" type="button" id="wallet-test-push">テスト通知</button>
     </div>
     <p id="wallet-push-status" role="status"></p>
+    <dl class="wallet-delivery" id="wallet-delivery"></dl>
+    <button class="btn btn--outline" type="button" id="wallet-resync">予約を再同期</button>
+    <h3>予約テスト</h3>
+    <p>この端末だけに、通常の振り返りとは別に通知します。予約後はアプリを閉じてもかまいません。</p>
+    <button class="btn btn--outline" type="button" id="wallet-alarm-test">3分後にテスト通知を予約</button>
+    <p id="wallet-alarm-result" role="status"></p>
+    <p>配信サービスが受理しても、端末に届いたかどうかは確認できません。結果不明の場合は重複を防ぐため再送しません。</p>
     <details>
       <summary>通知が届かない場合</summary>
       <p>端末の通知設定や集中モードを確認してください。オフライン中の変更は再接続後に同期されます。予定時刻を大幅に過ぎた通知は送信しません。iPhone・iPadではホーム画面に追加したアプリが必要です。</p>
@@ -124,7 +133,74 @@ function renderPwaSettings() {
     } catch (error) { showWalletPushStatus(error.message); }
     setTimeout(() => { if (test.isConnected) test.disabled = false; }, 60000);
   });
+  const resync = container.querySelector('#wallet-resync');
+  resync.disabled = !!reason || !prefs.enabled;
+  resync.addEventListener('click', async () => {
+    resync.disabled = true;
+    pushedSnapshot = '';
+    await syncWalletPush();
+    resync.disabled = false;
+  });
+  const alarmTest = container.querySelector('#wallet-alarm-test');
+  alarmTest.disabled = !!reason || !prefs.enabled;
+  alarmTest.addEventListener('click', async () => {
+    alarmTest.disabled = true;
+    const current = readPushPreferences();
+    try {
+      if (!current.enabled || current.token !== prefs.token) return;
+      const report = await walletPushRequest('scheduled-test', 'POST', current.token);
+      if (!readPushPreferences().enabled) return;
+      pushReport = report;
+      renderDeliveryReport();
+    } catch (error) {
+      container.querySelector('#wallet-alarm-result').textContent =
+        '予約を確認できません。再同期して状況をご確認ください。';
+    } finally { alarmTest.disabled = false; }
+  });
   showWalletPushStatus(pushStatus);
+  renderDeliveryReport();
+  if (prefs.enabled && !reason) syncWalletPush();
+}
+
+function renderDeliveryReport() {
+  const list = document.getElementById('wallet-delivery');
+  if (!list || demoMode) return;
+  const prefs = readPushPreferences();
+  const counts = new Map();
+  const local = prefs.enabled ? planWalletReminders(loadData().data, prefs.time, new Date(), counts)[0] : null;
+  const report = prefs.enabled && pushReport;
+  const next = report?.days?.[0];
+  const fmt = at => new Date(at).toLocaleString('ja-JP', {
+    year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
+  const status = job => ({
+    scheduled: '予約済み', sending: '送信処理中', accepted: '配信サービス受理済み',
+    failed: '送信失敗', unknown: '結果不明', expired: '期限切れ',
+  })[job.status];
+  const describe = job => job ? fmt(job.at) + '・' + status(job) : 'なし';
+  const retry = job => job?.retryAt ? fmt(job.retryAt) + ' に再試行（' + job.attempts + '/' + report.maxRetries + '回目）' :
+    job?.attempts > 1 ? (job.attempts - 1) + '回再試行・' + status(job) : '再試行予定なし';
+  const confirmed = job => job.status !== 'scheduled' || (report.alarmAt && report.alarmAt <= Math.max(job.at, Date.now()))
+    ? describe(job) : 'アラーム未確認';
+  const last = next?.retryAt ? next : report?.last;
+  const rows = [
+    ['端末の次回予定（現地時間）', local ? fmt(local.at) : 'なし'],
+    ['振り返り対象', (counts.get(local?.id) || 0) + '件'],
+    ['サーバーの次回予約', !report ? '未確認' : !report.registered ? '購読未登録' : next ? confirmed(next) : '予約なし'],
+    ['最終同期', report?.syncedAt ? fmt(report.syncedAt) : '未確認'],
+    ['前回の予約通知', !report ? '未確認' : last ? fmt(last.updated) + '・' + status(last) : '記録なし'],
+    ['再試行', report ? retry(next?.attempts ? next : last) : '未確認'],
+  ];
+  list.replaceChildren();
+  for (const [label, value] of rows) {
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value;
+    list.append(term, detail);
+  }
+  document.getElementById('wallet-alarm-result').textContent = !report ? '予約テスト未確認' :
+    report.test ? confirmed(report.test) + '・' + retry(report.test) : '予約テストなし';
 }
 
 function showWalletPushStatus(message) {
@@ -141,7 +217,7 @@ function localReviewDate(date) {
   return getLocalYearMonth(date) + '-' + String(date.getDate()).padStart(2, '0');
 }
 
-function planWalletReminders(data, time, now) {
+function planWalletReminders(data, time, now, counts) {
   if (!validNotificationTime(time)) return [];
   const [hour, minute] = time.split(':').map(Number);
   const reminders = new Map();
@@ -152,8 +228,9 @@ function planWalletReminders(data, time, now) {
     const due = new Date(year, month - 1, day + 1, hour, minute);
     const earliest = new Date(year, month - 1, day + 1, 6);
     const at = Math.max(+due, +earliest, Date.parse(tx.eligibleAt) || 0);
-    if (at < +now - 10 * 60000 || at > +now + 3 * 86400000) continue;
+    if (at < +now - walletReminderGrace || at > +now + 3 * 86400000) continue;
     const id = localReviewDate(due);
+    counts?.set(id, (counts.get(id) || 0) + 1);
     reminders.set(id, Math.max(at, reminders.get(id) || 0));
   }
   return Array.from(reminders, ([id, at]) => ({ id, at })).sort((a, b) => a.at - b.at);
@@ -173,6 +250,7 @@ async function walletPushRequest(path, method, token, body) {
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error(response.status === 429 ? '送信回数の上限に達しました。時間をおいてお試しください。' : '通知サービスと同期できませんでした。');
+  if (response.headers?.get('Content-Type')?.includes('application/json')) return response.json();
 }
 
 async function enableWalletPush() {
@@ -204,6 +282,8 @@ function syncWalletPush() {
       try { await syncWalletPushOnce(); }
       catch {
         pushedSnapshot = '';
+        pushReport = undefined;
+        renderDeliveryReport();
         showWalletPushStatus(readPushPreferences().removePending ?
           '通知の解除は未同期です。接続後に端末と配信先の解除を再試行します。' :
           '通知は未同期です。接続後に再試行します。');
@@ -231,6 +311,8 @@ async function syncWalletPushOnce() {
       storePushPreferences({ ...readPushPreferences(), enabled: false, removePending: false });
     }
     pushedSnapshot = '';
+    pushReport = undefined;
+    renderDeliveryReport();
     showWalletPushStatus('通知はオフです。');
     return;
   }
@@ -260,17 +342,24 @@ async function syncWalletPushOnce() {
   const latestPrefs = readPushPreferences();
   if (!latestPrefs.enabled || latestPrefs.removePending || latestPrefs.token !== prefs.token ||
       Notification.permission !== 'granted') return;
-  const normalData = loadData().data;
+  const loaded = loadData();
+  if (loaded.status === 'corrupted' || loaded.status === 'recovered') throw new Error('データを確認してください。');
+  const normalData = loaded.data;
   const days = planWalletReminders(normalData, latestPrefs.time, new Date());
   const json = subscription.toJSON();
   const snapshot = { subscription: { endpoint: json.endpoint, keys: json.keys }, days };
   const signature = JSON.stringify([prefs.token, snapshot]);
   if (signature !== pushedSnapshot) {
     showWalletPushStatus('通知を同期中です。');
-    await walletPushRequest('device', 'PUT', prefs.token, snapshot);
+    pushReport = await walletPushRequest('device?v=2', 'PUT', prefs.token, snapshot);
     pushedSnapshot = signature;
+  } else if (!document.hidden && document.getElementById('wallet-delivery') && !demoMode) {
+    // 状態の照会だけでは予約を書き換えない。旧 Worker は照会 API 非対応。
+    try { pushReport = await walletPushRequest('status', 'POST', prefs.token); }
+    catch { pushReport = undefined; }
   }
-  showWalletPushStatus(days.length ? '通知の設定を同期しました。' : '通知はオンです。現在、新しい通知の予定はありません。');
+  renderDeliveryReport();
+  showWalletPushStatus(pushReport ? '通知の設定を同期しました。' : '予約状況は未確認です。');
 }
 
 function clearPendingReviewRoute() {

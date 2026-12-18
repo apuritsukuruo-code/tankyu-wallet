@@ -2,7 +2,7 @@ import { createECDH, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import webpush from 'web-push';
-import worker, { ReviewDevice, validateSnapshot } from './worker.mjs';
+import worker, { ReviewDevice, validateSnapshot, MAX_LATE } from './worker.mjs';
 
 const origin = 'https://example.github.io';
 const token = 'a'.repeat(64);
@@ -108,19 +108,19 @@ test('push diagnostics distinguish configuration errors, provider errors and tra
   });
 
   const wrongKey = new ReviewDevice({}, { ...env, VAPID_PUBLIC_KEY: webpush.generateVAPIDKeys().publicKey });
-  assert.equal(await wrongKey.send(apple, 'test'), false);
+  assert.equal((await wrongKey.send(apple, 'test')).status, 'failed');
   const wrongSubject = new ReviewDevice({}, { ...env, VAPID_SUBJECT: 'https://localhost' });
-  assert.equal(await wrongSubject.send(apple, 'test'), false);
+  assert.equal((await wrongSubject.send(apple, 'test')).status, 'failed');
   assert.equal(send.mock.callCount(), 0);
 
   response = Response.json({ reason: 'BadJwtToken', detail: env.VAPID_SUBJECT }, { status: 403 });
-  assert.equal(await device.send(apple, 'test'), false);
+  assert.equal((await device.send(apple, 'test')).status, 'failed');
   response = Response.json({ reason: apple.endpoint }, { status: 400 });
-  assert.equal(await device.send(apple, 'test'), false);
+  assert.equal((await device.send(apple, 'test')).status, 'failed');
   response = new Response(null, { status: 302, headers: { Location: apple.endpoint } });
-  assert.equal(await device.send(apple, 'test'), false);
+  assert.equal((await device.send(apple, 'test')).status, 'failed');
   response = new TypeError(apple.endpoint + ' ' + env.VAPID_PRIVATE_KEY);
-  assert.equal(await device.send(apple, 'test'), false);
+  assert.equal((await device.send(apple, 'test')).status, 'unknown');
 
   assert.deepEqual(records.map(({ stage, reason, status }) => [stage, reason, status]), [
     ['vapid', 'key_pair_mismatch', undefined],
@@ -135,4 +135,144 @@ test('push diagnostics distinguish configuration errors, provider errors and tra
   for (const secret of [apple.endpoint, env.VAPID_SUBJECT, env.VAPID_PRIVATE_KEY, env.VAPID_PUBLIC_KEY]) {
     assert.equal(logged.includes(secret), false);
   }
+});
+
+function fixture(t) {
+  const at = Date.parse('2026-12-15T11:00:00Z');
+  let now = at;
+  t.mock.method(Date, 'now', () => now);
+  let saved, alarm;
+  const storage = {
+    get: async () => structuredClone(saved),
+    put: async (_, value) => { saved = structuredClone(value); },
+    delete: async () => { saved = undefined; },
+    getAlarm: async () => alarm,
+    setAlarm: async value => { alarm = value; },
+    deleteAlarm: async () => { alarm = null; },
+  };
+  const device = new ReviewDevice({ storage, blockConcurrencyWhile: fn => fn() }, {
+    VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey,
+    VAPID_SUBJECT: 'mailto:test@example.test',
+  });
+  const call = (path, days) => device.fetch(new Request('https://internal/' + path, {
+    method: days ? 'PUT' : 'POST', body: days ? JSON.stringify({ subscription, days }) : undefined,
+  }));
+  return {
+    device, at, storage, call, time: minutes => { now = at + minutes * 60000; },
+    sync: (days = [reminder(at)]) => call('device?v=2', days).then(r => r.json()),
+    status: () => call('status').then(r => r.json()),
+  };
+}
+
+test('old reservations and legacy 10–15 minute omissions survive restart, explicit v2 cancellation works', async t => {
+  const { at, storage, device, sync, call, status, time } = fixture(t);
+  await storage.put('device', { subscription, days: [reminder(at)], sent: {}, expires: at + 86400000 });
+  time(12);
+  await call('device', []);
+  assert.equal((await status()).days[0].at, at);
+  assert.equal((await sync()).days[0].status, 'scheduled');
+  assert.equal((await sync([])).days.length, 0);
+  const send = t.mock.method(device, 'send', async () => ({ status: 'accepted' }));
+  await device.alarm();
+  assert.equal(send.mock.callCount(), 0);
+  await sync();
+  time(15);
+  await device.alarm();
+  assert.equal((await sync()).days.length, 0);
+  assert.equal((await status()).last.status, 'accepted');
+  assert.equal(send.mock.callCount(), 1);
+  const snapshot = { subscription, days: [reminder(at)] };
+  assert.equal(MAX_LATE, 900000);
+  assert.ok(validateSnapshot(snapshot, at + MAX_LATE));
+  assert.equal(validateSnapshot(snapshot, at + MAX_LATE + 1), null);
+});
+
+test('retry after 429 survives resync, honors Retry-After and stops after two retries', async t => {
+  const { device, sync, time, at, status } = fixture(t);
+  const requests = t.mock.method(globalThis, 'fetch', async () =>
+    new Response(null, { status: 429, headers: { 'Retry-After': '120' } }));
+  await sync();
+  await device.alarm();
+  const failed = await sync();
+  assert.equal(failed.days[0].retryAt, at + 120000);
+  assert.equal(failed.alarmAt, failed.days[0].retryAt);
+  time(1);
+  await device.alarm();
+  assert.equal(requests.mock.callCount(), 1);
+  time(2);
+  await device.alarm();
+  assert.equal((await sync()).alarmAt, at + 300000);
+  time(5);
+  await device.alarm();
+  await sync();
+  await device.alarm();
+  assert.equal(requests.mock.callCount(), 3);
+  assert.equal((await status()).last.status, 'failed');
+  assert.equal((await status()).days.length, 0);
+});
+
+test('resync cannot extend deadline or revive failed, expired or ambiguous sends', async t => {
+  for (const [minutes, response, expected] of [
+    [14.5, 503, 'failed'], [16, null, 'expired'], [1, 403, 'failed'], [1, null, 'unknown'],
+  ]) {
+    await t.test(expected + minutes, async t => {
+      const { device, sync, time } = fixture(t);
+      const requests = t.mock.method(globalThis, 'fetch', async () => {
+        if (!response) throw new TypeError('connection lost');
+        return new Response(null, { status: response });
+      });
+      await sync();
+      time(minutes);
+      await device.alarm();
+      const report = await sync();
+      assert.equal(report.last.status, expected);
+      assert.equal(report.days.length, 0);
+      await device.alarm();
+      assert.equal(requests.mock.callCount(), expected === 'expired' ? 0 : 1);
+    });
+  }
+});
+
+test('in-flight alarm is exclusive, cancellation prevents retry, lost response expires to unknown', async t => {
+  for (const crash of [false, true]) await t.test(crash ? 'crash' : 'answer', async t => {
+    const { device, sync, time, status, storage } = fixture(t);
+    const started = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    const send = t.mock.method(device, 'send', () => { started.resolve(); return finish.promise; });
+    await sync();
+    const running = device.alarm();
+    await started.promise;
+    assert.deepEqual((await storage.get()).sent, {});
+    assert.equal((await sync()).days[0].status, 'sending');
+    await device.alarm();
+    if (crash) {
+      time(1);
+      await device.alarm();
+      assert.equal((await sync()).last.status, 'unknown');
+    } else await sync([]);
+    finish.resolve({ status: 'failed', transient: true });
+    await running;
+    assert.equal((await status()).days.length, 0);
+    assert.equal(send.mock.callCount(), 1);
+  });
+});
+
+test('scheduled test uses a separate alarm job, cannot replace reviews or expose credentials', async t => {
+  const { at, device, time, sync, call, status } = fixture(t);
+  const days = [reminder(at + 600000)];
+  const requests = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 410 }));
+  await sync(days);
+  await call('scheduled-test');
+  time(1);
+  await call('scheduled-test');
+  assert.equal((await sync(days)).alarmAt, at + 180000);
+  time(3);
+  await device.alarm();
+  const result = await status();
+  assert.equal(result.test.status, 'failed');
+  assert.equal(result.registered, true);
+  assert.equal(result.last, null);
+  assert.equal(result.alarmAt, at + 600000);
+  assert.equal(requests.mock.callCount(), 1);
+  assert.doesNotMatch(JSON.stringify(result), /endpoint|keys|subscription|auth|token/);
 });

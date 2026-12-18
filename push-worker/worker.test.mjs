@@ -355,8 +355,10 @@ test('fixed Topics distinguish all three kinds and preserve VAPID, TTL and encry
       assert.match(topic, /^[A-Za-z0-9_-]{1,32}$/);
       if (kind === 'test') assert.equal(topic, 'wallet-test');
       else {
-        assert.equal(atob(topic.replaceAll('-', '+').replaceAll('_', '/')), oldTopic);
-        assert.equal(Buffer.from(oldTopic).toString('base64url'), topic);
+        const label = kind === 'review' ? 'wallet-pending-review' : 'wallet-scheduled-test';
+        assert.equal(topic.length, 28);
+        assert.equal(atob(topic.replaceAll('-', '+').replaceAll('_', '/')), label);
+        assert.equal(Buffer.from(label).toString('base64url'), topic);
       }
       topics.add(topic);
       assert.equal(await verifyPush(captured, client, target, vapid, subject), kind);

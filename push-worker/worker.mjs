@@ -117,11 +117,11 @@ const RETRIES = [60000, 180000];
 const LEASE = 60000;
 const TEST_DELAY = 180000;
 
-// Fixed per kind, independent of the subscription, date and retry count.
+// Both alarm labels encode to 28 characters without padding. Keep the immediate test as the control.
 const TOPICS = Object.freeze({
   test: 'wallet-test',
   'scheduled-test': Buffer.from('wallet-scheduled-test').toString('base64url'),
-  review: Buffer.from('wallet-review').toString('base64url'),
+  review: Buffer.from('wallet-pending-review').toString('base64url'),
 });
 
 function logEvent(event, kind, attempts = 0) {

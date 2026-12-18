@@ -37,7 +37,11 @@ const mf = new Miniflare({
   outboundService: async request => {
     const kind = await verifyPush(request, receiver, subscription, vapid, subject);
     const topic = request.headers.get('Topic');
-    assert.equal(topic, kind === 'test' ? 'wallet-test' : Buffer.from('wallet-' + kind).toString('base64url'));
+    assert.equal(topic, {
+      test: 'wallet-test',
+      'scheduled-test': 'd2FsbGV0LXNjaGVkdWxlZC10ZXN0',
+      review: 'd2FsbGV0LXBlbmRpbmctcmV2aWV3',
+    }[kind]);
     attempts.push(kind);
     console.log('Verified encrypted POST', kind);
     const reject = kind === 'review' && attempts.filter(value => value === 'review').length === 1;

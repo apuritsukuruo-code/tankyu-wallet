@@ -61,7 +61,7 @@ Workers Free は Workers と Durable Objects がそれぞれ日10万リクエス
 
 v1.4.0 の `Topic` は即時が `wallet-test`（11文字）、予約が `wallet-scheduled-test`（21文字）、振り返りが `wallet-review`（13文字）でした。いずれも RFC 8030 の文字種・長さの範囲内ですが、後者の2つは長さが 4n+1 のため Base64URL データとしては復号できません。厳密に復号する模擬サービスではこの2種類だけが拒否されます。旧版は Apple の `BadWebPushTopic` を `unrecognized` と記録しており、過去の実際の理由は復元できません。
 
-v1.4.1 は Apple 向けの全通知で `Topic` を省略しました。v1.4.2 では Apple を含む全配信先で即時テストに `wallet-test`、予約テストに `d2FsbGV0LXNjaGVkdWxlZC10ZXN0`、通常通知に `d2FsbGV0LXJldmlldw` を使います。後者2つは以前の名称をパディングなしの Base64URL に変換した固定値です。TTL や Urgency は従来どおりです。
+v1.4.1 は Apple 向けの全通知で `Topic` を省略しました。v1.4.2 では Apple を含む全配信先で即時テストに `wallet-test`、予約テストに `d2FsbGV0LXNjaGVkdWxlZC10ZXN0`、通常通知に `d2FsbGV0LXBlbmRpbmctcmV2aWV3` を使います。後者2つはそれぞれ `wallet-scheduled-test` と `wallet-pending-review` を Base64URL に変換した固定値です。どちらもパディング不要の28文字で、再試行でも変わりません。TTL や Urgency は従来どおりです。
 
 実機で確認するには、新しい予約テストを1件登録し、予定時刻を過ぎたら「振り返り通知」の「予約テスト」でその時刻の結果を確認します。必要に応じて「予約を再同期」を押します。Apple HTTP 201 は配信サービスによる受理を示します。通知が端末に表示されたかどうかは別に確認します。Apple HTTP 400 と `BadWebPushTopic` が同時に表示された場合、Apple がその送信の Topic を拒否したと判断できます。別の理由や応答不明の場合、Topic が原因とは断定できません。旧版で完了した送信の HTTP 応答は表示されません。
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS = "d410eb851509ec56b4c7536dfd48191bb11bc71d"
+PREVIOUS = "5bf6039bf5b3e1c7e6fa99ccf838945a3b947ca7"
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 
 
@@ -91,7 +91,7 @@ def check(ctx, server, current, standalone):
     assert page.evaluate("walletStandalone()") == standalone
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    assert page.evaluate("APP_VERSION") == "1.4.0"
+    assert page.evaluate("APP_VERSION") == "1.4.1"
     assert page.evaluate("""() => {
       const data = createDefaultData(), now = new Date(), p = ensurePeriod(data, now, 12345);
       const tx = createTransaction(p.id, 110, 'fun', 'saved', now);
@@ -132,6 +132,19 @@ def check(ctx, server, current, standalone):
     page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 3)")
     wait(page, "pushReport?.days.length === 0")
     assert page.evaluate("pushReport.test.at") == reserved
+    page.evaluate("""() => {
+      const report = JSON.parse(localStorage.getItem('mock-report'));
+      const now = Date.now();
+      report.test = { at: now, updated: now, attempts: 1, status: 'failed',
+        delivery: { provider: 'apple', httpStatus: 400, reason: 'BadWebPushTopic' } };
+      report.last = { at: now, updated: now, attempts: 1, status: 'accepted',
+        delivery: { provider: 'apple', httpStatus: 201 } };
+      localStorage.setItem('mock-report', JSON.stringify(report));
+      showSettingsScreen();
+    }""")
+    wait(page, "document.getElementById('wallet-alarm-result').innerText.includes('BadWebPushTopic')")
+    assert "Apple HTTP 400" in page.inner_text("#wallet-alarm-result")
+    assert "配信サービス受理済み（Apple HTTP 201）" in page.inner_text("#wallet-delivery")
     assert not errors, errors
     print("Update passed", "installed PWA" if standalone else "browser")
 

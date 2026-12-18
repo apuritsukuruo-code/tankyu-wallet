@@ -59,4 +59,5 @@
 .wallet-delivery:empty { display: none; }
 .wallet-delivery dt { color: var(--color-text-sub); font-size: .8125rem; }
 .wallet-delivery dd { font-weight: 600; font-size: .9375rem; overflow-wrap: anywhere; }
+#wallet-alarm-result { overflow-wrap: anywhere; }
 .wallet-delivery dd + dt { margin-top: .625rem; }

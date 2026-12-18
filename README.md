@@ -53,7 +53,7 @@ Workers Free は Workers と Durable Objects がそれぞれ日10万リクエス
 「3分後にテスト通知を予約」は通常の振り返りとは別の予約です。予約時刻を確認後、アプリを閉じて受信を確認します。再起動を試すときは通知前に再度開いて「予約を再同期」を押し、予約時刻が変わらないことを確認します。予約テストの繰り返し操作で、同時に複数の予約は作成されません。
 
 - `push-worker` で `npm ci` 後に `npx wrangler deploy --dry-run --outdir .wrangler/check && node alarm-check.mjs` を実行すると、ローカルの workerd で実時間の Alarm と模擬配信先を使い、約3分で再試行と予約テストを検証できます。
-- v1.4.0 のコミットを含む作業ツリーで、Python 版 Playwright と Chromium が利用できる場合は、ルートで `python tests/update-browser.py` を実行します。通常ブラウザとインストール済み PWA で、更新時の入力保護、データ保持、再同期と回答後の取り消しを検証します。テスト用の一時プロファイルと模擬購読を使用します。
+- v1.4.1 のコミットを含む作業ツリーで、Python 版 Playwright と Chromium が利用できる場合は、ルートで `python tests/update-browser.py` を実行します。通常ブラウザとインストール済み PWA で、更新時の入力保護、データ保持、再同期と回答後の取り消しを検証します。テスト用の一時プロファイルと模擬購読を使用します。
 
 ### Apple 宛ての HTTP 400 の切り分け
 
@@ -61,7 +61,11 @@ Workers Free は Workers と Durable Objects がそれぞれ日10万リクエス
 
 v1.4.0 の `Topic` は即時が `wallet-test`（11文字）、予約が `wallet-scheduled-test`（21文字）、振り返りが `wallet-review`（13文字）でした。いずれも RFC 8030 の文字種・長さの範囲内ですが、後者の2つは長さが 4n+1 のため Base64URL データとしては復号できません。厳密に復号する模擬サービスではこの2種類だけが拒否されます。旧版は Apple の `BadWebPushTopic` を `unrecognized` と記録しており、過去の実際の理由は復元できません。
 
-v1.4.1 では Apple 宛ての任意ヘッダー `Topic` を省略します。Apple 側で同一トピックの保留通知を置き換える機能は使いません。端末別の重複防止、Service Worker の表示タグ、他の配信先のヘッダーは維持します。再発時は Observability の `wallet_push_failed` の `kind`、`stage`、`status`、`reason` を確認します。未知の文字列やレスポンス本文、認証情報は記録しません。
+v1.4.1 は Apple 向けの全通知で `Topic` を省略しました。v1.4.2 では Apple を含む全配信先で即時テストに `wallet-test`、予約テストに `d2FsbGV0LXNjaGVkdWxlZC10ZXN0`、通常通知に `d2FsbGV0LXJldmlldw` を使います。後者2つは以前の名称をパディングなしの Base64URL に変換した固定値です。TTL や Urgency は従来どおりです。
+
+実機で確認するには、新しい予約テストを1件登録し、予定時刻を過ぎたら「振り返り通知」の「予約テスト」でその時刻の結果を確認します。必要に応じて「予約を再同期」を押します。Apple HTTP 201 は配信サービスによる受理を示します。通知が端末に表示されたかどうかは別に確認します。Apple HTTP 400 と `BadWebPushTopic` が同時に表示された場合、Apple がその送信の Topic を拒否したと判断できます。別の理由や応答不明の場合、Topic が原因とは断定できません。旧版で完了した送信の HTTP 応答は表示されません。
+
+Observability では `wallet_push_accepted` の `httpStatus`、または `wallet_push_failed` の `status` と `reason` を確認します。いずれも `provider`、`kind` と配信サービスに送った固定の `topic` で検証条件を区別できます。未知の文字列やレスポンス本文、認証情報は記録しません。
 
 ローカルの `alarm-check.mjs` は使い捨ての購読と鍵を用い、即時・予約・振り返りの送信内容を模擬配信先で検証します。署名と JWT の宛先・有効期限、Content-Length、暗号化本文、種類別の再試行回数を確認します。Apple の受理と実機への到達は別途確認が必要です。
 

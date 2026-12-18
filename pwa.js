@@ -177,7 +177,15 @@ function renderDeliveryReport() {
     scheduled: '予約済み', sending: '送信処理中', accepted: '配信サービス受理済み',
     failed: '送信失敗', unknown: '結果不明', expired: '期限切れ',
   })[job.status];
-  const describe = job => job ? fmt(job.at) + '・' + status(job) : 'なし';
+  const response = job => {
+    // Older results and ambiguous transport failures have no provider response.
+    const delivery = job.delivery;
+    if (!delivery?.httpStatus) return '';
+    const provider = delivery.provider === 'apple' ? 'Apple ' : '';
+    const reason = delivery.reason ? '・' + delivery.reason : '';
+    return '（' + provider + 'HTTP ' + delivery.httpStatus + reason + '）';
+  };
+  const describe = job => job ? fmt(job.at) + '・' + status(job) + response(job) : 'なし';
   const retry = job => job?.retryAt ? fmt(job.retryAt) + ' に再試行（' + job.attempts + '/' + report.maxRetries + '回目）' :
     job?.attempts > 1 ? (job.attempts - 1) + '回再試行・' + status(job) : '再試行予定なし';
   const confirmed = job => job.status !== 'scheduled' || (report.alarmAt && report.alarmAt <= Math.max(job.at, Date.now()))
@@ -188,7 +196,7 @@ function renderDeliveryReport() {
     ['振り返り対象', (counts.get(local?.id) || 0) + '件'],
     ['サーバーの次回予約', !report ? '未確認' : !report.registered ? '購読未登録' : next ? confirmed(next) : '予約なし'],
     ['最終同期', report?.syncedAt ? fmt(report.syncedAt) : '未確認'],
-    ['前回の予約通知', !report ? '未確認' : last ? fmt(last.updated) + '・' + status(last) : '記録なし'],
+    ['前回の予約通知', !report ? '未確認' : last ? fmt(last.updated) + '・' + status(last) + response(last) : '記録なし'],
     ['再試行', report ? retry(next?.attempts ? next : last) : '未確認'],
   ];
   list.replaceChildren();

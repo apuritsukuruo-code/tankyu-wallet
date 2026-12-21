@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS = "5bf6039bf5b3e1c7e6fa99ccf838945a3b947ca7"
+PREVIOUS = "4bbf1b63ba367689098290973056eecf6e04faf9"
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 
 
@@ -91,7 +91,7 @@ def check(ctx, server, current, standalone):
     assert page.evaluate("walletStandalone()") == standalone
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    assert page.evaluate("APP_VERSION") == "1.4.1"
+    assert page.evaluate("APP_VERSION") == "1.4.2"
     assert page.evaluate("""() => {
       const data = createDefaultData(), now = new Date(), p = ensurePeriod(data, now, 12345);
       const tx = createTransaction(p.id, 110, 'fun', 'saved', now);

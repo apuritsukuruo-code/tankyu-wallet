@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-1QYvBRYv2TraaZbCH6ecDTp3twE+V8VdGKiM7+f9D0I=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-UUhHLYrJulax/Ug1tYKCxxp++rGDoLH+1zi+KjSvNfQ=' 'sha256-Ieq0yj6mvt0PWkIAewnyRYgd73e0W/1PFmVmZ9GmGLc='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-I71bKyuZFC7bV1Ag5NJ4aCxPzDQ7saI2uDIBP+LE6HQ=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-8ecYGBBR73EPJr4sbH7rqBPCk+g+AmuhlfrgPz2byCo=' 'sha256-L2IAt3ZY7lTqdvVESraHUIqW/Ye8CZ3WmFSp6hywz7M='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -26,6 +26,7 @@
 </style>
     <link rel="stylesheet" href="./guide.css">
     <link rel="stylesheet" href="./wallet-features.css">
+    <link rel="stylesheet" href="./tutorial.css">
 </head>
   <body>
     <!--
@@ -56,7 +57,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 
 /**
  * データ構造のバージョン。
@@ -1830,7 +1831,7 @@ function getAppRoot() {
  */
 function renderScreen(html) {
   getAppRoot().innerHTML = html;
-  if (demoMode) addDemoBanner();
+  if (demoMode && !walletTour.active) addDemoBanner();
 }
 
 // ---- 金額フォーマット ----------------------------------------
@@ -1874,7 +1875,7 @@ function renderSetupScreen() {
         <p class="page-subtitle" id="budget-month-label">今月の自由に使えるお金を入力します</p>
 
         <div class="info-box" role="note">
-          <p>銀行残高ではなく、<strong>今月自分で使い道を決められる金額だけ</strong>を入力してください。</p>
+          <p>予算は<strong>今月、自分で自由に使える金額</strong>です。例えば、おこづかいが3,000円で、500円を貯金するなら、2,500円と入力します。</p>
           <p>残った金額は次回の予算設定時に繰り越せます。</p>
         </div>
 
@@ -1922,7 +1923,7 @@ function renderSetupScreen() {
  * 支出記録フォーム画面を描画します。
  * @param {number} balance - 現在の残高（バリデーション上限）
  */
-function renderSpendScreen(balance) {
+function renderSpendScreen(balance, data = appData) {
   var formattedBalance = formatCurrency(balance);
 
   renderScreen(`
@@ -1970,7 +1971,7 @@ function renderSpendScreen(balance) {
               カテゴリー<span class="field__required" aria-hidden="true">*</span>
             </legend>
             <div class="category-picker">
-              ${walletCategoryButtons(appData)}
+              ${walletCategoryButtons(data)}
             </div>
             <span class="field__error" id="spend-cat-error" role="alert" hidden></span>
           </fieldset>
@@ -2746,6 +2747,7 @@ function handleSetupSubmit() {
 
   appData = newData;
   showHomeScreen();
+  if (!demoMode && !previousWalletMonth(appData, now)) walletGuide.offerInstall();
 }
 
 // ---- 支出フォーム -------------------------------------------
@@ -3359,13 +3361,13 @@ function handleUndoClick() {
  * @param {number} oldBalance  - 支出前の残高
  * @param {number} newBalance  - 支出後の残高
  */
-function runSpendAnimation(spendAmount, oldBalance, newBalance) {
+function runSpendAnimation(spendAmount, oldBalance, newBalance, data = appData) {
   var wrapper = document.getElementById('wallet-anim-wrapper');
   var traySlot = document.getElementById('spend-tray-slot');
   if (!wrapper || !traySlot) return;
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    !!(appData.settings && appData.settings.reduceMotion);
+    !!data.settings?.reduceMotion;
 
   // 支出トレイを生成（静的SVGのみ、ユーザー入力なし）
   var tray = document.createElement('div');
@@ -3528,7 +3530,7 @@ function handleForceReset() {
 // ---- 起動 --------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', function () {
-  init();
+  if (!walletTour.offer()) init();
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('focus', refreshWalletMonth);
   window.addEventListener('pageshow', refreshWalletMonth);
@@ -3539,7 +3541,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function handleStorageChange(event) {
-  if (demoMode || event.key !== STORAGE_KEY || event.newValue === loadedPrimary) return;
+  if (demoMode || walletTour.active || event.key !== STORAGE_KEY || event.newValue === loadedPrimary) return;
   showStorageUpdateNotice();
 }
 
@@ -3611,5 +3613,6 @@ function showStorageUpdateNotice() {
 </dialog>
 <script src="./guide-illustrations.js" defer></script>
 <script src="./guide.js" defer></script>
+<script src="./tutorial.js" defer></script>
   </body>
 </html>

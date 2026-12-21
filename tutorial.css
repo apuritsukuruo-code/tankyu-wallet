@@ -1,0 +1,177 @@
+/* First visit */
+#wallet-welcome {
+  background: radial-gradient(ellipse 90% 48% at 50% 26%, #dfedff, transparent 100%),
+    linear-gradient(#f1f7ff, #fff 76%);
+  text-align: center;
+  justify-content: center;
+  padding: clamp(1rem, 5dvh, 3rem) 1.25rem;
+}
+.welcome-inner { width: min(100%, 23rem); margin: auto; }
+.welcome-brand {
+  display: flex; align-items: center; justify-content: center; gap: .6rem;
+  font-size: 1.375rem; font-weight: 800; color: #112d55; letter-spacing: -.035em;
+}
+.welcome-brand svg { width: 1.55em; height: 1.55em; }
+.welcome-art {
+  width: min(100%, 21rem, 43dvh); aspect-ratio: 1.36; margin: clamp(1.25rem, 4dvh, 2.5rem) auto;
+  position: relative; isolation: isolate;
+}
+.welcome-art::before {
+  content: ""; position: absolute; inset: 0 13%; border-radius: 50%;
+  background: linear-gradient(150deg, #ffffffde, #d3e7ff80);
+  border: 1px solid #ffffffb8;
+}
+.welcome-art::after {
+  content: ""; position: absolute; bottom: 1%; left: 10%; width: 86%; height: 11%;
+  border-radius: 50%; background: #7ca5e059; filter: blur(8px); z-index: -1;
+}
+.welcome-wallet {
+  position: absolute; inset: 28% 19% 9% 14%; transform: rotate(-7deg);
+  background: #102e73; border-radius: 9% 10% 11% 11%;
+  box-shadow: inset 0 5px #315cbe, 0 6px 0 #123a91, 0 15px 20px -8px #284ea68c;
+}
+.welcome-card, .welcome-note { position: absolute; width: 82%; left: 10%; }
+.welcome-card {
+  top: -9%; height: 66%; background: linear-gradient(150deg,#57d4bf,#118989);
+  transform: rotate(-9deg); border-radius: 6%; border: 2px solid #8ae8d5;
+}
+.welcome-note {
+  top: -19%; width: 85%; left: 13%; transform: rotate(14deg);
+  filter: drop-shadow(0 1px 2px #15376655);
+}
+.welcome-note svg, .welcome-coin svg { width: 100%; height: auto; display: block; }
+.welcome-pocket {
+  position: absolute; inset: 18% 0 0; border-radius: 9% 9% 11% 11%;
+  background: linear-gradient(145deg,#548ffc 0,#2c6bf3 48%,#184cc5);
+  border-top: 2px solid #87baff; box-shadow: inset 0 -4px 0 #194cb9;
+}
+.welcome-pocket::before {
+  content: ""; position: absolute; inset: 7% 4% 10%; border-radius: 7% / 12%;
+  border: 1.5px dashed #d9eeffad;
+}
+.welcome-pocket span {
+  position: absolute; top: 27%; right: -3%; width: 32%; height: 38%;
+  background: linear-gradient(120deg,#123588,#173f9d); border-radius: 60px 12px 12px 60px;
+  box-shadow: inset 0 2px #426fd3, 0 4px 6px #12398677;
+}
+.welcome-pocket span::after {
+  content: ""; position: absolute; width: 24%; aspect-ratio: 1; background: #ffcf61;
+  border-radius: 50%; top: 31%; left: 18%; box-shadow: inset 0 2px #fff0a7, 0 2px #d39a30;
+}
+.welcome-coin { position: absolute; filter: drop-shadow(0 5px 4px #273c6259); }
+.welcome-coin.large { width: 25%; bottom: 1%; right: 6%; transform: rotate(12deg); }
+.welcome-coin.small { width: 18%; bottom: 0; right: 24%; transform: rotate(-12deg); }
+.welcome-art i {
+  position: absolute; top: 12%; left: 11%; width: 7%; aspect-ratio: 1;
+  clip-path: polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+  background: #e8a832;
+}
+.welcome-art i:last-child { top: 29%; left: 88%; width: 5%; background: #5785f5; }
+#wallet-welcome h1 { font-size: clamp(1.45rem, 6.7vw, 1.95rem); line-height: 1.5; letter-spacing: .015em; color: #132c4d; }
+#wallet-welcome h1 span { color: #205dda; }
+.welcome-actions { display: grid; gap: .75rem; width: 100%; margin-top: clamp(1.5rem, 5dvh, 3rem); }
+.welcome-actions .btn { width: 100%; min-height: 3.5rem; border-radius: .9rem; white-space: normal; padding-inline: .625rem; }
+.welcome-actions .btn--primary { box-shadow: 0 .35rem .9rem #2563eb33; }
+.welcome-actions .btn--outline { background: white; color: #21436f; border-color: #c8d7eb; }
+#welcome-try { font-size: 1.0625rem; flex-wrap: wrap; }
+#welcome-try span { font-size: .875rem; }
+.tour-link, #tour-skip {
+  background: none; color: #2454a7; font: inherit; font-size: .9375rem;
+  cursor: pointer; border: none; min-height: 44px; font-weight: 600;
+}
+.tour-link { text-decoration: underline; text-underline-offset: .3em; justify-self: center; }
+
+/* Keep the mask and controls in the same coordinate system as the touch targets. */
+body.tour-active { overflow: hidden; }
+.tour-active .wallet-update { display: none; }
+.tour {
+  position: fixed; z-index: 1300; left: 0; right: 0; height: 100dvh; display: flex; flex-direction: column;
+  padding: var(--wallet-safe-top) var(--wallet-safe-right) var(--wallet-safe-bottom) var(--wallet-safe-left);
+  background: var(--color-bg);
+}
+.tour-header { position: relative; z-index: 20; background: white; border-bottom: 1px solid #dce5f1; }
+.tour-header-inner {
+  max-width: 32rem; padding: .35rem 1rem; margin: auto; color: #1c57cc;
+  display: flex; align-items: center; gap: .875rem; font-size: .875rem;
+}
+#tour-progress { flex: 1; min-width: 1rem; width: auto; height: .44rem; appearance: none; background: #e2ebf8; border-radius: .5rem; border: 0; }
+#tour-progress::-webkit-progress-bar { background: #e2ebf8; border-radius: .5rem; }
+#tour-progress::-webkit-progress-value { background: var(--color-primary); border-radius: .5rem; }
+#tour-progress::-moz-progress-bar { background: var(--color-primary); border-radius: .5rem; }
+#tour-counter { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tour-skip { color: #415571; font-size: .875rem; }
+.tour-stage { flex: 1; overflow: auto; overscroll-behavior: contain; position: relative; }
+.tour-stage .page { position: relative; min-height: 100%; }
+.tour-stage .page::after {
+  content: ""; position: fixed; inset: 0; z-index: 10; background: rgb(10 24 48 / 52%);
+}
+.tour-stage .app-header { padding-block: 1rem; }
+.tour-stage .app-tabs, .tour-stage .btn-back, .tour-stage .wallet-pending-summary,
+.tour-stage .wallet-add-funds, .tour-stage .history-section { display: none; }
+.tour-stage .balance-card { padding: 1.25rem; }
+.tour-stage .container { width: 100%; margin-inline: auto; }
+.tour-stage .home-page .container { margin-block: 0; }
+.tour-stage .wallet-notes, .tour-stage .wallet-coins { justify-content: center; width: 100%; }
+.tour-stage .wallet-anim-wrapper { order: -1; }
+.tour-stage .wallet-section__header { display: none; }
+.tour-stage .note-stack--1, .tour-stage .note-item--denom-1000 { width: 12rem; height: 5.7rem; max-width: 100%; }
+.tour-stage .note-item svg { width: 100%; height: 100%; }
+.tour-stage .field__input { font-size: max(16px, 1rem); }
+.tour-target {
+  position: relative; z-index: 12;
+  outline: 3px solid #4495ff !important; outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px white, 0 2px 16px 6px #1e5bd880;
+}
+.tour-target:focus-visible { outline-color: #69c1ff !important; }
+#tour-tip {
+  position: absolute; z-index: 13; width: min(21rem, 100% - 2rem);
+  border-radius: 1rem; padding: 1rem 1.125rem; color: #112f5b;
+  font-size: .9625rem; line-height: 1.6; font-weight: 600; text-align: center;
+  box-shadow: 0 8px 22px #061b3940; background: white;
+}
+#tour-tip::before {
+  content: ""; position: absolute; top: -10px; left: var(--arrow); transform: translateX(-50%);
+  border-inline: 10px solid transparent; border-bottom: 11px solid white;
+}
+#tour-tip.tour-tip-above::before { bottom: -10px; top: auto; border-bottom: 0; border-top: 11px solid white; }
+#tour-fill {
+  display: block; cursor: pointer; margin: .65rem auto 0; min-height: 44px; border-radius: .65rem;
+  padding: .4rem 1.25rem; background: #ebf3ff; color: #194fbf; font: inherit;
+  font-size: .9375rem; border: 1px solid #c4dafe;
+}
+@media (max-height: 420px), (max-width: 350px) {
+  .tour-header-inner { padding: 0 .75rem; gap: .5rem; }
+  #tour-tip { padding: .625rem .75rem; font-size: .875rem; }
+  #tour-fill { margin-top: .35rem; }
+  .tour-stage .container, .tour-stage #spend-form { padding: 1rem; }
+}
+
+/* The final step is a single unobstructed view of the change. */
+.tour-stage .tour-result::after { display: none; }
+.tour-result {
+  width: min(100%, 26rem); margin: auto; padding: clamp(1rem, 4dvh, 2rem) 1.125rem;
+  text-align: center; justify-content: center;
+}
+.tour-receipt {
+  background: white; border: 1px solid #dae5f5; border-radius: 1.5rem;
+  padding: 1.5rem .875rem; box-shadow: 0 6px 28px #294c8710;
+}
+.tour-equation { font-size: 1.125rem; font-weight: 600; color: #415571; }
+.tour-equation span { display: inline-block; background: #fff1e6; color: #a14014; padding: .05rem .55rem; border-radius: .5rem; margin-left: .35rem; }
+.tour-receipt h1 { font-size: 3.25rem; line-height: 1.3; color: #194eca; outline: none; }
+.tour-receipt h1 small { font-size: 1.5rem; }
+.tour-receipt .wallet-anim-wrapper { margin: .75rem auto 1.1rem; min-height: 8rem; }
+.tour-receipt .wallet-section { display: grid; align-items: center; border: 0; min-height: 8rem; padding: .5rem 0; box-shadow: none; }
+.tour-receipt .wallet-coins { gap: 1.25rem; }
+.tour-receipt .wallet-visual { gap: 0; }
+.tour-receipt .denom-label { font-size: .8125rem; color: #405677; font-weight: 600; }
+.tour-receipt p:last-child { font-size: .9375rem; font-weight: 500; }
+.tour-result .welcome-actions { margin-top: 1.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-result:not(.tour-still) .coin-group { animation: tour-change .42s ease-out .38s backwards; }
+  .tour-result:not(.tour-still) .coin-group:nth-child(2) { animation-delay: .48s; }
+  .tour-result:not(.tour-still) .coin-group:nth-child(3) { animation-delay: .58s; }
+  .tour-result:not(.tour-still) .welcome-actions { animation: tour-appear .25s ease-out .9s backwards; }
+}
+@keyframes tour-change { from { opacity: 0; transform: translateY(-14px) scale(.86); } }
+@keyframes tour-appear { from { opacity: 0; transform: translateY(8px); } }

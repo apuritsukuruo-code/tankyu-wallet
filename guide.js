@@ -1,4 +1,4 @@
-const openWalletInstallGuide = (() => {
+const walletGuide = (() => {
   'use strict';
 
   const seenKey = 'visualWallet.guide.seen';
@@ -42,7 +42,7 @@ const openWalletInstallGuide = (() => {
   let touchStart;
 
   function markGuide(key) {
-    if (demoMode) return;
+    if (demoMode || walletTour.active || document.getElementById('wallet-welcome')) return;
     try { localStorage.setItem(key, '1'); } catch { /* 案内は引き続き使える */ }
   }
 
@@ -109,7 +109,11 @@ const openWalletInstallGuide = (() => {
     opener = button;
     installing = false;
     skip.textContent = 'スキップ';
-    steps = [...originalSteps, feedbackStep, walletStandalone() ? notificationHelp : installStep];
+    steps = [...originalSteps,
+      ['カテゴリーを自分好みに', '「設定」のカテゴリー管理で、項目を追加したり、名前や順番を変えたりできます。使わない項目は非表示にできます。'],
+      ['予算と自由費', 'おこづかいが増えたら、ホームの「＋ 自由費を追加」で今月使える金額を増やせます。翌月は前の月の残高を繰り越せます。'],
+      notificationHelp, feedbackStep];
+    if (!walletStandalone()) steps.push(installStep);
     markGuide(seenKey);
     showStep(0);
     dialog.showModal();
@@ -203,13 +207,14 @@ const openWalletInstallGuide = (() => {
   });
 
   function addGuideButton() {
+    if (walletTour.active) return;
     const target = document.querySelector('#app .guide-settings') ||
       document.querySelector('#app .app-header, #app .setup-page .container, #app .corruption-card');
     if (!target || target.querySelector('.guide-launch')) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn--outline guide-launch';
-    button.textContent = '使い方';
+    button.textContent = target.classList.contains('guide-settings') ? '使い方を見る' : '使い方';
     button.setAttribute('aria-haspopup', 'dialog');
     button.addEventListener('click', () => openGuide(button));
     target.appendChild(button);
@@ -220,17 +225,22 @@ const openWalletInstallGuide = (() => {
     addGuideButton();
     new MutationObserver(addGuideButton).observe(app, { childList: true });
     if (location.hash === reviewRoute) return;
-    if (walletStandalone()) {
-      openStandaloneNotification();
-      return;
-    }
-    try {
-      if (![seenKey, legacyPwaKey, STORAGE_KEY, STORAGE_KEY_PREV, STORAGE_KEY_TMP]
-        .some(key => localStorage.getItem(key) !== null)) openGuide();
-    } catch {
-      // 訪問を判定できない場合は「使い方」から開ける。
-    }
+    if (walletStandalone()) openStandaloneNotification();
   });
 
-  return openInstallGuide;
+  function offerInstall() {
+    if (walletStandalone()) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn--outline';
+    button.textContent = 'ホーム画面に追加する方法';
+    button.addEventListener('click', () => openInstallGuide(button));
+    document.getElementById('wallet-anim-wrapper')?.after(button);
+  }
+
+  return { openGuide, openInstallGuide, offerInstall };
 })();
+
+function openWalletInstallGuide(button) {
+  walletGuide.openInstallGuide(button);
+}

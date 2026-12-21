@@ -304,6 +304,7 @@ function syncWalletPush() {
 }
 
 async function syncWalletPushOnce() {
+  if (typeof walletTour !== 'undefined' && walletTour.active) return;
   const prefs = readPushPreferences();
   if ((!prefs.enabled && !prefs.removePending) || !prefs.token) return;
   const reg = await walletWorker;
@@ -446,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (event.data !== 'open-wallet-review') return;
       if (hasWalletDraft() && !window.confirm('入力中の画面を閉じて、振り返りを開きますか？')) return;
       document.querySelector('.guide-dialog[open]')?.close();
+      walletTour.stop();
       if (demoMode) { demoMode = false; resetWalletSession(); }
       history.replaceState(history.state, '', reviewRoute);
       init();

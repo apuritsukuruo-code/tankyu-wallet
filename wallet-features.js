@@ -40,6 +40,7 @@ function resetWalletSession() {
 }
 
 function refreshWalletMonth() {
+  if (walletTour.active) return false;
   const month = getLocalYearMonth();
   if (!activeMonth || activeMonth === month ||
       document.getElementById('import-confirm-btn')) return false;
@@ -226,6 +227,7 @@ function showSettingsScreen() {
         </section>
         <section class="card settings-section guide-settings" aria-labelledby="display-settings-title">
           <h2 id="display-settings-title">表示・操作設定</h2>
+          <button class="btn btn--outline" type="button" id="settings-tutorial">チュートリアルをもう一度体験する</button>
           ${appData ? '<label class="settings-toggle"><input type="checkbox" id="reduce-motion-toggle">動きを減らす</label>' : ''}
         </section>
         ${demoMode ? '' : `
@@ -282,6 +284,7 @@ function showSettingsScreen() {
 function bindWalletSettings() {
   document.getElementById('open-budget-setup')?.addEventListener('click', showSetupScreen);
   document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
+  document.getElementById('settings-tutorial').addEventListener('click', () => walletTour.start());
   bindWalletCategorySettings();
   const history = document.getElementById('wallet-release-history');
   history.addEventListener('click', () => openWalletReleaseDialog('history'));
@@ -404,10 +407,14 @@ function createWalletDemo(now) {
 }
 
 function startWalletDemo() {
+  enterWalletDemo(createWalletDemo(new Date()));
+}
+
+function enterWalletDemo(data) {
   clearPendingReviewRoute();
   resetWalletSession();
   demoMode = true;
-  appData = createWalletDemo(new Date());
+  appData = data;
   showHomeScreen();
 }
 

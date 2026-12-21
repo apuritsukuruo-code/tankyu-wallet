@@ -129,6 +129,12 @@ def check(ctx, server, current, standalone):
     page.click("#wallet-resync")
     wait(page, f"pushReport?.test?.at === {reserved}")
     assert page.evaluate(data) == before
+    page.click("#settings-tutorial")
+    for selector in ["#spend-btn", "#tour-fill", "[data-cat=fun]", "#spend-submit-btn", "#tour-own"]:
+        page.click(selector)
+    assert page.is_visible("#spend-btn")
+    assert page.evaluate(data) == before
+    assert page.evaluate("pushReport.test.at") == reserved
     page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 3)")
     wait(page, "pushReport?.days.length === 0")
     assert page.evaluate("pushReport.test.at") == reserved

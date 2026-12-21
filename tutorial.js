@@ -85,7 +85,7 @@ const walletTour = (() => {
     frame(s);
     const button = byId('spend-btn');
     button.addEventListener('click', () => spend(s), { once: true });
-    highlight(s, 1, button, 'ここをタップして、支出を記録してみよう！');
+    highlight(s, 1, button, 'ここをタップして、\n支出を記録してみよう！');
   }
 
   // Keep the progress bar outside the scrolling region, even with a keyboard.
@@ -161,8 +161,9 @@ const walletTour = (() => {
     const center = rect.left - area.left + rect.width / 2;
     const left = Math.max(12, Math.min(center - tip.offsetWidth / 2, area.width - tip.offsetWidth - 12));
     const above = s.step === 4;
+    const gap = s.root.classList.contains('tour-compact') ? 18 : 30;
     const y = rect.top - area.top;
-    const top = above ? y - tip.offsetHeight - 30 : y + rect.height + 30;
+    const top = above ? y - tip.offsetHeight - gap : y + rect.height + gap;
     tip.classList.toggle('tour-tip-above', above);
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';

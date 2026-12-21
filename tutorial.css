@@ -126,7 +126,7 @@ body.tour-active { overflow: hidden; }
 #tour-tip {
   position: absolute; z-index: 13; width: min(21rem, 100% - 2rem);
   border-radius: 1rem; padding: 1rem 1.125rem; color: #112f5b;
-  text-wrap: balance; font-size: .9625rem; line-height: 1.6; font-weight: 600; text-align: center;
+  white-space: pre-line; text-wrap: balance; font-size: .9625rem; line-height: 1.6; font-weight: 600; text-align: center;
   box-shadow: 0 8px 22px #061b3940; background: white;
 }
 #tour-tip::before {
@@ -148,6 +148,8 @@ body.tour-active { overflow: hidden; }
 }
 
 .tour-compact #tour-tip { padding: .4rem .75rem; font-size: .875rem; line-height: 1.35; }
+.tour-compact #tour-tip::before { top: -10px; width: 16px; height: 14px; }
+.tour-compact #tour-tip.tour-tip-above::before { top: auto; bottom: -10px; }
 .tour-compact #tour-fill { margin-top: .25rem; }
 .tour-compact .tour-header-inner { padding-block: 0; }
 

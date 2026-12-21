@@ -4,7 +4,6 @@
 .wallet-settings-grid { display: grid; gap: 1rem; }
 .wallet-settings .settings-section { margin-top: 0; }
 .wallet-settings .field__input { min-width: 0; }
-.wallet-setup-actions { margin-top: 1rem; }
 .wallet-budget-data {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -151,3 +150,5 @@ body:has(.wallet-funds-dialog[open], .modal-backdrop) { overflow: hidden; }
 @media (max-width: 400px) {
   .wallet-funds-dialog .btn-group { flex-direction: column-reverse; }
 }
+.funds-intro, .funds-saving { text-wrap: balance; }
+.home-page .app-header__title[tabindex="-1"]:focus { outline: none; }

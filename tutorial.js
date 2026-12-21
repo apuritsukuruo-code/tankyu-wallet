@@ -15,9 +15,12 @@ const walletTour = (() => {
   };
 
   function offer() {
-    if (!firstVisit()) return false;
-    renderScreen(`
-      <main id="wallet-welcome" class="page">
+    if (!firstVisit() || !document.querySelector('.home-page') || document.querySelector('dialog[open]')) return;
+    const welcome = document.createElement('dialog');
+    welcome.id = 'wallet-welcome';
+    welcome.className = 'guide-dialog';
+    welcome.setAttribute('aria-label', 'Visual Walletの初回案内');
+    welcome.innerHTML = `
         <div class="welcome-inner">
           <div class="welcome-brand">
             <svg aria-hidden="true" viewBox="0 0 36 36" fill="none">
@@ -42,20 +45,30 @@ const walletTour = (() => {
           <h1>お金が減る感覚を、<br><span>目で体験しよう。</span></h1>
           <div class="welcome-actions">
             <button type="button" id="welcome-try" class="btn btn--primary">まずは体験する<span>（約30秒）</span></button>
-            <button type="button" id="welcome-own" class="btn btn--outline">自分の財布を作る</button>
+            <button type="button" id="welcome-own" class="btn btn--outline">自分の財布を使う</button>
             <button type="button" id="welcome-guide" class="tour-link" aria-haspopup="dialog">使い方を見る</button>
           </div>
         </div>
-      </main>`);
-    byId('welcome-try').onclick = () => start(true);
-    byId('welcome-own').onclick = init;
-    byId('welcome-guide').onclick = event => walletGuide.openGuide(event.currentTarget);
-    return true;
+    `;
+    document.body.append(welcome);
+    function dismiss() {
+      welcome.close();
+      welcome.remove();
+      try { localStorage.setItem('visualWallet.guide.seen', '1'); } catch { /* Storage may be unavailable. */ }
+    }
+    welcome.oncancel = dismiss;
+    welcome.onclose = () => welcome.remove();
+    byId('welcome-try').onclick = () => { dismiss(); start(); };
+    byId('welcome-own').onclick = dismiss;
+    byId('welcome-guide').onclick = () => {
+      dismiss();
+      walletGuide.openGuide(document.querySelector('.guide-launch'));
+    };
+    welcome.showModal();
   }
 
-  function start(fromWelcome = false) {
-    if (session) return;
-    resetWalletSession();
+  function start() {
+    if (session || document.querySelector('dialog[open]')) return;
     const data = createDefaultData();
     data.settings.monthlyBudget = 1000;
     data.settings.reduceMotion = !!appData?.settings.reduceMotion;
@@ -63,7 +76,11 @@ const walletTour = (() => {
     const controller = new AbortController();
     const { signal } = controller;
     const root = getAppRoot();
-    const s = session = { root, data, period, fromWelcome, controller, step: 0 };
+    // Retain the originating screen (including its event handlers and drafts).
+    const s = session = {
+      root, data, period, controller, step: 0,
+      origin: [...root.childNodes], scrollY: window.scrollY, focus: document.activeElement,
+    };
     document.body.classList.add('tour-active');
     root.classList.add('tour');
     const viewport = window.visualViewport;
@@ -153,7 +170,7 @@ const walletTour = (() => {
   // Position against the actual control, not a particular phone's coordinates.
   // The tip scrolls with the page. Its arrow always points at the control.
   function layout(s) {
-    if (session !== s || !s.target?.isConnected || s.step === 5) return;
+    if (session !== s || !s.target?.isConnected || s.step >= 5) return;
     const { stage, page, target, tip } = s;
     s.root.classList.toggle('tour-compact', stage.clientHeight < 300);
     const rect = target.getBoundingClientRect();
@@ -224,7 +241,6 @@ const walletTour = (() => {
     s.observer.disconnect();
     s.stage.scrollTop = 0;
     const remaining = calcBalance(s.data, s.period.id);
-    const existing = !!loadData().data?.periods?.length;
     s.page.style.removeProperty('padding-bottom');
     s.page.className = 'page tour-result';
     s.page.innerHTML = `
@@ -235,14 +251,68 @@ const walletTour = (() => {
         <p>残りは650円。<br>使った分だけ、財布の中身が変わります。</p>
       </section>
       <div class="welcome-actions">
-        <button type="button" id="tour-own" class="btn btn--primary">${existing ? '自分の財布に戻る' : '自分の財布を作る'}</button>
-        <button type="button" id="tour-demo" class="btn btn--outline">デモモードを続ける</button>
-        <button type="button" id="tour-guide" class="tour-link" aria-haspopup="dialog">その他の使い方を見る</button>
+        <button type="button" id="tour-more" class="btn btn--primary">次へ</button>
+        <button type="button" id="tour-finish" class="tour-link">追加案内をスキップ</button>
       </div>`;
     const reduced = s.data.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.page.classList.toggle('tour-still', reduced);
     if (!reduced) animateWalletChange(byId('wallet-anim-wrapper'), 1000);
     byId('balance-amount').focus({ preventScroll: true });
+    s.standalone = walletStandalone();
+    byId('tour-more').onclick = () => advice(s, s.standalone ? 7 : 6);
+    byId('tour-finish').onclick = () => finish(s);
+  }
+
+  function infoPage(s, step, content) {
+    s.step = step;
+    s.root.dataset.step = step;
+    s.page.className = 'page tour-result tour-info';
+    s.page.innerHTML = content;
+    s.stage.scrollTop = 0;
+    s.page.querySelector('h1').focus({ preventScroll: true });
+  }
+
+  function advice(s, step) {
+    const install = step === 6;
+    const count = s.standalone ? 1 : 2;
+    const current = count - (install ? 1 : 0);
+    const progress = byId('tour-progress');
+    progress.max = count;
+    progress.value = current;
+    progress.setAttribute('aria-label', '追加案内の進み具合');
+    byId('tour-counter').textContent = current + ' / ' + count;
+    s.root.querySelector('.tour-header strong').textContent = '追加案内';
+    const form = getFeedbackUrl();
+    infoPage(s, step, `
+      <section class="tour-info-card">
+        <h1 tabindex="-1">${install ? 'ホーム画面に追加しよう' : 'あなたの意見を聞かせてください'}</h1>
+        <p>${install
+          ? 'ホーム画面に追加すると、アプリのようにすぐに開けて、翌日の振り返り通知も受け取れるようになります。'
+          : 'Visual Walletは、皆さんの意見を参考に改善しています。使いにくいところや、追加してほしい機能などがあれば、いつでも教えてください。'}</p>
+        ${install ? installSummary() : feedbackSummary()}
+      </section>
+      <div class="welcome-actions">
+        ${install ? '<button type="button" id="tour-install" class="btn btn--outline" aria-haspopup="dialog">追加方法を見る</button>'
+          : form ? '<a href="' + escapeWalletHtml(form) + '" target="_blank" rel="noopener noreferrer" id="tour-feedback" class="btn btn--outline">意見・要望を送る ↗</a>' : '<p>ご意見フォームは準備中です。</p>'}
+        <button type="button" class="btn btn--primary" id="tour-next">次へ</button>
+      </div>`);
+    if (install) byId('tour-install').onclick = event => walletGuide.openInstallGuide(event.currentTarget);
+    byId('tour-next').onclick = () => install ? advice(s, 7) : finish(s);
+  }
+
+  function finish(s) {
+    s.root.querySelector('.tour-header').remove();
+    infoPage(s, 8, `
+      <section class="tour-info-card">
+        <div class="tour-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h1 tabindex="-1">準備完了！</h1>
+        <p>これでVisual Walletの基本的な使い方は完了です。実際に自分のお金を管理してみましょう。</p>
+      </section>
+      <div class="welcome-actions">
+        <button type="button" id="tour-own" class="btn btn--primary">自分の財布を使う</button>
+        <button type="button" id="tour-demo" class="btn btn--outline">デモモードを続ける</button>
+        <button type="button" id="tour-guide" class="tour-link" aria-haspopup="dialog">その他の使い方を見る</button>
+      </div>`);
     byId('tour-guide').onclick = event => walletGuide.openGuide(event.currentTarget);
     byId('tour-own').onclick = returnToWallet;
     byId('tour-demo').onclick = () => {
@@ -267,16 +337,24 @@ const walletTour = (() => {
   }
 
   function returnToWallet() {
+    const s = session;
+    if (!s) return;
     stop();
-    demoMode = false;
-    resetWalletSession();
-    init();
+    if (!demoMode) {
+      try {
+        if (localStorage.getItem(STORAGE_KEY) !== loadedPrimary) return init();
+      } catch { /* Keep the original screen if storage becomes unavailable. */ }
+    }
+    if (refreshWalletMonth()) return;
+    s.root.replaceChildren(...s.origin);
+    s.focus?.focus({ preventScroll: true });
+    window.scrollTo(0, s.scrollY);
   }
 
   function skip() {
-    const fresh = session.fromWelcome;
-    stop();
-    if (!fresh || !offer()) returnToWallet();
+    if (session?.step === 6) advice(session, 7);
+    else if (session?.step === 7) finish(session);
+    else returnToWallet();
   }
 
   return { offer, start, stop, get active() { return !!session; } };

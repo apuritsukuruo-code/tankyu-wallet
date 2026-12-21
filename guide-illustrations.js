@@ -69,7 +69,7 @@ function walletInstallSteps() {
       guideScene('<div class="guide-scene-bar">共有</div><div class="guide-scene-row">リンクをコピー</div>' + guideHighlight('⊞ ホーム画面に追加') + '<div class="guide-scene-row">プリント</div>')],
     ['見つからない場合', '共有メニューを下へスクロールし、「表示を増やす」「その他」などの項目があれば開きます。表示された一覧から「ホーム画面に追加」を探します。',
       guideScene('<div class="guide-scene-bar">共有メニュー</div><div class="guide-scene-row">リンクをコピー</div>' + guideHighlight('⋯ 表示を増やす') + '<div class="guide-scene-arrow">↓</div>' + guideHighlight('⊞ ホーム画面に追加'))],
-    ['「追加」を押す', '「Webアプリとして開く」が表示される場合はオンにして、確認画面で「追加」を押します。',
+    ['「追加」を押す', '「Webアプリとして開く」が表示される場合はオンにして、確認画面の右上の「追加」を押します。',
       guideScene('<div class="guide-scene-nav"><span>キャンセル</span><strong>ホーム画面に追加</strong>' + guideHighlight('追加') + '</div>' +
         '<div class="guide-scene-app-row">' + guideAppIcon + '<span>Visual Wallet</span></div><div class="guide-scene-row">Webアプリとして開く <span class="guide-switch">オン</span></div>')],
     ['ホーム画面から起動する', 'ホーム画面でVisual Walletのアイコンを押します。ホーム画面から開くと、振り返り通知の設定に進めます。',
@@ -81,4 +81,30 @@ function guideHomeScene() {
   return guideScene('<div class="guide-scene-bar">ホーム画面</div><div class="guide-scene-home">' +
     '<span class="guide-placeholder"></span>' + guideHighlight(guideAppIcon + '<small>Visual Wallet</small>', 'guide-icon-target') +
     '<span class="guide-placeholder"></span></div>');
+}
+
+// The short tour uses the same device-specific scenes as the full guide.
+function installSummary() {
+  const apple = walletAppleMobile();
+  return walletInstallSteps()[0][2] + (apple ? `
+    <ol class="tour-instructions">
+      <li>Safariの共有マークをタップ</li>
+      <li>「ホーム画面に追加」を選択</li>
+      <li>見つからないときは「表示を増やす」を確認</li>
+      <li>右上の「追加」をタップ</li>
+    </ol>` : `
+    <ol class="tour-instructions">
+      <li>ブラウザのメニューを開く</li>
+      <li>「アプリをインストール」または「ホーム画面に追加」を選択</li>
+      <li>追加を確認してアイコンから起動</li>
+    </ol>`);
+}
+
+function feedbackSummary() {
+  return guideScene(
+    '<div class="guide-scene-nav"><span>ホーム</span><span>振り返り</span>' + guideHighlight('設定') +
+    '</div><div class="guide-scene-arrow">↓ スクロール</div><div class="guide-scene-bar">ご意見・改善提案</div>' +
+    guideHighlight('Googleフォームを開く ↗')
+  ) + `<p>ホームの「設定」から「ご意見・改善提案」までスクロール。「Googleフォームを開く」を押し、内容を入力して送信します。</p>
+    <details><summary>送信できる内容</summary>追加してほしい機能、使いにくいところ、デザインの改善案、不具合の報告、その他の感想や意見</details>`;
 }

@@ -6,7 +6,7 @@
   padding-inline: .75rem;
   font-size: .875rem;
 }
-.setup-page .guide-launch, .corruption-page .guide-launch {
+.corruption-page .guide-launch {
   margin-top: 1rem;
 }
 .guide-dialog {

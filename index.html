@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-LWHvUdo/sZrZvqEGVAMMHEUps/4ZiWZcssbdf4fJHXg=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-XpseJdNV6YfmijSz3k+wLvZAzcLd2U8PMIXrsAf4fbg=' 'sha256-HSaIzmduy8lPzkAMcANo80goqUpAZkuTFku7I7bXhYQ='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-LWHvUdo/sZrZvqEGVAMMHEUps/4ZiWZcssbdf4fJHXg=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-eayTQFhRHG0esZGhDfkwOWDx7JHkZAcBf+v3b7R7NJY=' 'sha256-HSaIzmduy8lPzkAMcANo80goqUpAZkuTFku7I7bXhYQ='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -1995,7 +1995,7 @@ function renderHomeScreen(data, reviewState) {
           <p class="balance-card__amount" id="balance-amount"></p>
           ${unfunded ? `
             <p class="wallet-start-hint">${prior ? '今月、自由に使える金額を決めましょう。' : 'まずは財布にお金を入れてみましょう。'}</p>
-            ${prior.maximum > 0 ? '<p class="wallet-carry-hint">' + escapeWalletHtml(prior.month) + ' の残高 ' + formatCurrency(prior.maximum) + '円を繰り越せます。</p>' : ''}
+            ${prior?.maximum > 0 ? '<p class="wallet-carry-hint">' + escapeWalletHtml(prior.month) + ' の残高 ' + formatCurrency(prior.maximum) + '円を繰り越せます。</p>' : ''}
             <button class="btn btn--primary btn--spend" id="open-add-funds" type="button">＋ 財布にお金を入れる</button>
             <button class="btn btn--outline wallet-add-funds" id="spend-btn" type="button">支出を記録</button>
           ` : `

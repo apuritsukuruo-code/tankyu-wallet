@@ -7,11 +7,12 @@ const walletGuide = (() => {
   const installSeenKey = 'visualWallet.guide.install.v1';
   const notificationSeenKey = 'visualWallet.guide.standaloneNotifications.v1';
   const originalSteps = [
-    ['予算設定画面', 'まず、今月自由に使える金額を設定します', 'budget', 560, '今月の予算を入力する画面'],
-    ['ホーム画面', '設定した予算と現在の残高を確認できます。必要なときはホームから自由費を追加できます。', 'home', 645, '残高10,000円と1万円札が表示されたホーム画面'],
-    ['支出記録画面', '使った金額・カテゴリー・メモを入力して支出を記録します', 'expense', 616, '500円の支出に「楽しみ」と「コンビニ」を入力した画面'],
-    ['支出記録後のホーム画面', '支出すると残高が減り、紙幣・硬貨の表示も変化します', 'balance', 944, '残高9,500円の紙幣と硬貨、および支出履歴'],
-    ['振り返り画面', '振り返りでは、支出のカテゴリーや満足度などから自分のお金の使い方を確認できます。一部の振り返りは翌日以降に回答できます', 'review', 991, '満足度の内訳とカテゴリー別の集計'],
+    ['ホームから始めよう', '最初の残高は0円です。ホームで「＋ 財布にお金を入れる」を押します。', 'empty.png', 520, '残高0円と財布にお金を入れるボタン', 390],
+    ['財布にお金を入れる', '貯金したい分を引いて、今月使える金額を入力します。「財布に追加する」で確定します。', 'funds.png', 402, '今月入れる金額の入力欄と確定ボタン', 352],
+    ['ホーム画面', '今使える金額が紙幣と硬貨で表示されます。お金を使ったら「支出を記録」を押します。', 'home.webp', 645, '残高10,000円と1万円札が表示されたホーム画面'],
+    ['支出記録画面', '使った金額を入力し、カテゴリーを選んで「記録する」を押します。メモは任意です。', 'expense.webp', 616, '500円の支出に「楽しみ」と「コンビニ」を入力した画面'],
+    ['支出記録後のホーム画面', '支出すると残高が減り、紙幣・硬貨の表示も変化します', 'balance.webp', 944, '残高9,500円の紙幣と硬貨、および支出履歴'],
+    ['振り返り画面', '翌日以降、ホームで支出の満足度を回答できます。「振り返り」では月ごとの支出をカテゴリーや満足度で確認できます。', 'review.webp', 991, '満足度の内訳とカテゴリー別の集計'],
   ];
   const dialog = document.getElementById('wallet-guide');
   const content = document.getElementById('guide-content');
@@ -28,7 +29,7 @@ const walletGuide = (() => {
   ];
   const notificationHelp = [
     '翌日の振り返り通知',
-    '「設定 → 振り返り通知」から通知をオンにできます。通知を受け取る時刻やオン・オフはいつでも変更できます。',
+    'iPhone・iPadではホーム画面に追加したアプリを開きます。「設定」の「振り返り通知」で通知を有効にし、時刻を選べます。',
   ];
   const extra = document.getElementById('guide-extra');
   const progress = document.getElementById('guide-progress');
@@ -52,7 +53,7 @@ const walletGuide = (() => {
     const focused = document.activeElement;
     const hadExtraFocus = extra.contains(focused);
     const step = steps[index];
-    const [heading, message, visual, height, alt] = step;
+    const [heading, message, visual, height, alt, width = 540] = step;
     title.textContent = heading;
     description.textContent = message;
     extra.replaceChildren();
@@ -75,10 +76,10 @@ const walletGuide = (() => {
         ? guideDataTransfer : '画面は操作例です。OSやブラウザによって表示が変わります。';
       extra.appendChild(note);
     } else if (visual) {
-      image.width = 540;
+      image.width = width;
       image.height = height;
       image.alt = alt;
-      image.src = './assets/guide/' + visual + '.webp';
+      image.src = './assets/guide/' + visual;
     } else if (step === feedbackStep) {
       markGuide(feedbackSeenKey);
       renderFeedbackGuide(extra);
@@ -88,7 +89,7 @@ const walletGuide = (() => {
         <p>ホーム画面から開くことで、翌日の振り返り通知も利用できるようになります。</p>
         ${walletAppleMobile() ? '<p class="wallet-pwa-note">iPhone・iPadでは、Safariの共有メニューからご自身で追加します。</p>' : ''}
         <button class="btn btn--primary" type="button" id="guide-show-install">ホーム画面に追加</button>
-        <button class="btn btn--outline" type="button" id="guide-later-install">あとで追加する</button>`;
+        <button class="btn btn--outline" type="button" id="guide-later-install">閉じる</button>`;
       extra.querySelector('#guide-show-install').addEventListener('click', () => openInstallGuide(opener));
       extra.querySelector('#guide-later-install').addEventListener('click', () => dialog.close());
     }
@@ -97,7 +98,7 @@ const walletGuide = (() => {
     progress.setAttribute('aria-label', steps.length + label + '中' + (index + 1) + label + '目');
     back.disabled = index === 0;
     next.hidden = step === installStep;
-    next.textContent = index === steps.length - 1 ? (installing ? '閉じる' : 'はじめる') : '次へ';
+    next.textContent = index === steps.length - 1 ? '閉じる' : '次へ';
     if (dialog.open && (hadExtraFocus || (focused === back && back.disabled) || (focused === next && next.hidden))) {
       (next.hidden ? extra.querySelector('button') : next)?.focus();
     }
@@ -108,10 +109,10 @@ const walletGuide = (() => {
     if (document.querySelector('dialog[open]')) return;
     opener = button;
     installing = false;
-    skip.textContent = 'スキップ';
+    skip.textContent = '閉じる';
     steps = [...originalSteps,
       ['カテゴリーを自分好みに', '「設定」のカテゴリー管理で、項目を追加したり、名前や順番を変えたりできます。使わない項目は非表示にできます。'],
-      ['予算と自由費', 'おこづかいが増えたら、ホームの「＋ 自由費を追加」で今月使える金額を増やせます。翌月は前の月の残高を繰り越せます。'],
+      ['予算と自由費', 'おこづかいが増えたら、ホームの「＋ 自由費を追加」で今月使える金額を増やせます。月が替わったら「＋ 財布にお金を入れる」から今月分を入力し、前回の残高を「全額繰り越す」「一部を繰り越す」「繰り越さない」から選んで確定します。'],
       notificationHelp, feedbackStep];
     if (!walletStandalone()) steps.push(installStep);
     markGuide(seenKey);
@@ -209,14 +210,17 @@ const walletGuide = (() => {
   function addGuideButton() {
     if (walletTour.active) return;
     const target = document.querySelector('#app .guide-settings') ||
-      document.querySelector('#app .app-header, #app .setup-page .container, #app .corruption-card');
+      document.querySelector('#app .app-header, #app .corruption-card');
     if (!target || target.querySelector('.guide-launch')) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn--outline guide-launch';
     button.textContent = target.classList.contains('guide-settings') ? '使い方を見る' : '使い方';
     button.setAttribute('aria-haspopup', 'dialog');
-    button.addEventListener('click', () => openGuide(button));
+    button.addEventListener('click', () => {
+      if (target.closest('.home-page')) openHelp(button);
+      else openGuide(button);
+    });
     target.appendChild(button);
   }
 
@@ -226,19 +230,39 @@ const walletGuide = (() => {
     new MutationObserver(addGuideButton).observe(app, { childList: true });
     if (location.hash === reviewRoute) return;
     if (walletStandalone()) openStandaloneNotification();
+    const question = document.querySelector('#wallet-notification-guide[open]');
+    if (question) question.addEventListener('close', walletTour.offer, { once: true });
+    else walletTour.offer();
   });
 
-  function offerInstall() {
-    if (walletStandalone()) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn btn--outline';
-    button.textContent = 'ホーム画面に追加する方法';
-    button.addEventListener('click', () => openInstallGuide(button));
-    document.getElementById('wallet-anim-wrapper')?.after(button);
+  function openHelp(button) {
+    if (document.querySelector('dialog[open]')) return;
+    const menu = document.createElement('dialog');
+    menu.id = 'wallet-help';
+    menu.className = 'guide-dialog';
+    menu.setAttribute('aria-labelledby', 'wallet-help-title');
+    menu.innerHTML = `
+      <h2 id="wallet-help-title">Visual Walletの使い方</h2>
+      <button type="button" id="help-tour" class="btn btn--primary" aria-describedby="help-tour-hint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a5 5 0 1 1 9-3M9 14V7a1.6 1.6 0 0 1 3.2 0v4l6 1.5c1.5.4 2 1.5 1.8 3L19 21H9L4 14a1.6 1.6 0 0 1 2.5-2z"/></svg>
+        操作しながら覚える
+      </button>
+      <p id="help-tour-hint">約30秒で支出の記録を体験できます。</p>
+      <button type="button" id="help-guide" class="btn btn--outline" aria-describedby="help-guide-hint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>
+        使い方を詳しく見る
+      </button>
+      <p id="help-guide-hint">各機能の説明を画像付きで確認できます。</p>
+      <button type="button" id="help-close" class="tour-link">閉じる</button>`;
+    document.body.append(menu);
+    menu.onclose = () => menu.remove();
+    menu.querySelector('#help-close').onclick = () => menu.close();
+    menu.querySelector('#help-tour').onclick = () => { menu.close(); walletTour.start(); };
+    menu.querySelector('#help-guide').onclick = () => { menu.close(); openGuide(button); };
+    menu.showModal();
   }
 
-  return { openGuide, openInstallGuide, offerInstall };
+  return { openGuide, openInstallGuide };
 })();
 
 function openWalletInstallGuide(button) {

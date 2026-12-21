@@ -104,28 +104,24 @@ function bindCarryover(budgetInput) {
     <fieldset class="wallet-rollover">
       <legend>残高の繰り越し</legend>
       <p id="previous-balance"></p>
-      ${prior.maximum > 0 ? `
-        <label><input type="radio" name="carryover" value="full">全額繰り越す</label>
-        <label><input type="radio" name="carryover" value="partial">一部を繰り越す</label>
-        <label><input type="radio" name="carryover" value="none">繰り越さない</label>
-        <div id="carryover-partial" hidden>
-          <label for="carryover-amount" class="field__label">繰り越す金額（円）</label>
-          <input class="field__input" id="carryover-amount" type="text" inputmode="numeric" autocomplete="off" disabled>
-        </div>
-      ` : '<p>繰り越しできる残高はありません。</p>'}
+      <label><input type="radio" name="carryover" value="full">全額繰り越す</label>
+      <label><input type="radio" name="carryover" value="partial">一部を繰り越す</label>
+      <label><input type="radio" name="carryover" value="none">繰り越さない</label>
+      <div id="carryover-partial" hidden>
+        <label for="carryover-amount" class="field__label">繰り越す金額（円）</label>
+        <input class="field__input" id="carryover-amount" type="text" inputmode="numeric" autocomplete="off" disabled>
+      </div>
       <p>確定した金額は、過去の支出を編集しても変わりません。</p>
       <output id="budget-preview" aria-live="polite"></output>
     </fieldset>`;
   document.getElementById('previous-balance').textContent =
-    prior.month + 'の残高  ' + formatCurrency(prior.balance) + ' 円';
+    prior.month + 'の残高 ' + formatCurrency(prior.balance) + ' 円';
   const partial = document.getElementById('carryover-partial');
   const amount = document.getElementById('carryover-amount');
   function updatePreview() {
     const selection = readCarryover();
-    if (partial) {
-      partial.hidden = selection.mode !== 'partial';
-      amount.disabled = partial.hidden;
-    }
+    partial.hidden = selection.mode !== 'partial';
+    amount.disabled = partial.hidden;
     const budget = validateAmount(budgetInput.value);
     const carryover = getCarryoverAmount(prior, selection);
     const yen = value => value === null ? '—' : formatCurrency(value) + ' 円';
@@ -414,8 +410,8 @@ function walletFundsDialog(unfunded) {
       <form id="add-funds-form" novalidate>
         <h2 id="add-funds-title">${unfunded ? '財布にお金を入れる' : '自由費を追加'}</h2>
         ${unfunded ? `
-          <p class="funds-intro">今月、自分が自由に使える金額を入力してください。</p>
-          <p class="funds-saving">貯金したい金額があれば、あらかじめ差し引いておきましょう。</p>
+          <p class="funds-intro">今月、自分が自由に使える<wbr>金額を入力してください。</p>
+          <p class="funds-saving">貯金したい金額があれば、<br>あらかじめ差し引いておきましょう。</p>
         ` : `
         <dl class="wallet-budget-data">
           <dt>追加前の残高</dt><dd id="funds-before"></dd>

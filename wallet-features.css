@@ -146,7 +146,10 @@ body:has(.wallet-funds-dialog[open], .modal-backdrop) { overflow: hidden; }
 .funds-saving { margin: .5rem 0 1.25rem; font-size: .875rem; color: var(--color-text-sub); }
 .wallet-funds-dialog .btn-group { flex-wrap: wrap; margin-top: 1rem; }
 #add-funds-input, #carryover-amount { font-size: max(1rem, 16px); }
-.wallet-funds-dialog #rollover-fields + .field__error { margin-bottom: .5rem; }
+#add-funds-error[hidden] { display: none; }
+#add-funds-error { color: var(--color-danger); }
+.balance-card .btn { white-space: normal; padding-inline: .75rem; }
+.balance-card #spend-btn:disabled { background: #687890; cursor: not-allowed; }
 @media (max-width: 400px) {
   .wallet-funds-dialog .btn-group { flex-direction: column-reverse; }
 }

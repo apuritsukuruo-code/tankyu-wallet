@@ -54,6 +54,9 @@ def check_step(page, number):
 
 def advance(page, number=5):
     for n, selector in enumerate(steps[:number], 1):
+        if n == 1 and not page.is_visible(selector):
+            page.tap(".guide-launch")
+            selector = "#help-tour"
         page.tap(selector)
         check_step(page, n)
 
@@ -66,11 +69,9 @@ def clean(page):
 def fresh(page, url):
     page.goto(url)
     wait(page, "navigator.serviceWorker.controller != null")
-    assert page.is_visible("#welcome-try") and not page.locator("dialog[open]").count()
+    assert page.is_visible("#welcome-try") and page.is_visible(".home-page")
+    assert page.is_visible("#wallet-welcome[open]") and not page.locator("#setup-form").count()
     screenshot(page, "00-welcome")
-    page.tap("#welcome-guide")
-    assert page.is_visible("#wallet-guide")
-    page.tap("#guide-skip")
     assert page.evaluate(storage) == {}
     page.tap("#welcome-try")
     check_step(page, 1)
@@ -96,6 +97,30 @@ def fresh(page, url):
     page.wait_for_timeout(1350)
     check_step(page, 5)
     screenshot(page, "05-change")
+    page.tap("#tour-more")
+    assert page.inner_text("#tour-counter") == "1 / 2"
+    assert page.is_visible("#tour-install")
+    screenshot(page, "06-install")
+    page.tap("#tour-install")
+    assert page.is_visible("#wallet-guide") and page.is_visible(".guide-scene")
+    page.tap("#guide-skip")
+    page.tap("#tour-next")
+    assert page.inner_text("#tour-counter") == "2 / 2"
+    assert page.is_visible("#tour-next")
+    screenshot(page, "07-feedback")
+    # Intercept the external form before any request leaves the browser.
+    form = page.evaluate("getFeedbackUrl()")
+    assert page.get_attribute("#tour-feedback", "href") == form
+    page.context.route(form, lambda route: route.fulfill(status=200, body="Mock form", content_type="text/html"))
+    with page.expect_popup() as popup:
+        page.tap("#tour-feedback")
+    popup.value.wait_for_load_state()
+    assert popup.value.url == form and popup.value.inner_text("body") == "Mock form"
+    popup.value.close()
+    assert page.inner_text("#tour-counter") == "2 / 2"
+    page.tap("#tour-next")
+    assert page.inner_text(".tour-info h1") == "準備完了！"
+    screenshot(page, "08-finish")
     page.tap("#tour-guide")
     assert page.is_visible("#wallet-guide")
     page.tap("#guide-skip")
@@ -103,16 +128,24 @@ def fresh(page, url):
     clean(page)
     assert page.evaluate(f"demoMode && {balance} === 650 && appData.transactions.length === 1")
     assert page.evaluate("appData.transactions[0].categoryId === 'fun'")
-    screenshot(page, "06-demo")
+    screenshot(page, "09-demo")
     page.tap("#spend-btn")
     page.fill("#spend-amount-input", "100")
     page.tap("[data-cat=essential]")
     page.tap("#spend-submit-btn")
     wait(page, f"{balance} === 550")
     page.tap(".wallet-demo-banner button")
-    assert page.is_visible("#setup-form") and page.evaluate(storage) == {}
+    empty_home(page)
     assert page.evaluate("permissionCalls === 0 && saveEvents === 0")
     print("PASS first visit, guide, full-width correction, duplicate submit, bill, coins, demo exit")
+
+
+def empty_home(page):
+    assert page.is_visible(".home-page") and not page.locator("dialog[open], #setup-form").count()
+    assert page.inner_text("#balance-amount") == "0 円"
+    assert page.is_visible("#open-add-funds.btn--primary") and page.is_visible("#spend-btn.btn--outline")
+    assert page.evaluate("!appData.periods.length && !appData.transactions.length && calcBalance(appData) === 0")
+    assert page.evaluate(storage) == {"visualWallet.guide.seen": "1"}
 
 
 def interruptions(page):
@@ -121,35 +154,139 @@ def interruptions(page):
         advance(page, n)
         page.tap("#tour-skip")
         clean(page)
-        assert page.is_visible("#welcome-try")
+        empty_home(page)
         advance(page, n)
         page.reload()
         clean(page)
-        assert page.is_visible("#welcome-try") and page.evaluate(storage) == {}
+        empty_home(page)
     page.context.set_offline(True)
     page.reload()
     page.emulate_media(reduced_motion="reduce")
     advance(page)
     assert not page.locator(".wallet-overlay").count()
     assert page.evaluate("document.querySelector('.tour-result').getAnimations({subtree:true}).length") == 0
+    page.tap("#tour-more")
+    page.tap("#tour-skip")
+    assert page.inner_text("#tour-counter") == "2 / 2"
+    page.tap("#tour-skip")
     page.tap("#tour-own")
     clean(page)
-    assert page.is_visible("#setup-form") and page.evaluate(storage) == {}
-    assert page.input_value("#budget-input") == ""
-    screenshot(page, "07-budget")
-    page.context.set_offline(False)
-    page.reload()
-    page.tap("#welcome-own")
-    page.fill("#budget-input", "2500")
-    page.tap("#setup-submit")
-    wait(page, f"appData && {balance} === 2500")
-    assert page.evaluate("appData.transactions.length === 0")
-    page.get_by_text("ホーム画面に追加する方法", exact=True).tap()
-    assert page.is_visible("#wallet-guide")
+    empty_home(page)
+    page.tap(".guide-launch")
+    page.tap("#help-guide")
+    wait(page, "document.querySelector('#guide-image').naturalWidth === 390")
     page.tap("#guide-skip")
+    page.context.set_offline(False)
+    print("PASS home replay, skip + reload at each step, optional tips, offline, reduced motion")
+
+
+def fund(page, amount):
+    page.fill("#add-funds-input", amount)
+    page.evaluate("""() => {
+        const f = document.querySelector('#add-funds-form');
+        f.requestSubmit();
+        f.requestSubmit();
+    }""")
+    page.wait_for_selector("#add-funds-dialog[open]", state="detached")
+
+
+def home(page, url):
+    page.goto(url)
+    page.tap("#welcome-own")
+    empty_home(page)
+    screenshot(page, "home")
+    page.tap("#review-tab")
+    assert page.is_visible(".review-empty")
+    page.tap("#settings-tab")
+    assert page.is_visible("#settings-tutorial")
+    page.tap("#home-tab")
+    page.tap(".guide-launch")
+    screenshot(page, "help")
+    page.tap("#help-close")
+    clean(page)
+    page.tap(".guide-launch")
+    page.tap("#help-guide")
+    assert page.locator("dialog[open]").count() == 1
+    for width in (390, 352, 540):
+        wait(page, f"document.querySelector('#guide-image').naturalWidth === {width}")
+        page.tap("#guide-next")
+    page.tap("#guide-skip")
+    clean(page)
+    page.tap("#spend-btn")
+    assert page.input_value("#add-funds-input") == ""
+    screenshot(page, "funds")
+    for invalid in ["", "０", "-1", "12.5", "1,000,000"]:
+        page.fill("#add-funds-input", invalid)
+        page.tap("#confirm-add-funds")
+        page.wait_for_selector("#add-funds-error")
+        assert page.evaluate("!getCurrentPeriod(appData)")
+    page.tap("#cancel-add-funds")
+    empty_home(page)
     page.reload()
-    assert page.is_visible("#spend-btn") and not page.is_visible("#wallet-welcome")
-    print("PASS skip + reload at each step, offline, reduced motion, clean setup, returning launch")
+    empty_home(page)
+    page.tap("#open-add-funds")
+    fund(page, "１，０００")
+    assert page.is_visible("#spend-btn.btn--primary") and page.is_visible("#open-add-funds.btn--outline")
+    assert page.evaluate("appData.periods.length === 1 && calcBalance(appData) === 1000")
+    screenshot(page, "funded")
+    page.tap("#spend-btn")
+    page.fill("#spend-amount-input", "1000")
+    page.tap("[data-cat=fun]")
+    page.tap("#spend-submit-btn")
+    wait(page, "appData.transactions.length === 1")
+    page.reload()
+    assert page.inner_text("#balance-amount") == "0 円"
+    assert "使い切りました" in page.inner_text(".balance-card")
+    assert page.is_disabled("#spend-btn") and page.is_visible("#open-add-funds.btn--outline")
+    screenshot(page, "spent")
+    page.tap("#open-add-funds")
+    fund(page, "１２３")
+    assert page.evaluate("getCurrentPeriod(appData).added === 123 && calcBalance(appData) === 123")
+    print("PASS empty review + settings, home help, guide images, cancel, validation, duplicate, spent vs new")
+
+
+def rollover(page, url):
+    page.clock.set_fixed_time("2026-01-30T14:59:00Z")
+    page.goto(url)
+    page.tap("#welcome-own")
+    page.tap("#open-add-funds")
+    fund(page, "1000")
+    page.tap("#spend-btn")
+    page.fill("#spend-amount-input", "300")
+    page.tap("[data-cat=fun]")
+    page.tap("#spend-submit-btn")
+    wait(page, "appData.transactions.length === 1")
+    page.evaluate("handleSatisfactionAnswer(appData.transactions[0].id, 3)")
+    original = page.evaluate("localStorage.getItem(STORAGE_KEY)")
+    for month, mode, carry in [(2, "full", 700), (4, "partial", 400), (8, "none", 0)]:
+        page.clock.set_fixed_time(f"2026-0{month}-01T00:01:00Z")
+        page.evaluate("refreshWalletMonth()")
+        assert page.is_visible(".home-page") and "700円" in page.inner_text(".wallet-carry-hint")
+        assert page.evaluate("localStorage.getItem(STORAGE_KEY)") == original
+        page.tap("#open-add-funds")
+        page.fill("#add-funds-input", "500")
+        page.tap("#confirm-add-funds")
+        page.wait_for_selector("#add-funds-error")
+        page.check(f'[name="carryover"][value="{mode}"]')
+        if mode == "partial":
+            page.fill("#carryover-amount", "701")
+            page.tap("#confirm-add-funds")
+            page.wait_for_selector("#add-funds-error")
+            page.fill("#carryover-amount", "４００")
+            assert not page.is_visible("#add-funds-error")
+            screenshot(page, "carry")
+        fund(page, "500")
+        page.reload()
+        assert page.evaluate(f"appData.periods.length === 2 && {balance} === {500 + carry}")
+        assert page.evaluate("appData.transactions") == json.loads(original)["transactions"]
+        page.tap("#open-add-funds")
+        assert not page.locator("[name=carryover]").count()
+        fund(page, "100")
+        assert page.evaluate(f"{balance} === {600 + carry}")
+        page.evaluate("value => localStorage.setItem(STORAGE_KEY,value)", original)
+        page.clock.set_fixed_time("2026-01-31T14:59:00Z")
+        page.reload()
+    print("PASS month switch, missing months, full/partial/none, validation, single carry, history")
 
 
 def layouts(page, url):
@@ -210,8 +347,10 @@ def existing(page, url):
         page.evaluate("async () => { window.dispatchEvent(new Event('focus')); await syncWalletPush(); }")
         page.tap("[data-cat=fun]")
         page.tap("#spend-submit-btn")
-        assert page.is_visible(".tour-still") and page.is_visible("#tour-own")
-        assert page.inner_text("#tour-own") == "自分の財布に戻る"
+        assert page.is_visible(".tour-still")
+        if exit_button != "#tour-skip":
+            page.tap("#tour-finish")
+            assert page.inner_text("#tour-own") == "自分の財布を使う"
         assert page.evaluate(f"{balance} === 4700")
         page.tap(exit_button)
         if exit_button == "#tour-demo":
@@ -220,7 +359,10 @@ def existing(page, url):
         clean(page)
         assert page.evaluate(f"!demoMode && {balance} === 4700")
         assert page.evaluate(storage) == original
-        page.tap("#settings-tab")
+        if exit_button == "#tour-demo":
+            page.tap("#settings-tab")
+        else:
+            assert page.is_visible(".wallet-settings")
     page.tap("#settings-tutorial")
     page.tap("#spend-btn")
     page.reload()
@@ -236,14 +378,44 @@ def existing(page, url):
     print("PASS replay, hidden category, answered history, storage, mock subscription + reservations, reload")
 
 
+def apple_guidance(page, url):
+    # Device detection only. This is Chromium, not a real iPhone or iPad.
+    page.emulate_media(reduced_motion="reduce")
+    for device, width, toolbar in [("iPhone",390,"下部"), ("iPad",768,"上部")]:
+        page.set_viewport_size({"width": width, "height": 844})
+        page.goto(url)
+        page.evaluate("name => Object.defineProperty(navigator, 'userAgent', {value:name})", device)
+        advance(page)
+        page.tap("#tour-more")
+        assert page.is_visible(".guide-share-icon")
+        assert "表示を増やす" in page.inner_text(".tour-info-card")
+        assert "右上" in page.inner_text(".tour-info-card")
+        screenshot(page, "install-" + device)
+        page.tap("#tour-install")
+        assert toolbar in page.inner_text("#guide-description")
+        page.tap("#guide-skip")
+        page.tap("#tour-skip")
+        page.tap("#tour-next")
+        page.tap("#tour-own")
+        empty_home(page)
+        assert page.evaluate("permissionCalls === 0")
+    print("PASS simulated iPhone and iPad instructions and optional exits")
+
+
 def standalone(page, url):
     page.add_init_script("""Object.defineProperty(navigator,'standalone',{value:true});
         Object.defineProperty(Notification,'permission',{get: () => 'default'});""")
     page.goto(url)
     assert page.is_visible("#guide-later-push"), page.evaluate("[walletStandalone(),walletPushBlock()]")
     page.tap("#guide-later-push")
-    page.reload()
+    page.wait_for_selector("#welcome-try")
     advance(page)
+    page.tap("#tour-more")
+    assert page.inner_text("#tour-counter") == "1 / 1" and page.is_visible("#tour-feedback")
+    page.tap("#tour-next")
+    page.tap("#tour-own")
+    page.reload()
+    assert not page.locator("dialog[open]").count()
     assert page.evaluate("permissionCalls === 0")
     print("PASS simulated standalone first-launch choice and no permission prompt in tutorial")
 
@@ -256,7 +428,7 @@ if __name__ == "__main__":
             threading.Thread(target=server.serve_forever, daemon=True).start()
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"), headless=True)
             try:
-                for scenario in [fresh, layouts, existing, standalone]:
+                for scenario in [home, rollover, fresh, layouts, existing, standalone, apple_guidance]:
                     page = browser.new_page(viewport={"width":390, "height":844}, is_mobile=True,
                                             has_touch=True, timezone_id="Asia/Tokyo")
                     errors = []

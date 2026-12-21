@@ -601,3 +601,46 @@ test('JST reservations survive 10–15 minute resync, including year rollover an
   assert.deepEqual(plan(date, '23:55', '2026-12-15T15:08:00Z'),
     [[{ id: '2026-12-15', at: Date.parse('2026-12-15T14:55:00Z') }], [2]]);
 });
+
+test('zero on first visit does not create or save a period, and spent zero stays funded', () => {
+  const { run, values } = wallet();
+  const screens = JSON.parse(run(`
+    const data = createDefaultData();
+    let markup;
+    renderScreen = html => { markup = html; };
+    document.querySelectorAll = () => [];
+    document.querySelector = () => null;
+    renderHomeScreen(data, null);
+    const first = markup;
+    const untouched = getCurrentPeriod(data) === null && calcBalance(data) === 0 &&
+      validateImportData(data).ok && data.settings.monthlyBudget === null;
+    const now = new Date();
+    prepareMonthlyBudget(data, now, 1000, {});
+    const p = getCurrentPeriod(data);
+    data.transactions.push(createTransaction(p.id, 1000, 'fun', '', now));
+    renderHomeScreen(data, null);
+    JSON.stringify([first, markup, untouched, calcBalance(data), validateImportData(data).ok]);
+  `));
+  assert.match(screens[0], /財布にお金を入れる/);
+  assert.doesNotMatch(screens[0], /setup-form/);
+  assert.match(screens[1], /使い切りました/);
+  assert.doesNotMatch(screens[1], /財布にお金を入れる/);
+  assert.deepEqual(screens.slice(2), [true, 0, true]);
+  assert.equal(values.size, 0);
+});
+
+test('an unfunded wallet with custom categories survives save, reload and first deposit', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData();
+    data.categories[1].name = '趣味';
+    data.settings.reduceMotion = true;
+    const saved = saveData(data);
+    const restored = loadData().data;
+    const now = new Date();
+    const result = prepareMonthlyBudget(restored, now, validateAmount('１，０００').value, {});
+    saved.ok && result.ok && validateImportData(restored).ok && restored.settings.reduceMotion &&
+      restored.categories[1].name === '趣味' && calcBalance(restored) === 1000 &&
+      getCurrentPeriod(restored).added === 0 && restored.periods.length === 1;
+  `), true);
+});

@@ -314,7 +314,13 @@ const walletTour = (() => {
         <button type="button" id="tour-guide" class="tour-link" aria-haspopup="dialog">その他の使い方を見る</button>
       </div>`);
     byId('tour-guide').onclick = event => walletGuide.openGuide(event.currentTarget);
-    byId('tour-own').onclick = returnToWallet;
+    byId('tour-own').onclick = () => {
+      if (!demoMode) return returnToWallet();
+      stop();
+      resetWalletSession();
+      demoMode = false;
+      init();
+    };
     byId('tour-demo').onclick = () => {
       if (s !== session) return;
       stop();

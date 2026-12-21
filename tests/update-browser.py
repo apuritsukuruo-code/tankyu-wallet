@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS = "4bbf1b63ba367689098290973056eecf6e04faf9"
+PREVIOUS = "c0bbed77cf3171b90e48fa98db7bd82f4c139676"
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 
 
@@ -91,7 +91,7 @@ def check(ctx, server, current, standalone):
     assert page.evaluate("walletStandalone()") == standalone
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    assert page.evaluate("APP_VERSION") == "1.4.2"
+    assert page.evaluate("APP_VERSION") == "1.5.0"
     assert page.evaluate("""() => {
       const data = createDefaultData(), now = new Date(), p = ensurePeriod(data, now, 12345);
       const tx = createTransaction(p.id, 110, 'fun', 'saved', now);
@@ -130,9 +130,13 @@ def check(ctx, server, current, standalone):
     wait(page, f"pushReport?.test?.at === {reserved}")
     assert page.evaluate(data) == before
     page.click("#settings-tutorial")
-    for selector in ["#spend-btn", "#tour-fill", "[data-cat=fun]", "#spend-submit-btn", "#tour-own"]:
+    for selector in ["#spend-btn", "#tour-fill", "[data-cat=fun]", "#spend-submit-btn", "#tour-more", "#tour-next"]:
         page.click(selector)
-    assert page.is_visible("#spend-btn")
+    if not standalone:
+        page.click("#tour-next")
+    page.click("#tour-own")
+    assert page.is_visible("#settings-tutorial")
+    page.click("#home-tab")
     assert page.evaluate(data) == before
     assert page.evaluate("pushReport.test.at") == reserved
     page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 3)")

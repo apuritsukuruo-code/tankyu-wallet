@@ -185,7 +185,7 @@ body.tour-active { overflow: hidden; }
   .tour-result:not(.tour-still) .coin-group:nth-child(2) { animation-delay: .64s; }
   .tour-result:not(.tour-still) .coin-group:nth-child(3) { animation-delay: .74s; }
   .tour-result:not(.tour-still) .tour-receipt > p:last-child,
-  .tour-result:not(.tour-still) .welcome-actions { animation: tour-appear .25s ease-out 1s backwards; }
+  .tour[data-step="5"] .tour-result:not(.tour-still) .welcome-actions { animation: tour-appear .25s ease-out 1s backwards; }
 }
 @keyframes tour-change { from { opacity: 0; transform: translateY(-14px) scale(.86); } }
 @keyframes tour-leave { to { opacity: 0; } }
@@ -221,6 +221,9 @@ body.tour-active { overflow: hidden; }
   font-size: 1.25rem; line-height: 1.45; text-align: center; text-wrap: balance;
   color: #102f57; outline: none;
 }
+.tour-info .guide-scene-skeleton { min-height: 2.5rem; }
+.tour-info .guide-scene-skeleton:empty { display: none; }
+.tour-info .guide-scene { text-align: left; }
 .tour-info summary { font-weight: 600; cursor: pointer; color: var(--color-primary-dk); }
 .tour-info details { font-size: .875rem; }
 .tour-instructions { padding-left: 1.55rem; display: grid; gap: .5rem; }

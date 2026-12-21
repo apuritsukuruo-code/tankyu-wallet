@@ -86,13 +86,14 @@ function guideHomeScene() {
 // The short tour uses the same device-specific scenes as the full guide.
 function installSummary() {
   const apple = walletAppleMobile();
-  return walletInstallSteps()[0][2] + (apple ? `
+  const steps = walletInstallSteps();
+  return steps[0][2] + (apple ? `
     <ol class="tour-instructions">
       <li>Safariの共有マークをタップ</li>
       <li>「ホーム画面に追加」を選択</li>
       <li>見つからないときは「表示を増やす」を確認</li>
       <li>右上の「追加」をタップ</li>
-    </ol>` : `
+    </ol>` : steps[1][2] + `
     <ol class="tour-instructions">
       <li>ブラウザのメニューを開く</li>
       <li>「アプリをインストール」または「ホーム画面に追加」を選択</li>

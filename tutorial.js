@@ -155,13 +155,14 @@ const walletTour = (() => {
   function layout(s) {
     if (session !== s || !s.target?.isConnected || s.step === 5) return;
     const { stage, page, target, tip } = s;
+    s.root.classList.toggle('tour-compact', stage.clientHeight < 300);
     const rect = target.getBoundingClientRect();
     const area = page.getBoundingClientRect();
     const center = rect.left - area.left + rect.width / 2;
     const left = Math.max(12, Math.min(center - tip.offsetWidth / 2, area.width - tip.offsetWidth - 12));
     const above = s.step === 4;
     const y = rect.top - area.top;
-    const top = above ? y - tip.offsetHeight - 22 : y + rect.height + 22;
+    const top = above ? y - tip.offsetHeight - 30 : y + rect.height + 30;
     tip.classList.toggle('tour-tip-above', above);
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
@@ -188,6 +189,7 @@ const walletTour = (() => {
     function checkAmount(event) {
       if (s !== session || s.step !== 2 || event.isComposing) return;
       if (normalizeInput(amount.value) !== '350') return;
+      amount.value = '350';
       amount.blur();
       highlight(s, 3, fun, '今回は「楽しみ」を選んでみよう！');
     }
@@ -222,11 +224,12 @@ const walletTour = (() => {
     s.stage.scrollTop = 0;
     const remaining = calcBalance(s.data, s.period.id);
     const existing = !!loadData().data?.periods?.length;
+    s.page.style.removeProperty('padding-bottom');
     s.page.className = 'page tour-result';
     s.page.innerHTML = `
       <section class="tour-receipt">
-        <p class="tour-equation">1,000円 <span id="spend-tray-slot"></span></p>
-        <h1 tabindex="-1" id="balance-amount">${formatCurrency(remaining)}<small> 円</small></h1>
+        <p class="tour-equation">1,000円 <span>−350円</span></p>
+        <h1 tabindex="-1" id="balance-amount"><span class="tour-before" aria-hidden="true">1,000<small> 円</small></span><span class="tour-after">${formatCurrency(remaining)}<small> 円</small></span></h1>
         <div id="wallet-anim-wrapper" class="wallet-anim-wrapper">${buildWalletHtml(remaining)}</div>
         <p>残りは650円。<br>使った分だけ、財布の中身が変わります。</p>
       </section>
@@ -237,8 +240,7 @@ const walletTour = (() => {
       </div>`;
     const reduced = s.data.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.page.classList.toggle('tour-still', reduced);
-    runSpendAnimation(350, 1000, remaining, s.data);
-    byId('spend-tray-slot').textContent = '−350円';
+    if (!reduced) animateWalletChange(byId('wallet-anim-wrapper'), 1000);
     byId('balance-amount').focus({ preventScroll: true });
     byId('tour-guide').onclick = event => walletGuide.openGuide(event.currentTarget);
     byId('tour-own').onclick = returnToWallet;
@@ -255,7 +257,7 @@ const walletTour = (() => {
     session = null;
     controller.abort();
     observer.disconnect();
-    root.classList.remove('tour');
+    root.classList.remove('tour', 'tour-compact');
     root.style.removeProperty('top');
     root.style.removeProperty('height');
     delete root.dataset.step;

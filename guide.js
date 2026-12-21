@@ -42,7 +42,7 @@ const walletGuide = (() => {
   let touchStart;
 
   function markGuide(key) {
-    if (demoMode || walletTour.active || document.getElementById('wallet-welcome')) return;
+    if (demoMode || walletTour.active || (key !== notificationSeenKey && document.getElementById('wallet-welcome'))) return;
     try { localStorage.setItem(key, '1'); } catch { /* 案内は引き続き使える */ }
   }
 

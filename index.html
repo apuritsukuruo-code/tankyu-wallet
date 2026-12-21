@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-I71bKyuZFC7bV1Ag5NJ4aCxPzDQ7saI2uDIBP+LE6HQ=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-8ecYGBBR73EPJr4sbH7rqBPCk+g+AmuhlfrgPz2byCo=' 'sha256-L2IAt3ZY7lTqdvVESraHUIqW/Ye8CZ3WmFSp6hywz7M='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-I71bKyuZFC7bV1Ag5NJ4aCxPzDQ7saI2uDIBP+LE6HQ=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-8ecYGBBR73EPJr4sbH7rqBPCk+g+AmuhlfrgPz2byCo=' 'sha256-W7EM6r0IPydR3JNDeUnaaJgZYlEsns56wFd6UVgtFAA='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -3361,13 +3361,13 @@ function handleUndoClick() {
  * @param {number} oldBalance  - 支出前の残高
  * @param {number} newBalance  - 支出後の残高
  */
-function runSpendAnimation(spendAmount, oldBalance, newBalance, data = appData) {
+function runSpendAnimation(spendAmount, oldBalance, newBalance) {
   var wrapper = document.getElementById('wallet-anim-wrapper');
   var traySlot = document.getElementById('spend-tray-slot');
   if (!wrapper || !traySlot) return;
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    !!data.settings?.reduceMotion;
+    !!appData.settings?.reduceMotion;
 
   // 支出トレイを生成（静的SVGのみ、ユーザー入力なし）
   var tray = document.createElement('div');
@@ -3390,6 +3390,11 @@ function runSpendAnimation(spendAmount, oldBalance, newBalance, data = appData) 
     return;
   }
 
+  animateWalletChange(wrapper, oldBalance, tray);
+}
+
+// チュートリアルでも旧残高から新残高への切り替えを共用する。
+function animateWalletChange(wrapper, oldBalance, tray) {
   // 旧ウォレットのオーバーレイを生成
   var overlay = document.createElement('div');
   overlay.className = 'wallet-overlay';
@@ -3400,11 +3405,11 @@ function runSpendAnimation(spendAmount, oldBalance, newBalance, data = appData) 
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
       overlay.classList.add('wallet-overlay--fade');
-      tray.classList.add('spend-tray--fade');
+      tray?.classList.add('spend-tray--fade');
 
       setTimeout(function () {
         if (overlay.parentNode) overlay.remove();
-        if (tray.parentNode) tray.remove();
+        tray?.remove();
       }, 680);
     });
   });

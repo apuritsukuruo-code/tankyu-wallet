@@ -381,19 +381,6 @@ function enterPendingReview() {
   showPendingReview();
 }
 
-function showSetupReviewLink() {
-  const summary = document.getElementById('setup-pending-review');
-  const count = appData ? getPendingReviews(appData, new Date()).length : 0;
-  if (!summary || !count || demoMode) return;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn--outline';
-  button.textContent = '未回答の振り返りを開く（' + count + '件）';
-  button.addEventListener('click', enterPendingReview);
-  summary.appendChild(button);
-  summary.hidden = false;
-}
-
 function showPendingReview() {
   activeMonth = getLocalYearMonth();
   const now = new Date();
@@ -425,7 +412,7 @@ function showPendingReview() {
 function hasWalletDraft() {
   return [...document.querySelectorAll('#app form input:not([type="radio"]):not([type="checkbox"]), #app form textarea')]
     .some(input => input.value !== input.defaultValue) ||
-    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #setup-form input:checked, #import-confirm-btn, .guide-dialog[open]:not(#wallet-release-dialog), #add-funds-dialog[open]');
+    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #import-confirm-btn, .guide-dialog[open]:not(#wallet-release-dialog), #add-funds-dialog[open]');
 }
 
 function updateWalletBadge() {

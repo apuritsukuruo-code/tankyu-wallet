@@ -137,3 +137,17 @@ body:has(.wallet-funds-dialog[open], .modal-backdrop) { overflow: hidden; }
 .cat-btn,
 .history-item__category { max-width: 100%; }
 .history-item__category { white-space: normal; }
+
+.wallet-start-hint, .wallet-carry-hint {
+  margin-top: .625rem; font-size: .9375rem; text-wrap: balance;
+}
+.wallet-carry-hint { color: var(--color-primary-dk); font-size: .875rem; }
+.wallet-funds-dialog h2 { font-size: 1.25rem; }
+.funds-intro { margin-top: .875rem; }
+.funds-saving { margin: .5rem 0 1.25rem; font-size: .875rem; color: var(--color-text-sub); }
+.wallet-funds-dialog .btn-group { flex-wrap: wrap; margin-top: 1rem; }
+#add-funds-input, #carryover-amount { font-size: max(1rem, 16px); }
+.wallet-funds-dialog #rollover-fields + .field__error { margin-bottom: .5rem; }
+@media (max-width: 400px) {
+  .wallet-funds-dialog .btn-group { flex-direction: column-reverse; }
+}

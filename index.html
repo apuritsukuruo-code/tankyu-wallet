@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-I71bKyuZFC7bV1Ag5NJ4aCxPzDQ7saI2uDIBP+LE6HQ=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-8ecYGBBR73EPJr4sbH7rqBPCk+g+AmuhlfrgPz2byCo=' 'sha256-W7EM6r0IPydR3JNDeUnaaJgZYlEsns56wFd6UVgtFAA='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-LWHvUdo/sZrZvqEGVAMMHEUps/4ZiWZcssbdf4fJHXg=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-XpseJdNV6YfmijSz3k+wLvZAzcLd2U8PMIXrsAf4fbg=' 'sha256-HSaIzmduy8lPzkAMcANo80goqUpAZkuTFku7I7bXhYQ='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -57,7 +57,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 /**
  * データ構造のバージョン。
@@ -1864,59 +1864,6 @@ function clearFieldError(inputId, errorId) {
   error.hidden = true;
 }
 
-// ---- 初回設定画面 --------------------------------------------
-
-function renderSetupScreen() {
-  renderScreen(`
-    <div class="page setup-page" role="main">
-      <div class="container">
-
-        <h1 class="page-title">今月の予算を設定</h1>
-        <p class="page-subtitle" id="budget-month-label">今月の自由に使えるお金を入力します</p>
-
-        <div class="info-box" role="note">
-          <p>予算は<strong>今月、自分で自由に使える金額</strong>です。例えば、おこづかいが3,000円で、500円を貯金するなら、2,500円と入力します。</p>
-          <p>残った金額は次回の予算設定時に繰り越せます。</p>
-        </div>
-
-        <div id="error-summary" class="error-summary" role="alert"
-          aria-live="assertive" hidden>
-          <p class="error-summary__title">入力内容を確認してください</p>
-          <ul class="error-summary__list" id="error-summary-list"></ul>
-        </div>
-
-        <form id="setup-form" class="card" novalidate>
-          <div class="field">
-            <label class="field__label" for="budget-input">今月の予算（円）</label>
-            <span class="field__hint" id="budget-hint">
-              1〜999,999 円の整数で入力してください（例: 30000 または 30,000）
-            </span>
-            <input class="field__input" type="text" id="budget-input" name="budget"
-              inputmode="numeric" autocomplete="off"
-              aria-describedby="budget-hint budget-error" aria-required="true"
-              placeholder="例: 30000"/>
-            <span class="field__error" id="budget-error" role="alert" hidden></span>
-          </div>
-          <div id="rollover-fields"></div>
-          <button class="btn btn--primary" type="submit" id="setup-submit">
-            設定して始める
-          </button>
-        </form>
-        <div class="settings-actions wallet-setup-actions">
-          <button class="btn btn--outline" id="setup-demo" type="button">デモを試す</button>
-          <button class="btn btn--outline" id="setup-settings" type="button">設定</button>
-        </div>
-        <p class="wallet-pending-summary" id="setup-pending-review" hidden></p>
-        <p id="settings-message" class="settings-message" role="status"></p>
-
-      </div>
-    </div>
-  `);
-
-  var title = document.querySelector('.page-title');
-  if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
-}
-
 // ---- 支出フォーム画面 ----------------------------------------
 
 /**
@@ -2018,7 +1965,11 @@ function renderSpendScreen(balance, data = appData) {
  */
 function renderHomeScreen(data, reviewState) {
   var balance = calcBalance(data);
-  var walletHtml = buildWalletHtml(balance);
+  // A missing period means no money has been set aside this month. Zero alone
+  // also describes a funded wallet after the last yen has been spent.
+  const unfunded = !getCurrentPeriod(data);
+  const prior = unfunded && previousWalletMonth(data, new Date());
+  var walletHtml = unfunded ? '' : buildWalletHtml(balance);
   var historyHtml = buildHistoryHtml(data.transactions, data);
   var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
 
@@ -2042,12 +1993,18 @@ function renderHomeScreen(data, reviewState) {
         <div class="card balance-card" aria-label="今月の残高">
           <p class="balance-card__label">今月の残高</p>
           <p class="balance-card__amount" id="balance-amount"></p>
-          <button class="btn btn--primary btn--spend" type="button" id="spend-btn">
-            支出を記録
-          </button>
-          <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">＋ 自由費を追加</button>
+          ${unfunded ? `
+            <p class="wallet-start-hint">${prior ? '今月、自由に使える金額を決めましょう。' : 'まずは財布にお金を入れてみましょう。'}</p>
+            ${prior.maximum > 0 ? '<p class="wallet-carry-hint">' + escapeWalletHtml(prior.month) + ' の残高 ' + formatCurrency(prior.maximum) + '円を繰り越せます。</p>' : ''}
+            <button class="btn btn--primary btn--spend" id="open-add-funds" type="button">＋ 財布にお金を入れる</button>
+            <button class="btn btn--outline wallet-add-funds" id="spend-btn" type="button">支出を記録</button>
+          ` : `
+            ${balance <= 0 ? '<p class="wallet-start-hint">今月の残高を使い切りました。支出を振り返ってみましょう。</p>' : ''}
+            <button class="btn btn--primary btn--spend" type="button" id="spend-btn" ${balance <= 0 ? 'disabled' : ''}>支出を記録</button>
+            <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">＋ 自由費を追加</button>
+          `}
         </div>
-        ${walletFundsDialog()}
+        ${walletFundsDialog(unfunded)}
 
         <!-- ウォレット表示（アニメーション用ラッパー付き） -->
         <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">
@@ -2604,7 +2561,8 @@ function init() {
   var result = loadData();
 
   if (result.status === 'empty') {
-    showSetupScreen();
+    appData = createDefaultData();
+    showHomeScreen();
     return;
   }
 
@@ -2629,19 +2587,7 @@ function init() {
   normalizeLegacySatisfaction(appData);
   if (migration.migrated) saveData(appData);
 
-  if (!getCurrentPeriod(appData) && location.hash !== '#pending-review') {
-    showSetupScreen();
-  } else {
-    showHomeScreen();
-  }
-}
-
-function showSetupScreen() {
-  activeMonth = getLocalYearMonth();
-  renderSetupScreen();
-  bindSetupEvents();
-  bindWalletSetup();
-  showSetupReviewLink();
+  showHomeScreen();
 }
 
 function showHomeScreen() {
@@ -2650,10 +2596,7 @@ function showHomeScreen() {
     return;
   }
   var now = new Date();
-  if (!appData || !getCurrentPeriod(appData, now)) {
-    showSetupScreen();
-    return;
-  }
+  if (!appData) appData = createDefaultData();
   activeMonth = getLocalYearMonth(now);
 
   // セッション内で「あとで」除外 → 表示候補を絞り込む
@@ -2688,66 +2631,14 @@ function showHomeScreen() {
 
 function showSpendScreen() {
   if (refreshWalletMonth()) return;
+  if (!getCurrentPeriod(appData)) {
+    document.getElementById('open-add-funds').click();
+    return;
+  }
   var balance = calcBalance(appData);
+  if (balance <= 0) return;
   renderSpendScreen(balance);
   bindSpendEvents(balance);
-}
-
-// ---- 設定フォーム -------------------------------------------
-
-function bindSetupEvents() {
-  var form  = document.getElementById('setup-form');
-  var input = document.getElementById('budget-input');
-  if (!form || !input) return;
-
-  input.addEventListener('input', function () {
-    clearFieldError('budget-input', 'budget-error');
-    hideSummary('error-summary', 'error-summary-list');
-  });
-
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    withBudgetLock(form, function () { handleSetupSubmit(); });
-  });
-}
-
-function handleSetupSubmit() {
-  if (refreshWalletMonth()) return;
-  const now = new Date();
-  clearFieldError('budget-input', 'budget-error');
-  hideSummary('error-summary', 'error-summary-list');
-
-  var input = document.getElementById('budget-input');
-  if (!input) return;
-
-  var result = validateAmount(input.value);
-  if (!result.ok) {
-    showFieldError('budget-input', 'budget-error', result.error);
-    showSummary('error-summary', 'error-summary-list', [result.error]);
-    input.focus();
-    return;
-  }
-
-  var newData = appData
-    ? JSON.parse(JSON.stringify(appData))
-    : createDefaultData();
-  const budget = prepareMonthlyBudget(newData, now, result.value, readCarryover());
-  if (!budget.ok) {
-    showFieldError('budget-input', 'budget-error', budget.error);
-    showSummary('error-summary', 'error-summary-list', [budget.error]);
-    return;
-  }
-
-  var saveResult = saveData(newData);
-  if (!saveResult.ok) {
-    showFieldError('budget-input', 'budget-error', saveResult.error);
-    showSummary('error-summary', 'error-summary-list', [saveResult.error]);
-    return;
-  }
-
-  appData = newData;
-  showHomeScreen();
-  if (!demoMode && !previousWalletMonth(appData, now)) walletGuide.offerInstall();
 }
 
 // ---- 支出フォーム -------------------------------------------
@@ -2798,7 +2689,7 @@ function handleSpendSubmit(balance, selectedCategory) {
   if (refreshWalletMonth()) return;
   const now = new Date();
   const period = getCurrentPeriod(appData, now);
-  if (!period) { showSetupScreen(); return; }
+  if (!period) { showHomeScreen(); return; }
   // 二重登録防止
   if (isSubmitting) return;
   isSubmitting = true;
@@ -2993,10 +2884,14 @@ function showReviewScreen(periodId) {
   clearUndoState();
   if (refreshWalletMonth()) return;
   var period = appData.periods.find(item => item.id === periodId) || getCurrentPeriod(appData) || latestWalletPeriod(appData);
-  if (!period) { showSetupScreen(); return; }
-  renderReviewScreen(appData, period.id);
+  renderReviewScreen(appData, period?.id);
   bindWalletNavigation();
   var select = document.getElementById('review-month');
+  if (!period) {
+    select.add(new Option(getLocalYearMonth(), ''));
+    select.disabled = true;
+    return;
+  }
   fillWalletMonths(select, period.id);
   select.addEventListener('change', () => showReviewScreen(select.value));
 }
@@ -3468,7 +3363,7 @@ function handleResetStep2Confirm() {
   appData = null;
   sessionAnswerCount = 0;
   sessionSkipped.clear();
-  showSetupScreen();
+  showHomeScreen();
 }
 
 function handleResetStep2Cancel() {
@@ -3529,13 +3424,13 @@ function handleForceReset() {
   }
   clearUndoState();
   appData = null;
-  showSetupScreen();
+  showHomeScreen();
 }
 
 // ---- 起動 --------------------------------------------------
 
 document.addEventListener('DOMContentLoaded', function () {
-  if (!walletTour.offer()) init();
+  init();
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('focus', refreshWalletMonth);
   window.addEventListener('pageshow', refreshWalletMonth);

@@ -23,10 +23,7 @@ function walletNavigation(current) {
 
 function bindWalletNavigation() {
   document.getElementById('home-tab')?.addEventListener('click', showHomeScreen);
-  document.getElementById('review-tab')?.addEventListener('click', () => {
-    if (appData?.periods.length) showReviewScreen();
-    else showSetupScreen();
-  });
+  document.getElementById('review-tab')?.addEventListener('click', () => showReviewScreen());
   document.getElementById('settings-tab')?.addEventListener('click', showSettingsScreen);
 }
 
@@ -47,7 +44,6 @@ function refreshWalletMonth() {
   resetWalletSession();
   if (demoMode) startWalletDemo();
   else if (appData) showHomeScreen();
-  else if (document.getElementById('setup-form')) showSetupScreen();
   else activeMonth = month;
   return true;
 }
@@ -93,21 +89,6 @@ function prepareMonthlyBudget(data, date, opening, selection) {
   return { ok: true };
 }
 
-function withBudgetLock(form, submit) {
-  const button = document.getElementById('setup-submit');
-  if (button.disabled) return;
-  button.disabled = true;
-  const run = () => { if (form.isConnected) submit(); };
-  const unlock = () => { button.disabled = false; };
-  if (!demoMode && navigator.locks?.request) {
-    navigator.locks.request(STORAGE_KEY + '.monthly-budget', run).catch(() => {
-      if (form.isConnected) showSummary('error-summary', 'error-summary-list', ['予算設定を完了できませんでした。']);
-    }).finally(unlock);
-    return;
-  }
-  try { run(); } finally { unlock(); }
-}
-
 function readCarryover() {
   return {
     mode: document.querySelector('input[name="carryover"]:checked')?.value,
@@ -115,14 +96,9 @@ function readCarryover() {
   };
 }
 
-function bindWalletSetup() {
-  document.getElementById('setup-demo').addEventListener('click', startWalletDemo);
-  document.getElementById('setup-settings').addEventListener('click', showSettingsScreen);
-  const now = new Date();
-  const prior = previousWalletMonth(appData, now);
-  if (!prior) return;
-  document.getElementById('budget-month-label').textContent =
-    getLocalYearMonth(now) + 'の自由に使えるお金を入力します';
+function bindCarryover(budgetInput) {
+  const prior = previousWalletMonth(appData, new Date());
+  if (!prior?.maximum) return;
   const group = document.getElementById('rollover-fields');
   group.innerHTML = `
     <fieldset class="wallet-rollover">
@@ -141,8 +117,7 @@ function bindWalletSetup() {
       <output id="budget-preview" aria-live="polite"></output>
     </fieldset>`;
   document.getElementById('previous-balance').textContent =
-    prior.month + 'の残高（直近の予算設定月） ' + formatCurrency(prior.balance) + ' 円';
-  const budgetInput = document.getElementById('budget-input');
+    prior.month + 'の残高  ' + formatCurrency(prior.balance) + ' 円';
   const partial = document.getElementById('carryover-partial');
   const amount = document.getElementById('carryover-amount');
   function updatePreview() {
@@ -157,12 +132,12 @@ function bindWalletSetup() {
     const total = budget.ok && carryover !== null && Number.isSafeInteger(budget.value + carryover)
       ? budget.value + carryover : null;
     document.getElementById('budget-preview').textContent =
-      '新しい月の予算 ' + yen(budget.ok ? budget.value : null) +
+      '今月入れる金額 ' + yen(budget.ok ? budget.value : null) +
       '\n繰り越す金額 ' + yen(carryover) + '\n利用できる合計 ' + yen(total);
   }
   group.addEventListener('input', updatePreview);
   budgetInput.addEventListener('input', updatePreview);
-  updatePreview();
+  return updatePreview;
 }
 
 function latestWalletPeriod(data) {
@@ -210,7 +185,7 @@ function showSettingsScreen() {
               <dt>今月利用できる合計</dt><dd>${formatCurrency(period.opening + period.carryover + period.added)} 円</dd>
             </dl>
             <p>次の月の予算設定で、残高をいくら繰り越すか選べます。</p>
-          ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">今月の予算と繰り越しを設定</button>'}
+          ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">財布にお金を入れる</button>'}
         </section>
         <section class="card settings-section" id="wallet-category-settings" aria-labelledby="wallet-category-title">
           <h2 id="wallet-category-title">カテゴリー管理</h2>
@@ -282,7 +257,10 @@ function showSettingsScreen() {
 }
 
 function bindWalletSettings() {
-  document.getElementById('open-budget-setup')?.addEventListener('click', showSetupScreen);
+  document.getElementById('open-budget-setup')?.addEventListener('click', () => {
+    showHomeScreen();
+    document.getElementById('open-add-funds').click();
+  });
   document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
   document.getElementById('settings-tutorial').addEventListener('click', () => walletTour.start());
   bindWalletCategorySettings();
@@ -430,24 +408,29 @@ function addDemoBanner() {
   getAppRoot().prepend(banner);
 }
 
-function walletFundsDialog() {
+function walletFundsDialog(unfunded) {
   return `
     <dialog class="modal wallet-funds-dialog" id="add-funds-dialog" aria-labelledby="add-funds-title">
       <form id="add-funds-form" novalidate>
-        <h2 id="add-funds-title">自由費を追加</h2>
+        <h2 id="add-funds-title">${unfunded ? '財布にお金を入れる' : '自由費を追加'}</h2>
+        ${unfunded ? `
+          <p class="funds-intro">今月、自分が自由に使える金額を入力してください。</p>
+          <p class="funds-saving">貯金したい金額があれば、あらかじめ差し引いておきましょう。</p>
+        ` : `
         <dl class="wallet-budget-data">
           <dt>追加前の残高</dt><dd id="funds-before"></dd>
           <dt>追加後の残高</dt><dd><output id="funds-after" for="add-funds-input" aria-live="polite">—</output></dd>
-        </dl>
+        </dl>`}
         <div class="field">
-          <label class="field__label" for="add-funds-input">追加する金額（円）</label>
+          <label class="field__label" for="add-funds-input">${unfunded ? '今月入れる金額' : '追加する金額'}（円）</label>
           <input class="field__input" id="add-funds-input" inputmode="numeric" autocomplete="off"
             aria-describedby="add-funds-error" placeholder="例: 5000" autofocus>
-          <p class="field__error" id="add-funds-error" role="alert" hidden></p>
         </div>
+        ${unfunded ? '<div id="rollover-fields"></div>' : ''}
+        <p class="field__error" id="add-funds-error" role="alert" hidden></p>
         <div class="btn-group">
           <button class="btn btn--outline" id="cancel-add-funds" type="button">キャンセル</button>
-          <button class="btn btn--primary" id="confirm-add-funds" type="submit">追加を確定</button>
+          <button class="btn btn--primary" id="confirm-add-funds" type="submit">${unfunded ? '財布に追加する' : '追加を確定'}</button>
         </div>
       </form>
     </dialog>`;
@@ -471,50 +454,68 @@ function bindWalletFunds() {
   const confirm = document.getElementById('confirm-add-funds');
   const after = document.getElementById('funds-after');
   const yen = amount => formatCurrency(amount) + ' 円';
-  let period;
+  const period = getCurrentPeriod(appData);
+  const preview = !period && bindCarryover(input);
+  let opening = 0;
   launcher.addEventListener('click', () => {
-    if (refreshWalletMonth()) return;
-    period = getCurrentPeriod(appData);
-    if (!period) return;
+    if (refreshWalletMonth() || dialog.open) return;
+    opening++;
     form.reset();
     error.hidden = true;
     confirm.disabled = false;
-    document.getElementById('funds-before').textContent = yen(calcBalance(appData, period.id));
-    after.value = '—';
+    if (period) {
+      document.getElementById('funds-before').textContent = yen(calcBalance(appData, period.id));
+      after.value = '—';
+    } else {
+      preview?.();
+    }
     dialog.showModal();
   });
-  input.addEventListener('input', () => {
+  form.addEventListener('input', () => {
     error.hidden = true;
+    if (!period) return;
     const amount = walletFundsAmount(appData, period, input.value);
     after.value = amount.ok ? yen(amount.balance) : '—';
   });
   dialog.querySelector('#cancel-add-funds').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => { if (launcher.isConnected) launcher.focus(); });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!dialog.open || confirm.disabled || refreshWalletMonth()) return;
-    if (getCurrentPeriod(appData) !== period) {
+  function fail(message) {
+    error.textContent = message;
+    error.hidden = false;
+    error.scrollIntoView({ block: 'nearest' });
+    confirm.disabled = false;
+  }
+  function submit(ticket) {
+    if (!dialog.isConnected || !dialog.open || opening !== ticket || refreshWalletMonth()) return;
+    const now = new Date();
+    if (getCurrentPeriod(appData, now) !== period) {
       dialog.close();
       return;
     }
-    const result = walletFundsAmount(appData, period, input.value);
-    if (!result.ok) {
-      error.textContent = result.error;
-      error.hidden = false;
-      input.focus();
-      return;
+    const amount = period ? walletFundsAmount(appData, period, input.value) : validateAmount(input.value);
+    if (!amount.ok) return fail(amount.error);
+    // Commit a single snapshot so cancellation and save errors cannot partially
+    // apply a carryover or turn an opening amount into a second deposit.
+    const next = JSON.parse(JSON.stringify(appData));
+    if (period) {
+      getCurrentPeriod(next, now).added += amount.value;
+    } else {
+      const budget = prepareMonthlyBudget(next, now, amount.value, readCarryover());
+      if (!budget.ok) return fail(budget.error);
     }
-    confirm.disabled = true;
-    period.added += result.value;
-    const saved = saveData(appData);
-    if (!saved.ok) {
-      period.added -= result.value;
-      error.textContent = saved.error;
-      error.hidden = false;
-      confirm.disabled = false;
-      return;
-    }
+    const saved = saveData(next);
+    if (!saved.ok) return fail(saved.error);
+    appData = next;
     dialog.close();
     showHomeScreen();
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!dialog.open || confirm.disabled) return;
+    confirm.disabled = true;
+    const ticket = opening;
+    if (!demoMode && navigator.locks?.request) {
+      navigator.locks.request(STORAGE_KEY + '.monthly-budget', () => submit(ticket))
+        .catch(() => { if (opening === ticket) fail('金額を保存できませんでした。'); });
+    } else submit(ticket);
   });
 }

@@ -680,3 +680,30 @@ test('failed undo is atomic, exact-balance undo works once, spend undo still wor
       calcBalance(d) === 500;
   `), true);
 });
+
+test('month details escape labels and memos, separate unanswered expenses and exclude deleted or older records', () => {
+  const { run } = wallet();
+  const result = JSON.parse(run(`
+    const data = createDefaultData();
+    const first = new Date(2026, 0, 2), second = new Date(2026, 1, 2);
+    const p1 = ensurePeriod(data, first, 5000), p2 = ensurePeriod(data, second, 5000);
+    data.categories.find(item => item.id === 'fun').name = '<趣味>';
+    for (const [memo, value] of [['<book>',3], ['not-satisfied',1], ['undecided',2],
+                                ['pending-item',null], ['deleted-item',3], ['previous-item',1]]) {
+      const old = memo === 'previous-item';
+      const tx = createTransaction(old ? p1.id : p2.id, 100, 'fun', memo, old ? first : second);
+      if (value) tx.satisfaction = { status: 'answered', value, answeredAt: second.toISOString(), needsReview: false };
+      if (memo === 'deleted-item') tx.deletedAt = second.toISOString();
+      data.transactions.push(tx);
+    }
+    const before = JSON.stringify(data);
+    const summary = aggregateReview(data, p2.id);
+    const markup = buildReviewSummaryHtml(summary, generateReviewFeedback(data, p2.id), data);
+    JSON.stringify({ markup, unchanged: before === JSON.stringify(data) });
+  `));
+  assert.ok(result.unchanged);
+  assert.match(result.markup, /全4件のうち3件に回答/);
+  assert.match(result.markup, /&lt;趣味&gt;/);
+  assert.match(result.markup, /満足した支出.*&lt;book&gt;.*満足度の低かった支出.*not-satisfied/s);
+  assert.doesNotMatch(result.markup, /<趣味>|<book>|undecided|pending-item|deleted-item|previous-item/);
+});

@@ -287,8 +287,8 @@ const walletTour = (() => {
       <section class="tour-info-card">
         <h1 tabindex="-1">${install ? 'ホーム画面に追加しよう' : 'あなたの意見を聞かせてください'}</h1>
         <p>${install
-          ? 'ホーム画面に追加すると、アプリのようにすぐに開けて、翌日の振り返り通知も受け取れるようになります。'
-          : 'Visual Walletは、皆さんの意見を参考に改善しています。使いにくいところや、追加してほしい機能などがあれば、いつでも教えてください。'}</p>
+          ? 'すぐに開けて、翌日の振り返り通知も設定できます。'
+          : '使いにくいところや、ほしい機能を教えてください。'}</p>
         ${install ? installSummary() : feedbackSummary()}
       </section>
       <div class="welcome-actions">
@@ -306,7 +306,7 @@ const walletTour = (() => {
       <section class="tour-info-card">
         <div class="tour-done" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h1 tabindex="-1">準備完了！</h1>
-        <p>これでVisual Walletの基本的な使い方は完了です。実際に自分のお金を管理してみましょう。</p>
+        <p>自分の財布を使うか、デモで続きを試せます。</p>
       </section>
       <div class="welcome-actions">
         <button type="button" id="tour-own" class="btn btn--primary">自分の財布を使う</button>

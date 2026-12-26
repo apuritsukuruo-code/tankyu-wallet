@@ -107,7 +107,7 @@ body.tour-active { overflow: hidden; }
 }
 .tour-stage .app-header { padding-block: 1rem; }
 .tour-stage .app-tabs, .tour-stage .btn-back, .tour-stage .wallet-pending-summary,
-.tour-stage .wallet-add-funds, .tour-stage .history-section { display: none; }
+.tour-stage .wallet-add-funds, .tour-stage .history-empty, .tour-stage .history-section { display: none; }
 .tour-stage .balance-card { padding: 0; }
 .tour-stage .container { width: 100%; margin-inline: auto; }
 .tour-stage .home-page .container { margin-block: 0; }

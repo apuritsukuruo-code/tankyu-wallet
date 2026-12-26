@@ -38,8 +38,8 @@ function renderFeedbackGuide(container) {
     ${available ? '' : '<p role="status">ご意見フォームは準備中です。公開後に送信できます。</p>'}
     <h4>意見・要望の送り方</h4>
     <ol class="guide-feedback-steps">
-      ${guideExample('STEP 1', '画面上部の「設定」を押す。', '<div class="guide-scene-nav"><span>ホーム</span><span>振り返り</span>' + guideHighlight('設定') + '</div>')}
-      ${guideExample('STEP 2', '「その他」の「ご意見・改善提案」を探す。', '<div class="guide-scene-bar">その他</div><div class="guide-scene-row">デモを試す</div>' + guideHighlight('ご意見・改善提案'))}
+      ${guideExample('STEP 1', '「設定」を押す。', '<div class="guide-scene-nav"><span>ホーム</span><span>振り返り</span>' + guideHighlight('設定') + '</div>')}
+      ${guideExample('STEP 2', '「サポート」の「ご意見・改善提案」を開く。', '<div class="guide-scene-bar">サポート</div><div class="guide-scene-row">使い方を見る</div>' + guideHighlight('ご意見・改善提案'))}
       ${guideExample('STEP 3', available ? '「Googleフォームを開く」を押す。' : '公開後に表示される「Googleフォームを開く」を押す。', '<div class="guide-scene-bar">ご意見・改善提案</div>' + formLabel)}
       ${guideExample('STEP 4', 'フォームに意見・要望などを入力し、送信する。', formExample)}
     </ol>
@@ -106,6 +106,6 @@ function feedbackSummary() {
     '<div class="guide-scene-nav"><span>ホーム</span><span>振り返り</span>' + guideHighlight('設定') +
     '</div><div class="guide-scene-arrow">↓ スクロール</div><div class="guide-scene-bar">ご意見・改善提案</div>' +
     guideHighlight('Googleフォームを開く ↗')
-  ) + `<p>ホームの「設定」から「ご意見・改善提案」までスクロール。「Googleフォームを開く」を押し、内容を入力して送信します。</p>
+  ) + `<p>ホームの「設定」で「ご意見・改善提案」を開きます。「Googleフォームを開く」を押し、内容を入力して送信します。</p>
     <details><summary>送信できる内容</summary>追加してほしい機能、使いにくいところ、デザインの改善案、不具合の報告、その他の感想や意見</details>`;
 }

@@ -61,7 +61,7 @@ body { font-family:var(--font-sans); background:var(--color-bg); color:var(--col
 .edit-form .field { margin-bottom:var(--small) }
 .edit-form__note { font-size:.75rem; color:var(--color-text-sub); margin-bottom:.625rem }
 .edit-form__actions { margin-top:.25rem }
-.undo-toast { position:fixed; bottom:1.25rem; left:50%; transform:translate(-50%) translateY(calc(120% + var(--nav-space))); z-index:1000; display:flex; align-items:center; gap:var(--small); background:#1e293b; color:#f8fafc; border-radius:var(--radius); padding:.75rem 1rem; box-shadow:var(--shadow-md); min-width:240px; max-width:calc(100vw - 2rem); transition:transform .28s ease; pointer-events:none }
+.undo-toast { position:fixed; bottom:1.25rem; left:50%; transform:translate(-50%) translateY(calc(120% + var(--nav-space))); z-index:1000; display:flex; align-items:center; gap:var(--gap); background:#1e293b; color:#f8fafc; border-radius:var(--radius); padding:.75rem 1rem; box-shadow:var(--shadow-md); min-width:240px; max-width:calc(100vw - 2rem); transition:transform .28s ease; pointer-events:none }
 .undo-toast--visible { transform:translate(-50%) translateY(0); pointer-events:auto }
 .undo-toast__msg { font-size:var(--small); flex:1 }
 .undo-toast__btn { font-size:var(--small); font-family:inherit; font-weight:var(--bold); color:#7dd3fc; background:none; border:none; cursor:pointer; padding:.25rem .375rem; border-radius:4px; min-height:var(--min-touch); white-space:normal }
@@ -263,6 +263,7 @@ h2, h3 { font-size: var(--title); }
 }
 @media (max-width: 767px) {
   html:has(.app-tabs):not(:has(.tour)) { --nav-space: max(68px, 4.25rem); }
+  .wallet-keyboard .app-tabs { visibility: hidden; }
   .app-tabs {
     position: fixed; bottom: 0; inset-inline: 0; z-index: 40;
     padding: 0 var(--wallet-safe-right) var(--wallet-safe-bottom) var(--wallet-safe-left);
@@ -310,7 +311,7 @@ body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5r
   line-height: 1.22; letter-spacing: -.035em;
 }
 .empty-wallet { display: block; width: min(45%, 9rem); margin: .5rem auto; }
-.wallet-anim-wrapper { position: relative; }
+.balance-figures, .wallet-anim-wrapper { position: relative; }
 .wallet-section { display: flex; flex-direction: column-reverse; gap: var(--gap); }
 .wallet-section__header { color: var(--color-text-sub); font-size: .75rem; line-height: 1; }
 .wallet-visual { display: grid; gap: 1rem; }
@@ -355,11 +356,11 @@ body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5r
 }
 .wallet-overlay {
   position: absolute; inset: 0; z-index: 2; display: grid; align-items: center;
-  background: var(--paper, white); pointer-events: none; overflow: hidden;
+  grid-template-rows: minmax(0, 1fr); background: var(--paper, white); pointer-events: none; overflow: hidden;
   transition: opacity .34s ease .22s;
 }
 .wallet-overlay--fade { opacity: 0; }
-.wallet-overlay .note-group { max-width: 176px; }
+.wallet-overlay .wallet-section { min-height: max-content; }
 #spend-tray-slot { height: 1.6rem; font-size: var(--small); color: var(--color-primary-dk); }
 .btn--spend { margin-top: 1rem; font-size: 1.0625rem; }
 .wallet-options { display: flex; flex-wrap: wrap; justify-content: center; }
@@ -437,7 +438,7 @@ body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5r
   display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
 }
 .month-row { padding-block: 1rem .5rem; }
-.wallet-month-select { width: auto; max-width: 100%; margin-bottom: 0; color: var(--color-primary-dk); border: 0; }
+.wallet-month-select { width: auto; padding-inline: 0; max-width: 100%; margin-bottom: 0; color: var(--color-primary-dk); border: 0; }
 .review-total {
   padding-bottom: 1rem; color: var(--color-text-sub); border-bottom: 1px solid var(--color-border);
 }
@@ -516,4 +517,15 @@ button.setting-row::after, .settings-fold > summary::after, .review-summary summ
 body:has(.still) :is(button, summary::after, .undo-toast, input) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* A full set of nine denominations on short phones must leave room for the action. */
+@media (max-height: 675px) and (max-width: 430px) {
+  .home-page .container { padding-top: 0; }
+  .wallet-face:has(.coin-group:nth-child(4)) { padding-block: .5rem; }
+  .wallet-face:has(.coin-group:nth-child(4)) .wallet-section,
+  .wallet-face:has(.coin-group:nth-child(4)) .wallet-visual { gap: .5rem; }
+  .wallet-coins:has(:nth-child(4)) .coin-stack { width: min(100%, calc(var(--coin-size) * 1.06 + var(--layers, 0) * 3px)); }
+  .wallet-coins:has(:nth-child(4)) { row-gap: .375rem; }
+  .balance-card:has(.coin-group:nth-child(4)) .btn--spend { margin-top: .5rem; }
 }

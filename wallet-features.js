@@ -78,6 +78,19 @@ function bindWalletNavigation() {
   }
 }
 
+// On phones, avoid covering the active editor when the keyboard shrinks the visual viewport.
+function fitWalletKeyboard() {
+  const view = window.visualViewport;
+  const editing = document.activeElement?.matches('#app input:not([type=checkbox]):not([type=radio])');
+  document.documentElement.classList.toggle('wallet-keyboard',
+    !!editing && !!view && view.scale === 1 && window.innerHeight - view.height > 120);
+}
+if (typeof window !== 'undefined' && window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitWalletKeyboard);
+  document.addEventListener('focusin', fitWalletKeyboard);
+  document.addEventListener('focusout', fitWalletKeyboard);
+}
+
 // 支出画面だけに履歴を1つ追加する。履歴には金額やメモを保存しない。
 function beginSpendNavigation() {
   if (!history.state?.walletSpend) history.pushState({ walletSpend: true }, '');
@@ -213,9 +226,14 @@ function latestWalletPeriod(data) {
     !latest || period.yearMonth > latest.yearMonth ? period : latest, null);
 }
 
+function walletMonthLabel(month) {
+  const [year, number] = month.split('-');
+  return Number(year) + '年' + Number(number) + '月';
+}
+
 function fillWalletMonths(select, selected) {
   const periods = [...(appData?.periods || [])].sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
-  select.replaceChildren(...periods.map(period => new Option(period.yearMonth, period.id)));
+  select.replaceChildren(...periods.map(period => new Option(walletMonthLabel(period.yearMonth), period.id)));
   if (selected) select.value = selected;
 }
 

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = {
     "1.5.0": "c0bbed77cf3171b90e48fa98db7bd82f4c139676",
     "1.5.1": "185696126a37e5a723ce8e18cc413d321615bb68",
+    "1.5.2": "d03371fa3d6c33adaefe07f08615664563357ff6",
 }
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 

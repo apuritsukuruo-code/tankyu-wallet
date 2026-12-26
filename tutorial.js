@@ -201,7 +201,7 @@ const walletTour = (() => {
     const amount = byId('spend-amount-input');
     const fun = s.page.querySelector('[data-cat="fun"]');
     const submit = byId('spend-submit-btn');
-    const message = 'コンビニで350円のおやつを買ったとします。350円と入力してみよう！';
+    const message = 'おやつ代の350円を入力してみよう！';
     amount.placeholder = '350';
     highlight(s, 2, amount, message);
     function checkAmount(event) {

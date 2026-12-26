@@ -15,14 +15,46 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-eGwmgpk2FxWkxldtgt5i4h84ob/TZDls3Ru6UGNIGDA=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-rMig5AbDyy6MK/X8Y7E1kbXLVMwbS7Xs6juI5lUjzGQ=' 'sha256-0SocKs2QYKvlItw4iT2yAX90/DE1LB3GPaG6/klvPTU='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-lJtBV/tP1yuj/j8RYKy5DNuUzvAYKHKRq5OrSalNqqE=' 'sha256-n+3If2Bo2UMlxJm6I2fK/EmG7iOzm3zZX+twk1cutZo=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-XS64fmKCHcN92m6vudsfqUDPm3FFEYhtf5YKQs33UCQ=' 'sha256-RdMr0gmHIkOZndMvgr9YNmpbFVlTGA/FYux3HpEadpE=' 'sha256-EGqxrlxzNL0nbk6REyVq+ZzYaRjOOtr3/rRGzfFpzm0='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
     <!-- アプリ全体のスタイル -->
     <style>
-*,*:before,*:after{box-sizing:border-box;margin:0;padding:0}:root{--color-bg: #f5f7fa;--color-surface: #ffffff;--color-border: #d1d9e0;--color-primary: #2563eb;--color-primary-dk: #1d4ed8;--color-danger: #dc2626;--color-danger-dk: #b91c1c;--color-text: #1e293b;--color-text-sub: #64748b;--color-success: #16a34a;--radius: 8px;--radius-lg: 12px;--shadow: 0 1px 4px rgba(0, 0, 0, .08);--shadow-md: 0 4px 16px rgba(0, 0, 0, .12);--font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;--min-touch: 44px}html{font-size:100%}body{font-family:var(--font-sans);background:var(--color-bg);color:var(--color-text);line-height:1.6;min-height:100dvh}.loading-msg{padding:2rem;text-align:center;color:var(--color-text-sub)}.page{display:flex;flex-direction:column;min-height:100dvh}.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:1.5rem}.container{width:100%;max-width:480px;margin:0 auto;padding:1rem}.page-title{font-size:1.25rem;font-weight:700;color:var(--color-text);margin-bottom:.25rem}.page-subtitle{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.5rem}.app-header{background:var(--color-surface);border-bottom:1px solid var(--color-border);padding:.75rem 1rem;display:flex;align-items:center;gap:.5rem}.app-header__title{font-size:1rem;font-weight:700;color:var(--color-primary)}.field{margin-bottom:1.25rem}.category-field{border:0;min-width:0}.field__label{display:block;font-size:.875rem;font-weight:600;color:var(--color-text);margin-bottom:.375rem}.field__hint{font-size:.8125rem;color:var(--color-text-sub);margin-bottom:.375rem;display:block}.field__input{display:block;width:100%;min-height:var(--min-touch);padding:.625rem .75rem;font-size:1rem;font-family:inherit;color:var(--color-text);background:var(--color-surface);border:1.5px solid var(--color-border);border-radius:var(--radius);transition:border-color .15s;appearance:none}.field__input:focus{outline:3px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}.field__input--error{border-color:var(--color-danger)}.field__input--error:focus{outline-color:var(--color-danger)}.field__error{display:block;font-size:.8125rem;color:var(--color-danger);margin-top:.375rem}.error-summary{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:.875rem 1rem;margin-bottom:1.25rem}.error-summary__title{font-size:.9375rem;font-weight:700;color:var(--color-danger);margin-bottom:.375rem}.error-summary__list{list-style:disc;padding-left:1.25rem;font-size:.875rem;color:var(--color-danger)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:var(--min-touch);padding:.625rem 1.25rem;font-size:1rem;font-family:inherit;font-weight:600;border-radius:var(--radius);border:1.5px solid transparent;cursor:pointer;transition:background .15s,opacity .15s;text-decoration:none;white-space:nowrap}.btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.btn--primary{background:var(--color-primary);color:#fff;width:100%}.btn--primary:hover{background:var(--color-primary-dk)}.btn--danger{background:var(--color-danger);color:#fff}.btn--danger:hover{background:var(--color-danger-dk)}.btn--outline{background:transparent;color:var(--color-text-sub);border-color:var(--color-border)}.btn--outline:hover{background:var(--color-bg)}.btn-group{display:flex;gap:.75rem;flex-wrap:wrap}.setup-page{padding-top:2.5rem}.setup-page .container{display:flex;flex-direction:column;gap:0}.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:#1e40af;margin-bottom:1.25rem}.info-box p+p{margin-top:.375rem}.home-page{flex:1;display:flex;flex-direction:column}.home-page .container{display:flex;flex-direction:column;gap:1rem}.balance-card{text-align:center;padding:2rem 1.5rem}.balance-card__label{font-size:.875rem;color:var(--color-text-sub);margin-bottom:.5rem}.balance-card__amount{font-size:clamp(2rem,10vw,3rem);font-weight:800;color:var(--color-text);letter-spacing:-.02em}.balance-card__currency{font-size:1.25rem;font-weight:600;color:var(--color-text-sub);margin-left:.25rem}.coming-soon{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:var(--radius);padding:.875rem 1rem;font-size:.875rem;color:var(--color-success);text-align:center}.reset-section{margin-top:auto;padding-top:.5rem}.reset-section__title{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);margin-bottom:.5rem}.confirm-box{background:#fef2f2;border:1.5px solid var(--color-danger);border-radius:var(--radius);padding:1rem;margin-top:.75rem}.confirm-box__text{font-size:.875rem;color:var(--color-danger);margin-bottom:.75rem}.corruption-page{padding-top:2.5rem}.corruption-card{border-color:var(--color-danger);border-width:2px}.corruption-card__icon{font-size:2rem;margin-bottom:.75rem;display:block}.corruption-card__title{font-size:1.125rem;font-weight:700;color:var(--color-danger);margin-bottom:.5rem}.corruption-card__desc{font-size:.875rem;color:var(--color-text-sub);margin-bottom:1.25rem}.corruption-card__actions{display:flex;flex-direction:column;gap:.75rem}.app-tabs{display:flex;gap:.25rem;margin-top:.625rem}.app-tab{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-text-sub);font:inherit;font-size:.875rem;font-weight:600;padding:.375rem .75rem;cursor:pointer}.app-tab--active{color:var(--color-primary);border-bottom-color:var(--color-primary)}.app-tab:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-summary{display:flex;flex-direction:column;gap:1rem}.review-summary__title,.review-distribution__title,.review-feedback__title{color:var(--color-text);font-size:1rem;font-weight:700}.review-summary__lead,.review-caution,.review-empty{color:var(--color-text-sub);font-size:.875rem;line-height:1.6}.review-summary__lead strong{color:var(--color-text)}.review-distribution,.review-category-card,.review-candidates{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem}.review-feedback{display:flex;flex-direction:column;gap:.75rem}.review-feedback__cards{display:grid;gap:.75rem}.review-feedback__card{background:var(--color-surface);border:1px solid var(--color-border);border-left:4px solid var(--color-primary);border-radius:var(--radius);padding:.875rem}.review-feedback__card--satisfied{border-left-color:#16a34a}.review-feedback__card--insight{border-left-color:#d97706}.review-feedback__card--action,.review-feedback__card--insufficient{border-left-color:#64748b}.review-feedback__card-title{color:var(--color-text);font-size:.875rem;margin:0}.review-feedback__text{color:var(--color-text-sub);font-size:.8125rem;line-height:1.6;margin-top:.375rem}.review-bars{display:flex;flex-direction:column;gap:.75rem;margin-top:.75rem}.review-bar__label{display:flex;justify-content:space-between;gap:.75rem;font-size:.8125rem;color:var(--color-text);line-height:1.4}.review-bar__track{background:#e2e8f0;border-radius:99px;height:.625rem;margin-top:.25rem;overflow:hidden}.review-bar__fill{display:block;width:100%;height:.625rem;border:0;border-radius:inherit;background:#e2e8f0}.review-bar__fill::-webkit-progress-bar{background:#e2e8f0;border-radius:inherit}.review-bar__fill::-webkit-progress-value{border-radius:inherit}.review-bar__fill::-moz-progress-bar{border-radius:inherit}.review-bar__fill--value3::-webkit-progress-value{background:#16a34a}.review-bar__fill--value2::-webkit-progress-value{background:#d97706}.review-bar__fill--value1::-webkit-progress-value{background:#dc2626}.review-bar__fill--pending::-webkit-progress-value{background:#64748b}.review-bar__fill--value3::-moz-progress-bar{background:#16a34a}.review-bar__fill--value2::-moz-progress-bar{background:#d97706}.review-bar__fill--value1::-moz-progress-bar{background:#dc2626}.review-bar__fill--pending::-moz-progress-bar{background:#64748b}.review-categories{display:flex;flex-direction:column;gap:.625rem}.review-category-card{padding:.75rem}.review-category-card h4{color:var(--color-text);font-size:.875rem;margin:0}.review-category-card__amount{color:var(--color-text-sub);font-size:.8125rem;margin-top:.25rem}.review-category-card .review-bars{gap:.5rem}.review-category-card .review-bar__track{height:.5rem}.review-caution{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);color:#92400e;padding:.75rem}.review-candidates{border-left:4px solid #94a3b8}.review-candidates__title{color:var(--color-text);font-size:.875rem;margin:0}.review-candidates__note,.review-candidates__item{color:var(--color-text-sub);font-size:.8125rem;line-height:1.5;margin-top:.375rem}.settings-section{display:flex;flex-direction:column;gap:.75rem;margin-top:1.25rem}.settings-section__title{font-size:.9375rem;color:var(--color-text)}.settings-toggle{display:flex;align-items:center;gap:.625rem;min-height:var(--min-touch);font-size:.875rem;font-weight:600}.settings-toggle input{width:1.25rem;height:1.25rem;accent-color:var(--color-primary)}.settings-inline{display:flex;align-items:center;gap:.5rem}.settings-inline .field__input{flex:1}.settings-actions{display:flex;flex-wrap:wrap;gap:.5rem}.file-label{display:inline-flex;align-items:center;justify-content:center}.settings-message{color:var(--color-text-sub);font-size:.8125rem}.settings-message--error{color:var(--color-danger)}.feedback-section{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--color-border)}.feedback-section__description{color:var(--color-text-sub);font-size:.875rem}.feedback-section .btn:disabled{cursor:not-allowed;opacity:.5}.storage-update-notice{position:fixed;z-index:1100;left:1rem;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;max-width:480px;margin:auto;padding:.75rem 1rem;background:var(--color-text);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow-md);font-size:.8125rem}.storage-update-notice .btn{white-space:nowrap}.modal-backdrop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:1rem;background:#0f172a8c}.modal{width:min(100%,420px);max-height:calc(100dvh - 2rem);overflow:auto;background:var(--color-surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:1.25rem}.modal h2{font-size:1.125rem;margin-bottom:.625rem}.modal p{font-size:.875rem;color:var(--color-text-sub)}.import-summary{display:grid;grid-template-columns:1fr auto;gap:.375rem 1rem;margin:1rem 0;font-size:.875rem}.import-summary dd{font-weight:700}.modal-warning{background:#fffbeb;border:1px solid #fde68a;border-radius:var(--radius);padding:.625rem}.modal-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem}@media(max-width:360px){.app-header{align-items:flex-start;flex-direction:column}.settings-actions .btn{flex:1 1 100%}}@media(min-width:480px){.card{padding:2rem}.container{padding:1.5rem}.balance-card__amount{font-size:3rem}}@media(min-width:768px){.setup-page,.corruption-page{padding-top:4rem}.home-page .container{gap:1.5rem}}.wallet-section{padding:1.125rem 1rem 1rem}.wallet-section__header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem}.wallet-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);line-height:1.2}.wallet-badge{font-size:.6875rem;font-weight:700;padding:1px 7px;border-radius:99px;background:#fef3c7;color:#92400e;border:1.5px solid #fcd34d;white-space:nowrap;flex-shrink:0}.wallet-visual{display:flex;flex-direction:column;gap:.875rem}.wallet-notes{display:flex;flex-wrap:wrap;gap:1rem 1.25rem;align-items:flex-end}.wallet-divider{height:1px;background:var(--color-border);opacity:.6;margin:0}.wallet-coins{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-end}.wallet-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1rem 0 .5rem}.note-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.note-stack,.coin-stack{position:relative}.note-item,.coin-item{position:absolute}.note-stack--1{width:160px;height:76px}.note-stack--2{width:165px;height:80px}.note-stack--3{width:170px;height:84px}.note-stack--4{width:175px;height:88px}.note-stack--5{width:180px;height:92px}.note-stack--6{width:185px;height:96px}.note-item--denom-10000,.note-item--denom-5000,.note-item--denom-1000{width:160px}.note-item--offset-0{left:0;top:0}.note-item--offset-1{left:5px;top:4px}.note-item--offset-2{left:10px;top:8px}.note-item--offset-3{left:15px;top:12px}.note-item--offset-4{left:20px;top:16px}.note-item--offset-5{left:25px;top:20px}.note-item--z-1{z-index:1}.note-item--z-2{z-index:2}.note-item--z-3{z-index:3}.note-item--z-4{z-index:4}.note-item--z-5{z-index:5}.note-item--z-6{z-index:6}.note-item svg{width:160px;height:auto;display:block;border-radius:3px;box-shadow:0 1px 4px #271f192e;transition:box-shadow .15s}.coin-group{display:flex;flex-direction:column;align-items:flex-start;gap:.375rem}.coin-stack--denom-500{--coin-size: 52px}.coin-stack--denom-100{--coin-size: 44px}.coin-stack--denom-50{--coin-size: 40px}.coin-stack--denom-10{--coin-size: 46px}.coin-stack--denom-5{--coin-size: 42px}.coin-stack--denom-1{--coin-size: 38px}.coin-stack--1{width:var(--coin-size);height:var(--coin-size)}.coin-stack--2{width:calc(var(--coin-size) + 4px);height:calc(var(--coin-size) + 3px)}.coin-stack--3{width:calc(var(--coin-size) + 8px);height:calc(var(--coin-size) + 6px)}.coin-stack--4{width:calc(var(--coin-size) + 12px);height:calc(var(--coin-size) + 9px)}.coin-stack--5{width:calc(var(--coin-size) + 16px);height:calc(var(--coin-size) + 12px)}.coin-stack--6{width:calc(var(--coin-size) + 20px);height:calc(var(--coin-size) + 15px)}.coin-item--denom-500{width:52px;height:52px}.coin-item--denom-100{width:44px;height:44px}.coin-item--denom-50{width:40px;height:40px}.coin-item--denom-10{width:46px;height:46px}.coin-item--denom-5{width:42px;height:42px}.coin-item--denom-1{width:38px;height:38px}.coin-item--offset-0{left:0;top:0}.coin-item--offset-1{left:4px;top:3px}.coin-item--offset-2{left:8px;top:6px}.coin-item--offset-3{left:12px;top:9px}.coin-item--offset-4{left:16px;top:12px}.coin-item--offset-5{left:20px;top:15px}.coin-item--z-1{z-index:1}.coin-item--z-2{z-index:2}.coin-item--z-3{z-index:3}.coin-item--z-4{z-index:4}.coin-item--z-5{z-index:5}.coin-item--z-6{z-index:6}.coin-item svg{width:100%;height:100%;display:block}.denom-label{font-size:.6875rem;color:var(--color-text-sub);white-space:nowrap}.count-badge{background:#0f172ac7;color:#fff;font-size:.8125rem;font-weight:700;padding:2px 7px;border-radius:5px;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);position:absolute;top:4px;right:4px;z-index:99}.count-badge--coin{font-size:.75rem;padding:1px 5px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.spend-page{display:flex;flex-direction:column;min-height:100dvh}.spend-page .container{display:flex;flex-direction:column;gap:1rem;padding-top:1.25rem}.btn-back{background:none;border:none;color:var(--color-primary);font-size:.9375rem;font-family:inherit;cursor:pointer;padding:0;min-height:var(--min-touch);display:flex;align-items:center}.btn-back:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px;border-radius:4px}.balance-hint{font-size:.875rem;color:var(--color-text-sub)}.balance-hint strong{color:var(--color-text)}.field__required{color:var(--color-danger);margin-left:.2em}.field__optional{font-size:.8125rem;color:var(--color-text-sub);font-weight:400}.category-picker{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.375rem}.cat-btn{font-size:.875rem;font-family:inherit;font-weight:500;padding:.4375rem .875rem;border-radius:99px;border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;min-height:var(--min-touch);transition:background .12s,border-color .12s,color .12s}@media(hover:hover){.cat-btn:hover{border-color:var(--color-primary);color:var(--color-primary)}}.cat-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.cat-btn--selected{background:var(--color-surface);border-color:var(--color-primary);color:var(--color-primary-dk);font-weight:700}.btn--spend{width:100%;margin-top:1rem;font-size:1rem}.btn--sm{min-height:36px;font-size:.875rem;padding:.3125rem .875rem}.wallet-anim-wrapper{position:relative}.wallet-overlay{position:absolute;inset:0;z-index:10;border-radius:var(--radius-lg);overflow:hidden;opacity:1;transition:opacity .6s ease;pointer-events:none}.wallet-overlay--fade{opacity:0}.spend-tray{background:var(--color-surface);border:1px dashed var(--color-border);border-radius:var(--radius);padding:.875rem 1rem 1rem;opacity:1;transition:opacity .6s ease}.spend-tray__label{font-size:1rem;font-weight:700;color:var(--color-text);margin-bottom:.625rem}.spend-tray--fade{opacity:0}@media(prefers-reduced-motion:reduce){.wallet-overlay,.spend-tray{transition:none}}.history-section{margin-top:.25rem}.history-section__title{font-size:.9375rem;font-weight:700;color:var(--color-text);margin-bottom:.75rem}.history-date-group{margin-bottom:1rem}.history-date-group__date{font-size:.8125rem;font-weight:600;color:var(--color-text-sub);padding-bottom:.375rem;border-bottom:1px solid var(--color-border);margin-bottom:.375rem}.history-items{list-style:none;display:flex;flex-direction:column;gap:.125rem}.history-item{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius);padding:.625rem .75rem}.history-item__row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.history-item__time{font-size:.75rem;color:var(--color-text-sub);white-space:nowrap;min-width:2.75rem}.history-item__amount{font-size:1rem;font-weight:700;color:var(--color-text);white-space:nowrap}.history-item__category{font-size:.75rem;font-weight:600;padding:.1875rem .5625rem;border-radius:99px;white-space:nowrap;flex-shrink:0}.cat--essential{background:#eff6ff;color:#1d4ed8}.cat--fun{background:#f0fdf4;color:#15803d}.cat--memory{background:#faf5ff;color:#7e22ce}.cat--invest{background:#fff7ed;color:#c2410c}.history-item__actions{display:flex;gap:.375rem;margin-left:auto}.btn-action{font-size:.75rem;font-family:inherit;font-weight:500;padding:.25rem .625rem;border-radius:4px;border:1px solid var(--color-border);background:transparent;cursor:pointer;min-height:32px;transition:background .1s}.btn-action:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}.btn-action--edit{color:var(--color-primary);border-color:#bfdbfe}.btn-action--edit:hover{background:#eff6ff}.btn-action--delete{color:var(--color-danger);border-color:#fecaca}.btn-action--delete:hover{background:#fef2f2}.history-item__memo{font-size:.8125rem;color:var(--color-text-sub);margin-top:.25rem;line-height:1.4}.history-empty{font-size:.875rem;color:var(--color-text-sub);text-align:center;padding:1.5rem 0}.edit-area{margin-top:.625rem}.edit-form{background:#f8fafc;border:1px solid var(--color-border);border-radius:var(--radius);padding:.875rem;display:flex;flex-direction:column;gap:0}.edit-form .field{margin-bottom:.875rem}.edit-form .category-picker{gap:.375rem}.edit-form .cat-btn{font-size:.8125rem;padding:.3125rem .75rem;min-height:36px}.edit-form__note{font-size:.75rem;color:var(--color-text-sub);margin-bottom:.625rem}.edit-form__actions{margin-top:.25rem}.review-card{display:flex;flex-direction:column;gap:.875rem;border-left:4px solid var(--color-primary)}.review-card--rest{border-left-color:var(--color-text-sub);background:#f8fafc}.review-card__rest-title{font-size:.9375rem;font-weight:700;color:var(--color-text)}.review-card__rest-desc{font-size:.875rem;color:var(--color-text-sub)}.review-card__question{font-size:.9375rem;font-weight:600;color:var(--color-text);line-height:1.5}.review-card__memo-area{display:flex;flex-direction:column;gap:.375rem}.btn-memo-toggle{font-size:.8125rem;font-family:inherit;font-weight:500;color:var(--color-primary);background:none;border:none;padding:0;cursor:pointer;text-align:left;min-height:var(--min-touch);width:fit-content}.btn-memo-toggle:hover{text-decoration:underline}.btn-memo-toggle:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;border-radius:3px}.review-card__memo{font-size:.875rem;color:var(--color-text-sub);background:#f1f5f9;border-radius:var(--radius);padding:.5rem .75rem;line-height:1.5}.review-card__answers{display:flex;flex-direction:column;gap:.5rem}.review-ans-btn{width:100%;font-size:.9375rem;font-family:inherit;font-weight:500;padding:.6875rem 1rem;border-radius:var(--radius);border:1.5px solid var(--color-border);background:var(--color-surface);color:var(--color-text);cursor:pointer;text-align:left;min-height:var(--min-touch);transition:background .1s,border-color .1s,color .1s}.review-ans-btn:focus-visible{outline:3px solid var(--color-primary);outline-offset:2px}.review-ans-btn--positive{border-color:#bbf7d0;color:#15803d}.review-ans-btn--positive:hover{background:#f0fdf4;border-color:#86efac}.review-ans-btn--neutral{border-color:#fde68a;color:#92400e}.review-ans-btn--neutral:hover{background:#fffbeb;border-color:#fbbf24}.review-ans-btn--negative{border-color:#fecaca;color:var(--color-danger)}.review-ans-btn--negative:hover{background:#fef2f2;border-color:#f87171}.review-ans-btn--later{color:var(--color-text-sub);font-size:.875rem}.review-ans-btn--later:hover{background:#f8fafc}.review-card__remaining{font-size:.8125rem;color:var(--color-text-sub);text-align:right}.undo-toast{position:fixed;bottom:1.25rem;left:50%;transform:translate(-50%) translateY(120%);z-index:1000;display:flex;align-items:center;gap:.875rem;background:#1e293b;color:#f8fafc;border-radius:var(--radius);padding:.75rem 1rem;box-shadow:var(--shadow-md);min-width:240px;max-width:calc(100vw - 2rem);transition:transform .28s ease;pointer-events:none}.undo-toast--visible{transform:translate(-50%) translateY(0);pointer-events:auto}.undo-toast__msg{font-size:.875rem;flex:1}.undo-toast__btn{font-size:.875rem;font-family:inherit;font-weight:700;color:#7dd3fc;background:none;border:none;cursor:pointer;padding:.25rem .375rem;border-radius:4px;min-height:var(--min-touch);white-space:nowrap}.undo-toast__btn:hover{color:#bae6fd}.undo-toast__btn:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}@media(prefers-reduced-motion:reduce){.undo-toast{transition:none}}
-
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      :root {
+        --color-primary: #145dd7;
+        --color-primary-dk: #104cae;
+        --color-bg: #f3f6fa;
+        --color-surface: #fff;
+        --wallet-paper: #edf5ff;
+        --color-text: #142941;
+        --color-text-sub: #526781;
+        --color-border: #d3dfeb;
+        --color-success: #007967;
+        --color-warning: #9a530e;
+        --color-danger: #b72e3b;
+        --color-danger-dk: #8e2232;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", system-ui, "Noto Sans JP", sans-serif;
+        --caption: .8125rem;
+        --small: .875rem;
+        --body: 1rem;
+        --title: 1.125rem;
+        --medium: 550;
+        --bold: 700;
+        --leading: 1.55;
+        --unit: .25rem;
+        --gap: .75rem;
+        --gutter: clamp(16px, 5vw, 28px);
+        --section: 1.5rem;
+        --radius: 10px;
+        --radius-lg: 16px;
+        --shadow: 0 2px 4px #183c591c;
+        --shadow-md: 0 8px 32px #14294124;
+        --min-touch: 44px;
+        --action-height: 52px;
+        --speed: 180ms;
+      }
 </style>
     <link rel="stylesheet" href="./guide.css">
     <link rel="stylesheet" href="./wallet-features.css">
@@ -57,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 
 /**
  * データ構造のバージョン。
@@ -698,10 +730,9 @@ function generateReviewFeedback(state, periodId) {
   if (satisfiedFact) {
     result.cards.push({
       type: 'satisfied',
-      title: '満足が続いている支出傾向',
-      text: 'この期間の回答済み記録では、' + satisfiedFact.category + 'への支出は' +
-        satisfiedFact.answered + '件あり、そのうち' + satisfiedFact.satisfied + '件（' +
-        satisfiedFact.satisfiedPercent + '%）で翌日も満足していました。',
+      title: '満足した割合が高いカテゴリー',
+      text: satisfiedFact.category + 'の回答' + satisfiedFact.answered + '件中' +
+        satisfiedFact.satisfied + '件（' + satisfiedFact.satisfiedPercent + '%）が「満足している」でした。',
     });
   }
 
@@ -709,16 +740,15 @@ function generateReviewFeedback(state, periodId) {
   if (lowFact) {
     result.cards.push({
       type: 'insight',
-      title: '気づきになりそうな支出傾向',
-      text: 'この期間の回答済み記録では、' + lowFact.category + 'への支出' +
-        lowFact.answered + '件のうち' + lowFact.low + '件（' + lowFact.lowPercent +
-        '%）で、翌日の満足度が低くなっていました。記録を見返す際の手がかりの一つにできます。',
+      title: '満足度の低かったカテゴリー',
+      text: lowFact.category + 'の回答' + lowFact.answered + '件中' +
+        lowFact.low + '件（' + lowFact.lowPercent + '%）が「満足していない」でした。',
     });
   }
 
   result.cards.push({
     type: 'action',
-    title: '次に試せる小さな行動',
+    title: '回答を見返す',
     text: buildReviewActionText(getAnsweredTransactions(state, periodId)),
   });
 
@@ -784,7 +814,7 @@ function buildReviewActionText(answeredTransactions) {
   var midpoint = Math.floor(answeredTransactions.length / 2);
   var recentCount = answeredTransactions.length - midpoint;
   if (midpoint < 3 || recentCount < 3) {
-    return '次の支出でもカテゴリーと翌日の満足度を記録すると、同じ見方で傾向を確認できます。続けるかどうかは、自分に合う方法で選べます。';
+    return '6件に回答すると、支出を日付順に並べて前半と後半を比べられます。';
   }
 
   var older = answeredTransactions.slice(0, midpoint);
@@ -805,7 +835,7 @@ function buildReviewActionText(answeredTransactions) {
 
   return comparison + '以前は' + older.length + '件中' + olderLow + '件（' +
     olderPercent + '%）、最近は' + recent.length + '件中' + recentLow + '件（' +
-    recentPercent + '%）です。次の記録でも同じ視点で比べるかどうかを選べます。';
+    recentPercent + '%）です。';
 }
 
 function createReviewBucket(category) {
@@ -1228,18 +1258,6 @@ function importDataJson(raw) {
 /** 1金種ごとに個別表示する最大枚数。超えたら「×n」で表示 */
 const MAX_DISPLAY = 6;
 
-// 紙幣スタックのオフセット（奥に行くほど右・下にずれる）
-const NOTE_OFFSET_X = 5; // px
-const NOTE_OFFSET_Y = 4; // px
-
-// 硬貨スタックのオフセット
-const COIN_OFFSET_X = 4; // px
-const COIN_OFFSET_Y = 3; // px
-
-// CSS上での紙幣の表示サイズ（viewBox 320×152 を縮小）
-const NOTE_W = 160; // px
-const NOTE_H = 76;  // px (160 × 152/320)
-
 // ---- 紙幣デザイン設定 -----------------------------------------
 const BANKNOTE_CONFIG = {
   10000: {
@@ -1629,32 +1647,16 @@ function coinSVG(denom, stackIndex) {
  */
 function buildNoteGroupHtml(denom, count) {
   const displayCount = Math.min(count, MAX_DISPLAY);
-  const showBadge   = count > MAX_DISPLAY;
-
-  // コンテナサイズ（スタックのオフセット分を加算）
-  const stackW = NOTE_W + (displayCount - 1) * NOTE_OFFSET_X;
-  const stackH = NOTE_H + (displayCount - 1) * NOTE_OFFSET_Y;
-
   // 奥から手前の順に描画する（前の要素が後の要素に隠れないよう）
   let items = '';
   for (let i = displayCount - 1; i >= 0; i--) {
-    // i=0 が手前（オフセット0・最高z-index）、i=displayCount-1 が一番奥
-    const offsetX = i * NOTE_OFFSET_X;
-    const offsetY = i * NOTE_OFFSET_Y;
-    const zIndex  = displayCount - i;
+    // DOM順で最後の i=0 が手前。
     items += [
-      '<div class="note-item note-item--offset-' + i + ' note-item--denom-' + denom +
-      ' note-item--z-' + zIndex + '">',
+      '<div class="note-item note-item--offset-' + i + ' note-item--denom-' + denom + '">',
       banknoteSVG(denom, i),   // i=0=手前=明るい、i=大=奥=暗い
       '</div>',
     ].join('');
   }
-
-  // 枚数バッジ（MAX_DISPLAY超過時）
-  const badge = showBadge
-    ? '<div class="count-badge">'
-      + '\u00d7' + count + '</div>'  // ×
-    : '';
 
   // 金種ラベル（アクセシビリティ用のvisible label）
   const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
@@ -1663,7 +1665,6 @@ function buildNoteGroupHtml(denom, count) {
     '<div class="note-group" role="group" aria-label="' + label + '（紙幣）">',
     '<div class="note-stack note-stack--' + displayCount + '">',
     items,
-    badge,
     '</div>',
     '<p class="denom-label" aria-hidden="true">' + label + '</p>',
     '</div>',
@@ -1684,32 +1685,15 @@ function buildCoinGroupHtml(denom, count) {
   if (!c) return '';
 
   const displayCount = Math.min(count, MAX_DISPLAY);
-  const showBadge   = count > MAX_DISPLAY;
-  const coinSize    = c.d;  // CSS表示サイズ（px）
-
-  // コンテナサイズ
-  const stackW = coinSize + (displayCount - 1) * COIN_OFFSET_X;
-  const stackH = coinSize + (displayCount - 1) * COIN_OFFSET_Y;
-
   // 奥から手前の順に描画
   let items = '';
   for (let i = displayCount - 1; i >= 0; i--) {
-    const offsetX = i * COIN_OFFSET_X;
-    const offsetY = i * COIN_OFFSET_Y;
-    const zIndex  = displayCount - i;
     items += [
-      '<div class="coin-item coin-item--offset-' + i + ' coin-item--denom-' + denom +
-      ' coin-item--z-' + zIndex + '">',
+      '<div class="coin-item coin-item--offset-' + i + ' coin-item--denom-' + denom + '">',
       coinSVG(denom, i),
       '</div>',
     ].join('');
   }
-
-  const badge = showBadge
-    ? '<div class="count-badge count-badge--coin"'
-       + '>'
-      + '\u00d7' + count + '</div>'
-    : '';
 
   const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
 
@@ -1717,7 +1701,6 @@ function buildCoinGroupHtml(denom, count) {
     '<div class="coin-group" role="group" aria-label="' + label + '（硬貨）">',
     '<div class="coin-stack coin-stack--denom-' + denom + ' coin-stack--' + displayCount + '">',
     items,
-    badge,
     '</div>',
     '<p class="denom-label" aria-hidden="true">' + label + '</p>',
     '</div>',
@@ -1773,13 +1756,9 @@ function buildWalletHtml(dataOrAmount) {
     : '所持金がありません';
 
   return [
-    '<div class="wallet-section card">',
+    '<div class="wallet-section">',
 
-    // ヘッダー
-    '<div class="wallet-section__header">',
-    '<h2 class="wallet-section__title">金額のイメージ</h2>',
-    '<span class="wallet-badge" aria-hidden="true">学習用</span>',
-    '</div>',
+    '<div class="wallet-section__header">学習用</div>',
 
     // スクリーンリーダー向けテキスト（視覚的に非表示）
     '<p class="sr-only">' + srText + '</p>',
@@ -1789,10 +1768,6 @@ function buildWalletHtml(dataOrAmount) {
 
     hasNotes
       ? '<div class="wallet-notes">' + notesHtml + '</div>'
-      : '',
-
-    hasNotes && hasCoins
-      ? '<div class="wallet-divider"></div>'
       : '',
 
     hasCoins
@@ -1831,6 +1806,7 @@ function getAppRoot() {
  */
 function renderScreen(html) {
   getAppRoot().innerHTML = html;
+  getAppRoot().classList.toggle('still', !!appData?.settings?.reduceMotion);
   if (demoMode && !walletTour.active) addDemoBanner();
 }
 
@@ -1878,7 +1854,7 @@ function renderSpendScreen(balance, data = appData) {
       <header class="app-header">
         <button class="btn-back" type="button" id="spend-back-btn"
           aria-label="キャンセルしてホームへ戻る">
-          ← キャンセル
+          キャンセル
         </button>
         <h1 class="app-header__title">支出を記録</h1>
       </header>
@@ -1886,7 +1862,7 @@ function renderSpendScreen(balance, data = appData) {
       <div class="container">
 
         <p class="balance-hint" role="note">
-          残高: <strong id="balance-hint-amount"></strong>
+          今月の残高 <strong id="balance-hint-amount"></strong>
         </p>
 
         <div id="spend-error-summary" class="error-summary" role="alert"
@@ -1903,12 +1879,12 @@ function renderSpendScreen(balance, data = appData) {
               金額（円）<span class="field__required" aria-hidden="true">*</span>
             </label>
             <span class="field__hint" id="spend-amount-hint">
-              1〜${formattedBalance} 円の整数
+              1〜${formattedBalance}円
             </span>
             <input class="field__input" type="text" id="spend-amount-input"
               inputmode="numeric" autocomplete="off"
               aria-describedby="spend-amount-hint spend-amount-error"
-              aria-required="true" placeholder="例: 500"/>
+              aria-required="true" placeholder="0"/>
             <span class="field__error" id="spend-amount-error" role="alert" hidden></span>
           </div>
 
@@ -1931,7 +1907,7 @@ function renderSpendScreen(balance, data = appData) {
             <input class="field__input" type="text" id="spend-memo-input"
               autocomplete="off" maxlength="80"
               aria-describedby="spend-memo-error"
-              placeholder="例: コンビニ"/>
+              placeholder="例　おやつ"/>
             <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
           </div>
 
@@ -1969,7 +1945,15 @@ function renderHomeScreen(data, reviewState) {
   // also describes a funded wallet after the last yen has been spent.
   const unfunded = !getCurrentPeriod(data);
   const prior = unfunded && previousWalletMonth(data, new Date());
-  var walletHtml = unfunded ? '' : buildWalletHtml(balance);
+  const walletHtml = balance > 0 ? buildWalletHtml(balance) : `
+    <svg class="empty-wallet" viewBox="0 0 164 112" aria-hidden="true">
+      <path fill="#3375db" d="M16 36Q16 26 26 24L121 6Q131 4 131 15V56H16Z"/>
+      <path fill="white" stroke="#a4c6f3" stroke-width="2" d="M24 34L125 15V50H24Z"/>
+      <rect x="16" y="31" width="132" height="74" rx="13" fill="#9ec9ff" stroke="#2764be" stroke-width="2.5"/>
+      <rect x="23" y="38" width="118" height="60" rx="8" fill="none" stroke="#3773c6" stroke-dasharray="4 4"/>
+      <path d="M152 54H120a14 14 0 0 0 0 28h32Z" fill="#fff" stroke="#2764be" stroke-width="2.5"/>
+      <circle cx="121" cy="68" r="5" fill="#1a60ce"/>
+    </svg>`;
   const historyHtml = buildHistoryHtml(data.transactions, data);
   var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
 
@@ -1977,43 +1961,36 @@ function renderHomeScreen(data, reviewState) {
     <div class="page home-page" role="main">
 
       <header class="app-header">
-        <h1 class="app-header__title">今月の自由に使える金額</h1>
-        ${walletNavigation('home')}
+        <h1 class="app-header__title">${walletIcon('home')}Visual Wallet</h1>
+        ${walletNavigation('home', reviewState?.totalPending || 0)}
       </header>
 
       <div class="container">
 
-        ${reviewState?.totalPending && !demoMode ? `
-          <button class="wallet-review-link" id="home-pending-review" type="button">
-            未回答の振り返りを開く（${reviewState.totalPending}件）
-          </button>` : ''}
-
-        <!-- 残高カード -->
-        <div class="card balance-card" aria-label="今月の残高">
-          <p class="balance-card__label">今月の残高</p>
-          <p class="balance-card__amount" id="balance-amount"></p>
+        <section class="balance-card" aria-label="今月の残高">
+          <div class="wallet-face">
+            <p class="balance-card__label">今月の残高</p>
+            <p class="balance-card__amount" id="balance-amount"></p>
+            <div id="spend-tray-slot" role="status"></div>
+            <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">${walletHtml}</div>
+          </div>
           ${unfunded ? `
-            <p class="wallet-start-hint">${prior ? '今月、自由に使える金額を決めましょう。' : 'まずは財布にお金を入れてみましょう。'}</p>
+            <p class="wallet-start-hint">${prior ? '今月、自由に使える金額を決めましょう。' : '財布にお金を入れてみましょう。'}</p>
             ${prior?.maximum > 0 ? '<p class="wallet-carry-hint">' + escapeWalletHtml(prior.month) + ' の残高 ' + formatCurrency(prior.maximum) + '円を繰り越せます。</p>' : ''}
-            <button class="btn btn--primary btn--spend" id="open-add-funds" type="button">＋ 財布にお金を入れる</button>
-            <button class="btn btn--outline wallet-add-funds" id="spend-btn" type="button">支出を記録</button>
+            <button class="btn btn--primary btn--spend" id="open-add-funds" type="button">${walletIcon('add')}財布にお金を入れる</button>
+            <div class="wallet-options">
+              <button class="btn btn--outline wallet-add-funds" id="spend-btn" type="button">支出を記録</button>
+              <button class="btn btn--outline wallet-add-funds" id="home-tour" type="button">デモで試す</button>
+            </div>
           ` : `
             ${balance < 0 ? '<p class="wallet-start-hint" role="alert">支出が残高を超えています。支出履歴から金額を確認してください。</p>'
               : balance === 0 ? '<p class="wallet-start-hint">今月の残高を使い切りました。支出を振り返ってみましょう。</p>' : ''}
-            <button class="btn btn--primary btn--spend" type="button" id="spend-btn" ${balance <= 0 ? 'disabled' : ''}>支出を記録</button>
-            <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">＋ 自由費を追加</button>
+            <button class="btn btn--primary btn--spend" type="button" id="spend-btn" ${balance <= 0 ? 'disabled' : ''}>${walletIcon('pen')}支出を記録</button>
+            <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">${walletIcon('add')}自由費を追加</button>
           `}
-        </div>
+        </section>
         ${walletFundsDialog(unfunded)}
-
-        <!-- ウォレット表示（アニメーション用ラッパー付き） -->
-        <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">
-          ${walletHtml}
-        </div>
-
-        <!-- 支出トレイ（アニメーション時に挿入） -->
-        <div id="spend-tray-slot"></div>
-
+        ${reviewState?.totalPending && !demoMode ? pendingReviewLink(reviewState.totalPending, 'home-pending-review') : ''}
         ${reviewHtml}
 
         <!-- 支出履歴 -->
@@ -2054,7 +2031,14 @@ function renderHomeScreen(data, reviewState) {
 
 // ---- 振り返り画面 ----------------------------------------------
 
+function pendingReviewLink(count, id) {
+  return `<button class="wallet-review-link" id="${id}" type="button">
+    ${walletIcon('review')}振り返りが${count}件あります${walletIcon('next')}
+  </button>`;
+}
+
 function renderReviewScreen(data, periodId) {
+  const pending = getPendingReviews(data, new Date()).length;
   var summary = aggregateReview(data, periodId);
   var feedback = generateReviewFeedback(data, periodId);
 
@@ -2062,21 +2046,23 @@ function renderReviewScreen(data, periodId) {
     <div class="page review-page" role="main">
       <header class="app-header">
         <h1 class="app-header__title">振り返り</h1>
-        ${walletNavigation('review')}
+        ${walletNavigation('review', pending)}
       </header>
       <div class="container">
-        <label for="review-month" class="field__label">対象年月</label>
-        <select id="review-month" class="field__input wallet-month-select"></select>
+        ${pending ? pendingReviewLink(pending, 'review-pending') : ''}
         <section class="review-summary" aria-labelledby="review-summary-title">
-          <h2 class="review-summary__title" id="review-summary-title">この期間の記録</h2>
-          ${buildReviewSummaryHtml(summary, feedback)}
+          <div class="month-row">
+            <h2 id="review-summary-title">お金の使い方</h2>
+            <select id="review-month" aria-label="対象年月" class="field__input wallet-month-select"></select>
+          </div>
+          ${buildReviewSummaryHtml(summary, feedback, data)}
         </section>
       </div>
     </div>
   `);
 }
 
-function buildReviewSummaryHtml(summary, feedback) {
+function buildReviewSummaryHtml(summary, feedback, data) {
   var total = summary.total;
   var answered = total.count - total.satisfaction.pending;
   if (!total.count) {
@@ -2084,33 +2070,44 @@ function buildReviewSummaryHtml(summary, feedback) {
       '<p>支出を記録すると、翌日から使ったお金を振り返れます。</p>' +
       '<button type="button" class="btn btn--primary" id="review-home">ホームに戻る</button></div>';
   }
-  var html = [
-    '<p class="review-summary__lead">支出合計 <strong>' +
-      formatCurrency(total.amount) + '円</strong>・<strong>' + total.count + '件</strong></p>',
-    '<section class="review-distribution" aria-labelledby="review-distribution-title">',
-    '<h3 class="review-distribution__title" id="review-distribution-title">満足度の内訳</h3>',
-    buildDistributionHtml(total),
-    '</section>',
-  ];
+  const categories = summary.categories.filter(bucket => bucket.count);
+  const expenses = data.transactions.filter(tx => tx.deletedAt == null && tx.periodId === summary.periodId)
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+  return `
+    <p class="review-total">支出 ${total.count}件 <strong>${formatCurrency(total.amount)} 円</strong></p>
+    <section class="review-distribution" aria-labelledby="review-distribution-title">
+      <h3 id="review-distribution-title">満足度の内訳</h3>
+      <p>全${total.count}件のうち${answered}件に回答</p>
+      ${buildDistributionHtml(total)}
+    </section>
+    ${ratedSpending(data, expenses, 3, '満足した支出')}
+    ${ratedSpending(data, expenses, 1, '満足度の低かった支出')}
+    <section class="review-categories" aria-labelledby="review-categories-title">
+      <h3 id="review-categories-title">カテゴリー別</h3>
+      ${categories.map(buildCategorySummaryHtml).join('')}
+    </section>
+    ${feedback.status === 'ready' ? buildReviewFeedbackHtml(feedback) :
+      '<p class="review-note">5件に回答すると、この月の傾向を確認できます。</p>'}`;
+}
 
-  if (answered >= 3) {
-    html.push(buildCandidateHtml(summary.categories));
-  }
-
-  html.push(buildReviewFeedbackHtml(feedback));
-  html.push('<section class="review-categories" aria-labelledby="review-categories-title">');
-  html.push('<h3 class="review-distribution__title" id="review-categories-title">カテゴリー別</h3>');
-  for (var i = 0; i < summary.categories.length; i++) {
-    if (summary.categories[i].count) html.push(buildCategorySummaryHtml(summary.categories[i]));
-  }
-  html.push('</section>');
-  return html.join('');
+function ratedSpending(data, expenses, value, label) {
+  const list = expenses.filter(tx => {
+    const answer = getSatisfactionObj(tx);
+    return answer.status === 'answered' && answer.value === value;
+  });
+  if (!list.length) return '';
+  const rows = list.map(tx => `<li>
+    <span>${escapeWalletHtml(tx.localDate.slice(5).replace('-', '/'))}　${escapeWalletHtml(walletCategoryName(data, tx))}
+      ${tx.memo ? `<small>${escapeWalletHtml(tx.memo)}</small>` : ''}</span>
+    <strong>${formatCurrency(tx.amount)}円</strong>
+  </li>`).join('');
+  return `<details class="rated-list"><summary>${label}<span>${list.length}件</span></summary><ul>${rows}</ul></details>`;
 }
 
 function buildReviewFeedbackHtml(feedback) {
   var html = [
     '<section class="review-feedback" aria-labelledby="review-feedback-title">',
-    '<h2 class="review-feedback__title" id="review-feedback-title">あなたの振り返り</h2>',
+    '<h2 class="review-feedback__title" id="review-feedback-title">回答から見える傾向</h2>',
     '<div class="review-feedback__cards">',
   ];
 
@@ -2152,30 +2149,12 @@ function buildDistributionHtml(bucket) {
 }
 
 function buildCategorySummaryHtml(bucket) {
-  return [
-    '<article class="review-category-card" aria-labelledby="review-cat-' + escapeWalletHtml(bucket.id) + '">',
-    '<h4 id="review-cat-' + escapeWalletHtml(bucket.id) + '">' + escapeWalletHtml(bucket.category) + '</h4>',
-    '<p class="review-category-card__amount">' + formatCurrency(bucket.amount) + '円・' + bucket.count + '件</p>',
-    buildDistributionHtml(bucket),
-    '</article>',
-  ].join('');
-}
-
-function buildCandidateHtml(categories) {
-  var html = ['<aside class="review-candidates" aria-label="見直し候補">'];
-  html.push('<h3 class="review-candidates__title">見直し候補</h3>');
-  html.push('<p class="review-candidates__note">この期間の記録では、満足度1の回答があった支出を確認できます。</p>');
-  var hasCandidate = false;
-  for (var i = 0; i < categories.length; i++) {
-    if (categories[i].satisfaction.value1 > 0) {
-      hasCandidate = true;
-      html.push('<p class="review-candidates__item">' + escapeWalletHtml(categories[i].category) + '：' +
-        categories[i].satisfaction.value1 + '件</p>');
-    }
-  }
-  if (!hasCandidate) html.push('<p class="review-candidates__item">該当する記録はありません。</p>');
-  html.push('</aside>');
-  return html.join('');
+  return `<details class="review-category-card">
+    <summary>${escapeWalletHtml(bucket.category)}
+      <span>${bucket.count}件　${formatCurrency(bucket.amount)}円</span>
+    </summary>
+    ${buildDistributionHtml(bucket)}
+  </details>`;
 }
 
 // ---- 満足度確認セクション HTML 生成 ---------------------------------
@@ -2196,7 +2175,7 @@ function buildReviewSectionHtml(reviewState, data) {
     return [
       '<section class="review-section" aria-label="満足度の確認">',
       '  <div class="review-card review-card--rest card" role="note">',
-      '    <p class="review-card__rest-title">今日はここまでにしましょう ☕</p>',
+      '    <p class="review-card__rest-title">3件の振り返りが終わりました</p>',
       '    <p class="review-card__rest-desc">残り <strong>' + restCount + '</strong> 件は後で確認できます。</p>',
       '  </div>',
       '</section>',
@@ -2223,7 +2202,7 @@ function buildReviewSectionHtml(reviewState, data) {
  */
 function buildReviewCardHtml(tx, pendingCount, now, data) {
   var relDate  = formatRelativeDate(tx.localDate, now);
-  var question = relDate + 'の' + formatCurrency(tx.amount) + '円（' + walletCategoryName(data, tx) + '）の支出に、今も満足していますか？';
+  const question = relDate + 'の' + walletCategoryName(data, tx) + '、' + formatCurrency(tx.amount) + '円';
   var txId = escapeWalletHtml(tx.id);
 
   // 件数ラベル（2件以上のとき「他にN件」を表示）
@@ -2239,7 +2218,7 @@ function buildReviewCardHtml(tx, pendingCount, now, data) {
         '<div class="review-card__memo-area">',
         '  <button class="btn-memo-toggle" type="button" id="review-memo-toggle"',
         '          data-tx-id="' + txId + '" aria-expanded="false">',
-        '    メモを確認する ▾',
+        '    メモを見る',
         '  </button>',
         '  <p class="review-card__memo" id="review-card-memo" hidden',
         '     data-tx-id="' + txId + '"></p>',
@@ -2250,7 +2229,7 @@ function buildReviewCardHtml(tx, pendingCount, now, data) {
   return [
     '<div class="review-card card" id="review-card">',
 
-    '  <p class="review-card__question" id="review-card-q">' + escapeWalletHtml(question) + '</p>',
+    '  <p class="review-card__question" id="review-card-q">' + escapeWalletHtml(question) + '<br>今も満足していますか？</p>',
 
     memoHtml,
 
@@ -2271,7 +2250,7 @@ function buildReviewCardHtml(tx, pendingCount, now, data) {
     '    <button class="review-ans-btn review-ans-btn--negative" type="button"',
     '            data-review-action="answer" data-value="1"',
     '            data-tx-id="' + txId + '">',
-    '      満足していない・後悔している',
+    '      満足していない',
     '    </button>',
 
     '    <button class="review-ans-btn review-ans-btn--later" type="button"',
@@ -2304,7 +2283,7 @@ function buildHistoryHtml(transactions, data) {
   }
 
   if (active.length === 0) {
-    return '<p class="history-empty" role="note">まだ支出が記録されていません</p>';
+    return '<p class="history-empty" role="note">支出の記録はまだありません</p>';
   }
 
   // 新しい順にソート
@@ -2358,7 +2337,9 @@ function buildHistoryItemHtml(tx, data) {
   var timeStr = occurredDate.toLocaleTimeString('ja-JP', {
     hour: '2-digit', minute: '2-digit'
   });
-  var catKey = DEFAULT_WALLET_CATEGORIES.some(([id]) => id === tx.categoryId) ? tx.categoryId : 'other';
+  const rating = getSatisfactionObj(tx);
+  const status = rating.status === 'answered' ? '回答済み' :
+    new Date(tx.eligibleAt) <= new Date() ? '未回答' : '翌日から振り返り';
   var txId = escapeWalletHtml(tx.id);
   const actionLabel = escapeWalletHtml(tx.localDate + ' ' + timeStr + '、' + formatCurrency(tx.amount) + '円の支出を');
 
@@ -2367,19 +2348,17 @@ function buildHistoryItemHtml(tx, data) {
 
     // メイン行
     '<div class="history-item__row">',
-    '<span class="history-item__time">' + timeStr + '</span>',
+    '<div class="history-info"><span class="history-item__category">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
+    '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
+    '<span class="history-item__time">' + timeStr + ' · ' + status + '</span></div>',
     '<span class="history-item__amount">' + amountStr + '</span>',
-    '<span class="history-item__category cat--' + catKey + '">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
-    ' data-action="edit" data-tx-id="' + txId + '" aria-label="' + actionLabel + '編集">編集</button>',
+    ' data-action="edit" data-tx-id="' + txId + '" aria-label="' + actionLabel + '編集">' + walletIcon('pen') + '</button>',
     '<button class="btn-action btn-action--delete" type="button"',
-    ' data-action="delete" data-tx-id="' + txId + '" aria-label="' + actionLabel + '削除">削除</button>',
+    ' data-action="delete" data-tx-id="' + txId + '" aria-label="' + actionLabel + '削除">' + walletIcon('bin') + '</button>',
     '</div>',
     '</div>',
-
-    // メモ: placeholder（textContent で後から安全に設定）
-    '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
 
     // 編集フォーム展開エリア
     '<div class="edit-area" id="edit-area-' + txId + '" hidden></div>',
@@ -2625,6 +2604,7 @@ function showHomeScreen() {
   renderHomeScreen(appData, reviewState);
   bindHomeEvents();
   bindWalletFunds();
+  document.getElementById('home-tour')?.addEventListener('click', () => walletTour.start());
   document.getElementById('home-pending-review')?.addEventListener('click', () => { if (confirmWalletDiscard()) enterPendingReview(); });
 
   // アニメーションが予約されていれば実行
@@ -2893,6 +2873,17 @@ function showReviewScreen(periodId) {
   var period = appData.periods.find(item => item.id === periodId) || getCurrentPeriod(appData) || latestWalletPeriod(appData);
   renderReviewScreen(appData, period?.id);
   bindWalletNavigation();
+  document.getElementById('review-pending')?.addEventListener('click', () => {
+    if (!demoMode) return enterPendingReview();
+    sessionAnswerCount = 0;
+    sessionSkipped.clear();
+    showHomeScreen();
+    document.getElementById('review-card')?.scrollIntoView({ block: 'center' });
+  });
+  const title = document.querySelector('.review-page h1');
+  title.tabIndex = -1;
+  if (periodId) document.getElementById('review-month').focus();
+  else title.focus();
   document.getElementById('review-home')?.addEventListener('click', showHomeScreen);
   var select = document.getElementById('review-month');
   if (!period) {
@@ -3006,7 +2997,7 @@ function handleMemoToggle() {
   var willShow = memoEl.hidden;
   memoEl.hidden = !willShow;
   toggleEl.setAttribute('aria-expanded', willShow ? 'true' : 'false');
-  toggleEl.textContent = willShow ? 'メモを隠す ▴' : 'メモを確認する ▾';
+  toggleEl.textContent = willShow ? 'メモを閉じる' : 'メモを見る';
 }
 
 // ---- 編集 ---------------------------------------------------
@@ -3254,35 +3245,21 @@ function runSpendAnimation(spendAmount, oldBalance, newBalance) {
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
     !!appData.settings?.reduceMotion;
 
-  // 支出トレイを生成（静的SVGのみ、ユーザー入力なし）
-  var tray = document.createElement('div');
+  const tray = document.createElement('span');
   tray.className = 'spend-tray';
-
-  var labelEl = document.createElement('p');
-  labelEl.className = 'spend-tray__label';
-  labelEl.textContent = '\u2212' + formatCurrency(spendAmount) + '円';
-
-  var walletDiv = document.createElement('div');
-  walletDiv.innerHTML = buildWalletHtml(spendAmount); // 静的SVGのみ
-
-  tray.appendChild(labelEl);
-  tray.appendChild(walletDiv);
+  tray.textContent = formatCurrency(oldBalance) + '円 − ' + formatCurrency(spendAmount) + '円';
   traySlot.appendChild(tray);
-
-  if (reducedMotion) {
-    // モーション無効: 即時消去
-    setTimeout(function () { tray.remove(); }, 100);
-    return;
-  }
-
-  animateWalletChange(wrapper, oldBalance, tray);
+  setTimeout(() => tray.remove(), 1800);
+  if (reducedMotion) return;
+  animateWalletChange(wrapper, oldBalance);
 }
 
 // チュートリアルでも旧残高から新残高への切り替えを共用する。
-function animateWalletChange(wrapper, oldBalance, tray) {
+function animateWalletChange(wrapper, oldBalance) {
   // 旧ウォレットのオーバーレイを生成
   var overlay = document.createElement('div');
   overlay.className = 'wallet-overlay';
+  overlay.setAttribute('aria-hidden', 'true');
   overlay.innerHTML = buildWalletHtml(oldBalance); // 静的SVGのみ
   wrapper.appendChild(overlay);
 
@@ -3290,11 +3267,9 @@ function animateWalletChange(wrapper, oldBalance, tray) {
   requestAnimationFrame(function () {
     requestAnimationFrame(function () {
       overlay.classList.add('wallet-overlay--fade');
-      tray?.classList.add('spend-tray--fade');
 
       setTimeout(function () {
         if (overlay.parentNode) overlay.remove();
-        tray?.remove();
       }, 680);
     });
   });

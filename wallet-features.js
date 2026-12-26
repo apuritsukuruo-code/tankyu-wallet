@@ -7,7 +7,34 @@ let demoMode = false;
 let activeMonth = '';
 let loadedPrimary = null;
 
-function walletNavigation(current) {
+// Icons use the same 24-unit grid in the tab bar, headings and action rows.
+const walletPaths = {
+  home: 'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-4a2 2 0 0 0 0 4h4',
+  review: 'M4 4v16h17M9 15v-4m5 4V5m5 10V8',
+  settings: 'M10 2h4l.6 2.4 2.2 1.3 2.4-.7 2 3.5-1.8 1.8v3.4l1.8 1.8-2 3.5-2.4-.7-2.2 1.3L14 22h-4l-.6-2.4-2.2-1.3-2.4.7-2-3.5 1.8-1.8v-3.4L2.8 8.5l2-3.5 2.4.7 2.2-1.3z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0',
+  help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2.2c-1.4 1-2 1.2-2 2.8m0 3h.01',
+  add: 'M5 12h14M12 5v14',
+  pen: 'M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1z M14 6l4 4',
+  bin: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  tag: 'M3 3h9l10 10-9 9L3 12z M8 8h.01',
+  bell: 'M5 10a7 7 0 1 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7M10 21h4',
+  motion: 'M2 6h14M5 12h17M2 18h14',
+  feedback: 'M4 4h16a1 1 0 0 1 1 1v12H9l-6 4V5a1 1 0 0 1 1-1M8 9h8m-8 4h5',
+  play: 'M6 3v18l14-9z',
+  book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  install: 'M5 10H3v11h18V10h-2M12 15V2M7 7l5-5 5 5',
+  data: 'M3 4h18v5H3zM5 9v12h14V9M10 13h4',
+  update: 'M3 5v5h5M4 9a9 9 0 1 1 1 9M12 7v6l3 2',
+  next: 'M9 5l7 7-7 7',
+};
+
+function walletIcon(name) {
+  return `<svg class="wallet-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="${walletPaths[name]}"/></svg>`;
+}
+
+function walletNavigation(current, pending = appData ? getPendingReviews(appData, new Date()).length : 0) {
   const tabs = [
     ['home', 'ホーム'],
     ['review', '振り返り'],
@@ -16,8 +43,11 @@ function walletNavigation(current) {
   return '<nav class="app-tabs" aria-label="画面の切り替え">' +
     tabs.map(([page, label]) => {
       const active = page === current;
+      const badge = page === 'review' && pending
+        ? `<span class="tab-count"><span class="sr-only">回答待ち</span>${pending}<span class="sr-only">件</span></span>` : '';
       return '<button type="button" class="app-tab' + (active ? ' app-tab--active' : '') +
-        '" id="' + page + '-tab"' + (active ? ' aria-current="page"' : '') + '>' + label + '</button>';
+        '" id="' + page + '-tab"' + (active ? ' aria-current="page"' : '') + '>' +
+        '<span class="tab-symbol">' + walletIcon(page) + badge + '</span>' + label + '</button>';
     }).join('') + '</nav>';
 }
 
@@ -213,8 +243,9 @@ function showSettingsScreen() {
         ${walletNavigation('settings')}
       </header>
       <div class="container wallet-settings-grid">
-        <details class="card settings-fold">
-          <summary id="budget-settings-title">予算管理</summary>
+        <h2>お金の管理</h2>
+        <details class="settings-fold">
+          <summary id="budget-settings-title">${walletIcon('home')}予算管理<span>${period ? formatCurrency(period.opening) + '円' : '未設定'}</span></summary>
           <div class="settings-section">
             ${period ? `
               <dl class="wallet-budget-data">
@@ -227,8 +258,8 @@ function showSettingsScreen() {
             ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">財布にお金を入れる</button>'}
           </div>
         </details>
-        <details class="card settings-fold" id="wallet-category-settings">
-          <summary id="wallet-category-title">カテゴリー管理</summary>
+        <details class="settings-fold" id="wallet-category-settings">
+          <summary id="wallet-category-title">${walletIcon('tag')}カテゴリー管理<span></span></summary>
           <div class="settings-section">
             <form class="wallet-category-row" id="wallet-category-add" novalidate>
               <label class="field__label" for="wallet-category-name">新しいカテゴリー名</label>
@@ -242,19 +273,25 @@ function showSettingsScreen() {
             <button class="btn btn--outline" type="button" data-category-action="reset">初期カテゴリーに戻す</button>
           </div>
         </details>
-        <details class="card settings-fold" id="notification-settings">
-          <summary>振り返り通知</summary>
+        <h2>通知と表示</h2>
+        <details class="settings-fold" id="notification-settings">
+          <summary>${walletIcon('bell')}振り返り通知<span id="notification-state"></span></summary>
           <div class="settings-section wallet-pwa-panel" id="wallet-pwa-settings"></div>
         </details>
-        <section class="card settings-section guide-settings" aria-labelledby="display-settings-title">
-          <h2 id="display-settings-title">表示・操作設定</h2>
-          <button class="btn btn--outline" type="button" id="settings-tutorial">チュートリアルをもう一度体験する</button>
-          ${walletStandalone() ? '' : '<button class="btn btn--outline" type="button" id="wallet-install-help" aria-haspopup="dialog">ホーム画面への追加方法</button>'}
-          ${appData ? '<label class="settings-toggle"><input type="checkbox" id="reduce-motion-toggle">動きを減らす</label>' : ''}
-        </section>
+        <label class="setting-row">${walletIcon('motion')}動きを減らす<input type="checkbox" id="reduce-motion-toggle"></label>
+        <h2>サポート</h2>
+        <div class="guide-settings"></div>
+        <button class="setting-row" type="button" id="settings-tutorial">${walletIcon('play')}チュートリアルをもう一度見る</button>
+        ${walletStandalone() ? '' : `<button class="setting-row" type="button" id="wallet-install-help" aria-haspopup="dialog">${walletIcon('install')}ホーム画面への追加方法</button>`}
+        <details class="settings-fold">
+          <summary>${walletIcon('feedback')}ご意見・改善提案</summary>
+          <p class="settings-section" id="feedback-state"></p>
+        </details>
+        <h2>その他</h2>
+        <button class="setting-row" type="button" id="settings-demo">${walletIcon('play')}${demoMode ? 'デモを初期状態に戻す' : 'デモモードを試す'}</button>
         ${demoMode ? '' : `
-          <details class="card settings-fold">
-            <summary id="data-settings-title">データ管理</summary>
+          <details class="settings-fold">
+            <summary id="data-settings-title">${walletIcon('data')}データ管理</summary>
             <div class="settings-section">
               <p>JSONはバックアップ・復元用です。CSVはExcelやGoogleスプレッドシートでの閲覧・分析用です。</p>
               <div class="settings-actions">
@@ -287,15 +324,9 @@ function showSettingsScreen() {
                 </div>` : ''}
             </div>
           </details>`}
-        <section class="card settings-section" aria-labelledby="other-settings-title">
-          <h2 id="other-settings-title">その他</h2>
-          <p>デモではサンプルの予算と支出を使って操作を試せます。</p>
-          <button class="btn btn--outline" type="button" id="settings-demo">${demoMode ? 'デモを初期状態に戻す' : 'デモを試す'}</button>
-          <h3>ご意見・改善提案</h3>
-          <p id="feedback-state"></p>
-          <p>Visual Wallet バージョン ${APP_VERSION}</p>
-          <button class="btn btn--outline" id="wallet-release-history" type="button" aria-haspopup="dialog">アップデート履歴</button>
-        </section>
+        <button class="setting-row" id="wallet-release-history" type="button" aria-haspopup="dialog">
+          ${walletIcon('update')}アップデート履歴<span>Ver. ${APP_VERSION}</span>
+        </button>
         <p id="settings-message" class="settings-message" role="status"></p>
       </div>
     </div>`);
@@ -336,6 +367,7 @@ function bindWalletSettings() {
         motion.checked = !!previous;
         showSettingsMessage(saved.error, true);
       }
+      getAppRoot().classList.toggle('still', motion.checked);
     });
   }
 
@@ -466,8 +498,8 @@ function walletFundsDialog(unfunded) {
       <form id="add-funds-form" novalidate>
         <h2 id="add-funds-title">${unfunded ? '財布にお金を入れる' : '自由費を追加'}</h2>
         ${unfunded ? `
-          <p class="funds-intro">今月、自分が自由に使える<wbr>金額を入力してください。</p>
-          <p class="funds-saving">貯金したい金額があれば、<br>あらかじめ差し引いておきましょう。</p>
+          <p class="funds-intro">今月、自由に使える金額を入力します。</p>
+          <p class="funds-saving">貯金する分は先に引いておきましょう。</p>
         ` : `
         <dl class="wallet-budget-data">
           <dt>追加前の残高</dt><dd id="funds-before"></dd>
@@ -476,7 +508,7 @@ function walletFundsDialog(unfunded) {
         <div class="field">
           <label class="field__label" for="add-funds-input">${unfunded ? '今月入れる金額' : '追加する金額'}（円）</label>
           <input class="field__input" id="add-funds-input" inputmode="numeric" autocomplete="off"
-            aria-describedby="add-funds-error" placeholder="例: 5000" autofocus>
+            aria-describedby="add-funds-error" autofocus>
         </div>
         ${unfunded ? '<div id="rollover-fields"></div>' : ''}
         <p class="field__error" id="add-funds-error" role="alert" hidden></p>

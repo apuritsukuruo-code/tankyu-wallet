@@ -104,6 +104,7 @@ function renderPwaSettings() {
     if (!validNotificationTime(time.value)) { time.value = readPushPreferences().time; return; }
     try {
       storePushPreferences({ ...readPushPreferences(), time: time.value });
+      displayNotificationPreference(readPushPreferences());
       syncWalletPush();
     } catch { showWalletPushStatus('通知時刻を保存できませんでした。'); }
   });
@@ -207,11 +208,17 @@ function renderDeliveryReport() {
     report.test ? confirmed(report.test) + '・' + retry(report.test) : '予約テストなし';
 }
 
+function displayNotificationPreference(prefs) {
+  const state = document.getElementById('notification-state');
+  if (state) state.textContent = demoMode ? 'デモ中' : prefs.enabled ? 'オン · ' + prefs.time : 'オフ';
+}
+
 function showWalletPushStatus(message) {
   pushStatus = message;
   const label = document.getElementById('wallet-push-status');
   if (label) {
     const prefs = readPushPreferences();
+    displayNotificationPreference(prefs);
     label.textContent = prefs.removePending ? (message || '通知の解除を同期中です。') :
       walletPushBlock() || message || (prefs.enabled ? '通知は未同期です。' : '通知はオフです。');
   }

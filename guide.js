@@ -215,7 +215,14 @@ const walletGuide = (() => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn btn--outline guide-launch';
-    button.textContent = target.classList.contains('guide-settings') ? '使い方を見る' : '使い方';
+    if (target.classList.contains('guide-settings')) {
+      button.className = 'setting-row guide-launch';
+      button.innerHTML = walletIcon('book') + '使い方を見る';
+    } else {
+      button.setAttribute('aria-label', '使い方');
+      button.title = '使い方';
+      button.innerHTML = walletIcon('help');
+    }
     button.setAttribute('aria-haspopup', 'dialog');
     button.addEventListener('click', () => {
       if (target.closest('.home-page')) openHelp(button);

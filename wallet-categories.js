@@ -126,6 +126,7 @@ function bindWalletCategorySettings() {
   function render() {
     const categories = appData?.categories || defaultWalletCategories();
     const visible = categories.filter(category => !category.hidden);
+    panel.querySelector("#wallet-category-title span").textContent = visible.length + "種類";
     const hidden = categories.filter(category => category.hidden);
     const button = (action, label, disabled = false) =>
       '<button class="btn btn--outline" type="' + (action === 'rename' ? 'submit' : 'button') +

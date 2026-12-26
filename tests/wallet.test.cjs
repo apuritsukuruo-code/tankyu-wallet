@@ -522,7 +522,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
+    ['1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`
@@ -642,5 +642,41 @@ test('an unfunded wallet with custom categories survives save, reload and first 
     saved.ok && result.ok && validateImportData(restored).ok && restored.settings.reduceMotion &&
       restored.categories[1].name === '趣味' && calcBalance(restored) === 1000 &&
       getCurrentPeriod(restored).added === 0 && restored.periods.length === 1;
+  `), true);
+});
+
+test('undo rechecks the original month after editing and never persists an overdraft', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const d = createDefaultData(), date = new Date(2025, 2, 1);
+    const month = ensurePeriod(d, date, 1000);
+    ensurePeriod(d, new Date(2025, 3, 1), 5000);
+    const a = createTransaction(month.id, 400, 'fun', '', date);
+    const b = createTransaction(month.id, 500, 'fun', '', date);
+    b.deletedAt = date.toISOString();
+    d.transactions.push(a, b);
+    const undo = { type:'delete', txId:b.id };
+    let writes = 0;
+    const persist = () => { writes++; return {ok:true}; };
+    saveTransactionEdit(d, a.id, {amount:900,categoryId:'fun',memo:''}, date.toISOString(), persist);
+    const before = JSON.stringify(d);
+    !saveWalletUndo(d, undo, persist).ok && JSON.stringify(d) === before &&
+      writes === 1 && calcBalance(d, month.id) === 100;
+  `), true);
+});
+
+test('failed undo is atomic, exact-balance undo works once, spend undo still works', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const d = createDefaultData(), now = new Date();
+    const p = ensurePeriod(d, now, 500);
+    const tx = createTransaction(p.id, 500, 'fun', '', now);
+    tx.deletedAt = now.toISOString();
+    d.transactions.push(tx);
+    const action = {type:'delete',txId:tx.id}, before = JSON.stringify(d);
+    !saveWalletUndo(d, action, () => ({ok:false})).ok && JSON.stringify(d) === before &&
+      saveWalletUndo(d, action).ok && calcBalance(d) === 0 &&
+      !saveWalletUndo(d, action).ok && saveWalletUndo(d, {...action,type:'spend'}).ok &&
+      calcBalance(d) === 500;
   `), true);
 });

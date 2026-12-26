@@ -157,3 +157,17 @@ body:has(.guide-dialog[open]) { overflow: hidden; }
 .guide-notification-body p:empty { display: none; }
 .guide-notification-actions { display: grid; gap: .5rem; }
 .guide-notification-actions .btn { white-space: normal; }
+
+/* 文字を拡大しても見出しや操作ボタンをダイアログの幅に収める。 */
+.guide-panel { grid-template-columns: minmax(0, 1fr); }
+.guide-header, .guide-actions { flex-wrap: wrap; }
+.guide-header h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.guide-header .btn, .guide-actions .btn { white-space: normal; }
+.guide-content { overflow-wrap: anywhere; }
+@media (max-width: 360px), (max-height: 420px) {
+  .guide-header, .guide-actions { padding: .375rem .5rem; gap: .25rem; }
+  .guide-panel { overflow: auto; grid-template-rows: auto minmax(6rem, 1fr) auto; }
+  .guide-progress { flex-basis: 100%; order: -1; font-size: .875rem; }
+  .guide-actions { justify-content: space-between; }
+  .guide-header h2 { flex-basis: 100%; font-size: 1rem; }
+}

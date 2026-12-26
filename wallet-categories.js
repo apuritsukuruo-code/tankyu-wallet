@@ -153,6 +153,13 @@ function bindWalletCategorySettings() {
 
   function apply(change, source) {
     if (!source.isConnected) return;
+    // 並べ替えや他の行の保存で、入力中のカテゴリー名を消さない。
+    const drafts = [...list.querySelectorAll('input')].filter(input =>
+      input.value !== input.defaultValue &&
+      !(change.action === 'rename' && input.form.dataset.categoryId === change.id));
+    const dropsDraft = drafts.some(input => change.action === 'reset' ||
+      (change.action === 'delete' && input.form.dataset.categoryId === change.id));
+    if (dropsDraft && !window.confirm('保存していないカテゴリー名を破棄しますか？')) return;
     const data = appData || createDefaultData();
     const result = changeWalletCategories(data, change);
     if (result.error) { status.textContent = result.error; return; }
@@ -164,6 +171,12 @@ function bindWalletCategorySettings() {
     status.textContent = change.action === 'delete' && appData.categories.some(category => category.id === change.id)
       ? '使用履歴があるため非表示にしました。' : 'カテゴリー設定を保存しました。';
     render();
+    if (change.action !== 'reset') {
+      for (const input of drafts) {
+        const field = document.getElementById(input.id);
+        if (field) field.value = input.value;
+      }
+    }
     if (change.id) {
       const row = [...list.querySelectorAll('.wallet-category-row')].find(form => form.dataset.categoryId === change.id);
       const button = row?.querySelector('[data-category-action="' + change.action + '"]:not(:disabled)');

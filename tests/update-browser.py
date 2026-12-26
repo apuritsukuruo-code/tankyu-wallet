@@ -11,7 +11,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-PREVIOUS = "c0bbed77cf3171b90e48fa98db7bd82f4c139676"
+PREVIOUS = {
+    "1.5.0": "c0bbed77cf3171b90e48fa98db7bd82f4c139676",
+    "1.5.1": "185696126a37e5a723ce8e18cc413d321615bb68",
+}
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 
 
@@ -76,7 +79,7 @@ MOCK_PUSH = """(() => {
 })();"""
 
 
-def check(ctx, server, current, standalone):
+def check(ctx, server, current, standalone, previous_version):
     url = f"http://127.0.0.1:{server.server_port}/"
     ctx.add_init_script(MOCK_PUSH)
     page = ctx.pages[0]
@@ -91,7 +94,7 @@ def check(ctx, server, current, standalone):
     assert page.evaluate("walletStandalone()") == standalone
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    assert page.evaluate("APP_VERSION") == "1.5.0"
+    assert page.evaluate("APP_VERSION") == previous_version
     assert page.evaluate("""() => {
       const data = createDefaultData(), now = new Date(), p = ensurePeriod(data, now, 12345);
       const tx = createTransaction(p.id, 110, 'fun', 'saved', now);
@@ -119,6 +122,7 @@ def check(ctx, server, current, standalone):
     wait(page, f"APP_VERSION === '{CURRENT_VERSION}' && appData !== null")
     assert page.evaluate(data) == before
     page.evaluate("showSettingsScreen()")
+    page.click("#notification-settings summary")
     wait(page, "document.getElementById('wallet-delivery').innerText.includes('予約済み')")
     assert "1件" in page.inner_text("#wallet-delivery")
     page.click("#wallet-alarm-test")
@@ -126,6 +130,7 @@ def check(ctx, server, current, standalone):
     reserved = page.evaluate("pushReport.test.at")
     page.reload()
     page.evaluate("showSettingsScreen()")
+    page.click("#notification-settings summary")
     page.click("#wallet-resync")
     wait(page, f"pushReport?.test?.at === {reserved}")
     assert page.evaluate(data) == before
@@ -152,30 +157,32 @@ def check(ctx, server, current, standalone):
       localStorage.setItem('mock-report', JSON.stringify(report));
       showSettingsScreen();
     }""")
+    page.click("#notification-settings summary")
     wait(page, "document.getElementById('wallet-alarm-result').innerText.includes('BadWebPushTopic')")
     assert "Apple HTTP 400" in page.inner_text("#wallet-alarm-result")
     assert "配信サービス受理済み（Apple HTTP 201）" in page.inner_text("#wallet-delivery")
     assert not errors, errors
-    print("Update passed", "installed PWA" if standalone else "browser")
+    print("Update passed", previous_version, "to", CURRENT_VERSION, "installed PWA" if standalone else "browser")
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         old, new = Path(tmp) / "old", Path(tmp) / "new"
-        prepare_site(old, PREVIOUS)
         prepare_site(new)
         with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
-                for standalone in [False, True]:
-                    server.site = old
-                    ctx = pw.chromium.launch_persistent_context(
-                        Path(tmp) / str(standalone), executable_path=shutil.which("chromium"),
-                        headless=True, timezone_id="Asia/Tokyo", args=["--disable-background-networking"],
-                    )
-                    try:
-                        check(ctx, server, new, standalone)
-                    finally:
-                        ctx.close()
+                for version, revision in PREVIOUS.items():
+                    prepare_site(old, revision)
+                    for standalone in [False, True]:
+                        server.site = old
+                        ctx = pw.chromium.launch_persistent_context(
+                            Path(tmp) / version / str(standalone), executable_path=shutil.which("chromium"),
+                            headless=True, timezone_id="Asia/Tokyo", args=["--disable-background-networking"],
+                        )
+                        try:
+                            check(ctx, server, new, standalone, version)
+                        finally:
+                            ctx.close()
             finally:
                 server.shutdown()

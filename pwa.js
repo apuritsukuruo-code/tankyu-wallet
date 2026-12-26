@@ -78,8 +78,6 @@ function renderPwaSettings() {
     ({ granted: '許可済み', denied: '拒否', default: '未確認' })[Notification.permission];
   const reason = walletPushBlock();
   container.innerHTML = `
-    ${walletStandalone() ? '' : '<button class="btn btn--outline" type="button" id="wallet-install-help" aria-haspopup="dialog">ホーム画面への追加方法</button>'}
-    <h2>振り返り通知</h2>
     <p>通知の許可状況 ${permission}</p>
     <label for="wallet-notification-time">翌日の通知時刻</label>
     <input class="field__input" type="time" id="wallet-notification-time" ${demoMode ? 'disabled' : ''}>
@@ -100,8 +98,6 @@ function renderPwaSettings() {
       <summary>通知が届かない場合</summary>
       <p>端末の通知設定や集中モードを確認してください。オフライン中の変更は再接続後に同期されます。予定時刻を大幅に過ぎた通知は送信しません。iPhone・iPadではホーム画面に追加したアプリが必要です。</p>
     </details>`;
-  const installHelp = container.querySelector('#wallet-install-help');
-  installHelp?.addEventListener('click', () => openWalletInstallGuide(installHelp));
   const time = container.querySelector('#wallet-notification-time');
   time.value = prefs.time;
   time.addEventListener('change', () => {

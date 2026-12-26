@@ -21,10 +21,50 @@ function walletNavigation(current) {
     }).join('') + '</nav>';
 }
 
+// 入力済みの値だけを確認する。プログラムで設定した編集前の値は除く。
+function walletHasChanges() {
+  const fields = document.querySelectorAll('#spend-form input, .edit-form input, .wallet-category-row input, #add-funds-dialog[open] input:not([type="radio"])');
+  return [...fields].some(field => field.value !== field.defaultValue) ||
+    !!document.querySelector('#spend-form [aria-pressed="true"], .edit-form [aria-pressed="true"]:not([data-original]), #add-funds-dialog[open] input:checked');
+}
+
+function confirmWalletDiscard() {
+  return !walletHasChanges() || window.confirm('入力中の内容を破棄して移動しますか？');
+}
+
 function bindWalletNavigation() {
-  document.getElementById('home-tab')?.addEventListener('click', showHomeScreen);
-  document.getElementById('review-tab')?.addEventListener('click', () => showReviewScreen());
-  document.getElementById('settings-tab')?.addEventListener('click', showSettingsScreen);
+  const screens = { 'home-tab': showHomeScreen, 'review-tab': showReviewScreen, 'settings-tab': showSettingsScreen };
+  for (const [id, open] of Object.entries(screens)) {
+    const tab = document.getElementById(id);
+    tab?.addEventListener('click', () => {
+      if (tab.hasAttribute('aria-current') || !confirmWalletDiscard()) return;
+      // 月替わりのための自動再描画が保留中でも、明示した画面には移動できる。
+      if (activeMonth !== getLocalYearMonth()) {
+        resetWalletSession();
+        showHomeScreen();
+      }
+      open();
+    });
+  }
+}
+
+// 支出画面だけに履歴を1つ追加する。履歴には金額やメモを保存しない。
+function beginSpendNavigation() {
+  if (!history.state?.walletSpend) history.pushState({ walletSpend: true }, '');
+}
+
+function closeSpendScreen() {
+  showHomeScreen();
+  if (history.state?.walletSpend) history.back();
+}
+
+function onSpendHistoryChange() {
+  if (history.state?.walletSpend || !document.querySelector('.spend-page') || walletTour.active) return;
+  if (document.querySelector('dialog[open]') || !confirmWalletDiscard()) {
+    beginSpendNavigation();
+    return;
+  }
+  showHomeScreen();
 }
 
 function resetWalletSession() {
@@ -41,6 +81,8 @@ function refreshWalletMonth() {
   const month = getLocalYearMonth();
   if (!activeMonth || activeMonth === month ||
       document.getElementById('import-confirm-btn')) return false;
+  // 自動の月切り替えで下書きや入力中のダイアログを破棄しない。
+  if (walletHasChanges() || document.querySelector('#add-funds-dialog[open]')) return true;
   resetWalletSession();
   if (demoMode) startWalletDemo();
   else if (appData) showHomeScreen();
@@ -171,69 +213,80 @@ function showSettingsScreen() {
         ${walletNavigation('settings')}
       </header>
       <div class="container wallet-settings-grid">
-        <section class="card settings-section" aria-labelledby="budget-settings-title">
-          <h2 id="budget-settings-title">予算管理</h2>
-          ${period ? `
-            <dl class="wallet-budget-data">
-              <dt>今月の予算</dt><dd>${formatCurrency(period.opening)} 円</dd>
-              <dt>繰り越した残高</dt><dd>${formatCurrency(period.carryover)} 円</dd>
-              <dt>追加した自由費</dt><dd>${formatCurrency(period.added)} 円</dd>
-              <dt>今月利用できる合計</dt><dd>${formatCurrency(period.opening + period.carryover + period.added)} 円</dd>
-            </dl>
-            <p>次の月の予算設定で、残高をいくら繰り越すか選べます。</p>
-          ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">財布にお金を入れる</button>'}
-        </section>
-        <section class="card settings-section" id="wallet-category-settings" aria-labelledby="wallet-category-title">
-          <h2 id="wallet-category-title">カテゴリー管理</h2>
-          <form class="wallet-category-row" id="wallet-category-add" novalidate>
-            <label class="field__label" for="wallet-category-name">新しいカテゴリー名</label>
-            <div class="wallet-category-name">
-              <input class="field__input" type="text" id="wallet-category-name" maxlength="80" autocomplete="off">
-              <button class="btn btn--outline" type="submit">追加</button>
-            </div>
-          </form>
-          <p id="wallet-category-status" class="settings-message" role="status"></p>
-          <ul id="wallet-category-list" class="wallet-category-list"></ul>
-          <button class="btn btn--outline" type="button" data-category-action="reset">初期カテゴリーに戻す</button>
-        </section>
+        <details class="card settings-fold">
+          <summary id="budget-settings-title">予算管理</summary>
+          <div class="settings-section">
+            ${period ? `
+              <dl class="wallet-budget-data">
+                <dt>今月の予算</dt><dd>${formatCurrency(period.opening)} 円</dd>
+                <dt>繰り越した残高</dt><dd>${formatCurrency(period.carryover)} 円</dd>
+                <dt>追加した自由費</dt><dd>${formatCurrency(period.added)} 円</dd>
+                <dt>今月利用できる合計</dt><dd>${formatCurrency(period.opening + period.carryover + period.added)} 円</dd>
+              </dl>
+              <p>次の月の予算設定で、残高をいくら繰り越すか選べます。</p>
+            ` : '<button class="btn btn--outline" type="button" id="open-budget-setup">財布にお金を入れる</button>'}
+          </div>
+        </details>
+        <details class="card settings-fold" id="wallet-category-settings">
+          <summary id="wallet-category-title">カテゴリー管理</summary>
+          <div class="settings-section">
+            <form class="wallet-category-row" id="wallet-category-add" novalidate>
+              <label class="field__label" for="wallet-category-name">新しいカテゴリー名</label>
+              <div class="wallet-category-name">
+                <input class="field__input" type="text" id="wallet-category-name" maxlength="80" autocomplete="off">
+                <button class="btn btn--outline" type="submit">追加</button>
+              </div>
+            </form>
+            <p id="wallet-category-status" class="settings-message" role="status"></p>
+            <ul id="wallet-category-list" class="wallet-category-list"></ul>
+            <button class="btn btn--outline" type="button" data-category-action="reset">初期カテゴリーに戻す</button>
+          </div>
+        </details>
+        <details class="card settings-fold" id="notification-settings">
+          <summary>振り返り通知</summary>
+          <div class="settings-section wallet-pwa-panel" id="wallet-pwa-settings"></div>
+        </details>
         <section class="card settings-section guide-settings" aria-labelledby="display-settings-title">
           <h2 id="display-settings-title">表示・操作設定</h2>
           <button class="btn btn--outline" type="button" id="settings-tutorial">チュートリアルをもう一度体験する</button>
+          ${walletStandalone() ? '' : '<button class="btn btn--outline" type="button" id="wallet-install-help" aria-haspopup="dialog">ホーム画面への追加方法</button>'}
           ${appData ? '<label class="settings-toggle"><input type="checkbox" id="reduce-motion-toggle">動きを減らす</label>' : ''}
         </section>
         ${demoMode ? '' : `
-          <section class="card settings-section" aria-labelledby="data-settings-title">
-            <h2 id="data-settings-title">データ管理</h2>
-            <p>JSONはバックアップ・復元用です。CSVはExcelやGoogleスプレッドシートでの閲覧・分析用です。</p>
-            <div class="settings-actions">
-              <button class="btn btn--outline" type="button" id="export-json-btn" ${appData ? '' : 'disabled'}>JSONを書き出す</button>
-              <button class="btn btn--outline" type="button" id="import-json-btn">JSONを読み込む</button>
-              <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+          <details class="card settings-fold">
+            <summary id="data-settings-title">データ管理</summary>
+            <div class="settings-section">
+              <p>JSONはバックアップ・復元用です。CSVはExcelやGoogleスプレッドシートでの閲覧・分析用です。</p>
+              <div class="settings-actions">
+                <button class="btn btn--outline" type="button" id="export-json-btn" ${appData ? '' : 'disabled'}>JSONを書き出す</button>
+                <button class="btn btn--outline" type="button" id="import-json-btn">JSONを読み込む</button>
+                <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+              </div>
+              ${appData ? `
+                <form id="csv-form">
+                  <label class="field__label" for="csv-scope">CSVの出力範囲</label>
+                  <select class="field__input" id="csv-scope">
+                    <option value="current">今月のデータ</option>
+                    <option value="month">指定した月のデータ</option>
+                    <option value="all">すべての月のデータ</option>
+                  </select>
+                  <div id="csv-month-field" hidden>
+                    <label class="field__label" for="csv-month">対象年月</label>
+                    <select class="field__input" id="csv-month" disabled></select>
+                  </div>
+                  <button class="btn btn--outline" type="submit">CSVを書き出す</button>
+                </form>
+                <button class="btn btn--danger" type="button" id="reset-step1-btn">全データを削除</button>
+                <div class="confirm-box" id="confirm-box" role="group" aria-label="全データの削除を確認" hidden>
+                  <p class="confirm-box__text">保存した全月の予算、支出履歴、満足度が消えます。この操作は元に戻せません。必要なデータは先にJSONでバックアップしてください。</p>
+                  <p class="field__error" role="alert" id="reset-error" hidden></p>
+                  <div class="btn-group">
+                    <button class="btn btn--outline" type="button" id="reset-cancel-btn">キャンセル</button>
+                    <button class="btn btn--danger" type="button" id="reset-confirm-btn">全データを削除する</button>
+                  </div>
+                </div>` : ''}
             </div>
-            ${appData ? `
-              <form id="csv-form">
-                <label class="field__label" for="csv-scope">CSVの出力範囲</label>
-                <select class="field__input" id="csv-scope">
-                  <option value="current">今月のデータ</option>
-                  <option value="month">指定した月のデータ</option>
-                  <option value="all">すべての月のデータ</option>
-                </select>
-                <div id="csv-month-field" hidden>
-                  <label class="field__label" for="csv-month">対象年月</label>
-                  <select class="field__input" id="csv-month" disabled></select>
-                </div>
-                <button class="btn btn--outline" type="submit">CSVを書き出す</button>
-              </form>
-              <button class="btn btn--danger" type="button" id="reset-step1-btn">全データを削除</button>
-              <div class="confirm-box" id="confirm-box" role="group" aria-label="全データの削除を確認" hidden>
-                <p class="confirm-box__text">保存した全月の予算、支出履歴、満足度が消えます。この操作は元に戻せません。必要なデータは先にJSONでバックアップしてください。</p>
-                <p class="field__error" role="alert" id="reset-error" hidden></p>
-                <div class="btn-group">
-                  <button class="btn btn--outline" type="button" id="reset-cancel-btn">キャンセル</button>
-                  <button class="btn btn--danger" type="button" id="reset-confirm-btn">全データを削除する</button>
-                </div>
-              </div>` : ''}
-          </section>`}
+          </details>`}
         <section class="card settings-section" aria-labelledby="other-settings-title">
           <h2 id="other-settings-title">その他</h2>
           <p>デモではサンプルの予算と支出を使って操作を試せます。</p>
@@ -243,7 +296,6 @@ function showSettingsScreen() {
           <p>Visual Wallet バージョン ${APP_VERSION}</p>
           <button class="btn btn--outline" id="wallet-release-history" type="button" aria-haspopup="dialog">アップデート履歴</button>
         </section>
-        <section class="card settings-section wallet-pwa-panel" id="wallet-pwa-settings" aria-label="アプリと振り返り通知"></section>
         <p id="settings-message" class="settings-message" role="status"></p>
       </div>
     </div>`);
@@ -254,11 +306,14 @@ function showSettingsScreen() {
 
 function bindWalletSettings() {
   document.getElementById('open-budget-setup')?.addEventListener('click', () => {
+    if (!confirmWalletDiscard()) return;
     showHomeScreen();
     document.getElementById('open-add-funds').click();
   });
-  document.getElementById('settings-demo').addEventListener('click', startWalletDemo);
+  document.getElementById('settings-demo').addEventListener('click', () => { if (confirmWalletDiscard()) startWalletDemo(); });
   document.getElementById('settings-tutorial').addEventListener('click', () => walletTour.start());
+  const installHelp = document.getElementById('wallet-install-help');
+  installHelp?.addEventListener('click', () => openWalletInstallGuide(installHelp));
   bindWalletCategorySettings();
   const history = document.getElementById('wallet-release-history');
   history.addEventListener('click', () => openWalletReleaseDialog('history'));
@@ -397,6 +452,7 @@ function addDemoBanner() {
   banner.className = 'wallet-demo-banner';
   banner.innerHTML = '<strong>デモモード</strong><button class="btn btn--outline" type="button">通常モードに戻る</button>';
   banner.querySelector('button').addEventListener('click', () => {
+    if (!confirmWalletDiscard()) return;
     resetWalletSession();
     demoMode = false;
     init();
@@ -454,7 +510,7 @@ function bindWalletFunds() {
   const preview = !period && bindCarryover(input);
   let opening = 0;
   launcher.addEventListener('click', () => {
-    if (refreshWalletMonth() || dialog.open) return;
+    if (dialog.open || !confirmWalletDiscard() || refreshWalletMonth()) return;
     opening++;
     form.reset();
     error.hidden = true;
@@ -481,7 +537,8 @@ function bindWalletFunds() {
     confirm.disabled = false;
   }
   function submit(ticket) {
-    if (!dialog.isConnected || !dialog.open || opening !== ticket || refreshWalletMonth()) return;
+    if (!dialog.isConnected || !dialog.open || opening !== ticket) return;
+    if (activeMonth !== getLocalYearMonth()) return fail('月が替わりました。キャンセルして、今月の金額を入力し直してください。');
     const now = new Date();
     if (getCurrentPeriod(appData, now) !== period) {
       dialog.close();

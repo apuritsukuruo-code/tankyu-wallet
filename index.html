@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-LWHvUdo/sZrZvqEGVAMMHEUps/4ZiWZcssbdf4fJHXg=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-eayTQFhRHG0esZGhDfkwOWDx7JHkZAcBf+v3b7R7NJY=' 'sha256-HSaIzmduy8lPzkAMcANo80goqUpAZkuTFku7I7bXhYQ='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-eGwmgpk2FxWkxldtgt5i4h84ob/TZDls3Ru6UGNIGDA=' 'sha256-XSmgwKWU8CRzXsR3+FcsjLpMv1tkqZV1MtfcQGxjIcI=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-edqpetoDnJ2g0Jf/rMIEVCg8htm3iGfKA2Y1i9PWq2A=' 'sha256-rMig5AbDyy6MK/X8Y7E1kbXLVMwbS7Xs6juI5lUjzGQ=' 'sha256-0SocKs2QYKvlItw4iT2yAX90/DE1LB3GPaG6/klvPTU='; style-src 'self' 'sha256-j8YdWNnJZJU6EB/ZtzhKKUNAOMNh3utj+qqrml9Q8mg='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -57,7 +57,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 /**
  * データ構造のバージョン。
@@ -1970,7 +1970,7 @@ function renderHomeScreen(data, reviewState) {
   const unfunded = !getCurrentPeriod(data);
   const prior = unfunded && previousWalletMonth(data, new Date());
   var walletHtml = unfunded ? '' : buildWalletHtml(balance);
-  var historyHtml = buildHistoryHtml(data.transactions, data);
+  const historyHtml = buildHistoryHtml(data.transactions, data);
   var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
 
   renderScreen(`
@@ -1983,11 +1983,10 @@ function renderHomeScreen(data, reviewState) {
 
       <div class="container">
 
-        <!-- 満足度確認カード（段階4） -->
-        <p class="wallet-pending-summary">回答できる振り返り <strong>${reviewState?.totalPending || 0}件</strong>
-          ${reviewState?.totalPending && !demoMode ? '<button class="btn btn--outline" id="home-pending-review" type="button">未回答を開く</button>' : ''}
-        </p>
-        ${reviewHtml}
+        ${reviewState?.totalPending && !demoMode ? `
+          <button class="wallet-review-link" id="home-pending-review" type="button">
+            未回答の振り返りを開く（${reviewState.totalPending}件）
+          </button>` : ''}
 
         <!-- 残高カード -->
         <div class="card balance-card" aria-label="今月の残高">
@@ -1999,7 +1998,8 @@ function renderHomeScreen(data, reviewState) {
             <button class="btn btn--primary btn--spend" id="open-add-funds" type="button">＋ 財布にお金を入れる</button>
             <button class="btn btn--outline wallet-add-funds" id="spend-btn" type="button">支出を記録</button>
           ` : `
-            ${balance <= 0 ? '<p class="wallet-start-hint">今月の残高を使い切りました。支出を振り返ってみましょう。</p>' : ''}
+            ${balance < 0 ? '<p class="wallet-start-hint" role="alert">支出が残高を超えています。支出履歴から金額を確認してください。</p>'
+              : balance === 0 ? '<p class="wallet-start-hint">今月の残高を使い切りました。支出を振り返ってみましょう。</p>' : ''}
             <button class="btn btn--primary btn--spend" type="button" id="spend-btn" ${balance <= 0 ? 'disabled' : ''}>支出を記録</button>
             <button class="btn btn--outline wallet-add-funds" type="button" id="open-add-funds">＋ 自由費を追加</button>
           `}
@@ -2014,6 +2014,8 @@ function renderHomeScreen(data, reviewState) {
         <!-- 支出トレイ（アニメーション時に挿入） -->
         <div id="spend-tray-slot"></div>
 
+        ${reviewHtml}
+
         <!-- 支出履歴 -->
         ${historyHtml}
 
@@ -2026,11 +2028,12 @@ function renderHomeScreen(data, reviewState) {
   if (amountEl) amountEl.textContent = formatCurrency(balance) + ' 円';
 
   // メモをすべて textContent で安全に設定（ユーザー入力が含まれるため）
+  const historyById = new Map(data.transactions.map(tx => [tx.id, tx]));
   var memoEls = document.querySelectorAll('[data-memo-id]');
   for (var i = 0; i < memoEls.length; i++) {
     var el = memoEls[i];
     var txId = el.getAttribute('data-memo-id');
-    var tx = findTransaction(data.transactions, txId);
+    var tx = historyById.get(txId);
     if (tx && tx.memo) {
       el.textContent = tx.memo;
     } else {
@@ -2076,20 +2079,21 @@ function renderReviewScreen(data, periodId) {
 function buildReviewSummaryHtml(summary, feedback) {
   var total = summary.total;
   var answered = total.count - total.satisfaction.pending;
-  var html = total.count === 0 ? [
-    '<p class="review-empty" role="status">この期間の記録では、支出がまだありません。</p>',
-  ] : [
-    '<p class="review-summary__lead">この期間の記録では、支出は <strong>' +
-      formatCurrency(total.amount) + '円</strong>・<strong>' + total.count + '件</strong>です。</p>',
+  if (!total.count) {
+    return '<div class="card review-empty"><p role="status">この月の支出はまだありません。</p>' +
+      '<p>支出を記録すると、翌日から使ったお金を振り返れます。</p>' +
+      '<button type="button" class="btn btn--primary" id="review-home">ホームに戻る</button></div>';
+  }
+  var html = [
+    '<p class="review-summary__lead">支出合計 <strong>' +
+      formatCurrency(total.amount) + '円</strong>・<strong>' + total.count + '件</strong></p>',
     '<section class="review-distribution" aria-labelledby="review-distribution-title">',
     '<h3 class="review-distribution__title" id="review-distribution-title">満足度の内訳</h3>',
     buildDistributionHtml(total),
     '</section>',
   ];
 
-  if (total.count > 0 && answered < 3) {
-    html.push('<p class="review-caution" role="note">まだ記録が少ないため、傾向は表示しません</p>');
-  } else if (answered >= 3) {
+  if (answered >= 3) {
     html.push(buildCandidateHtml(summary.categories));
   }
 
@@ -2097,7 +2101,7 @@ function buildReviewSummaryHtml(summary, feedback) {
   html.push('<section class="review-categories" aria-labelledby="review-categories-title">');
   html.push('<h3 class="review-distribution__title" id="review-categories-title">カテゴリー別</h3>');
   for (var i = 0; i < summary.categories.length; i++) {
-    html.push(buildCategorySummaryHtml(summary.categories[i]));
+    if (summary.categories[i].count) html.push(buildCategorySummaryHtml(summary.categories[i]));
   }
   html.push('</section>');
   return html.join('');
@@ -2356,6 +2360,7 @@ function buildHistoryItemHtml(tx, data) {
   });
   var catKey = DEFAULT_WALLET_CATEGORIES.some(([id]) => id === tx.categoryId) ? tx.categoryId : 'other';
   var txId = escapeWalletHtml(tx.id);
+  const actionLabel = escapeWalletHtml(tx.localDate + ' ' + timeStr + '、' + formatCurrency(tx.amount) + '円の支出を');
 
   return [
     '<li class="history-item" data-tx-id="' + txId + '">',
@@ -2367,9 +2372,9 @@ function buildHistoryItemHtml(tx, data) {
     '<span class="history-item__category cat--' + catKey + '">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
-    ' data-action="edit" data-tx-id="' + txId + '" aria-label="この支出を編集">編集</button>',
+    ' data-action="edit" data-tx-id="' + txId + '" aria-label="' + actionLabel + '編集">編集</button>',
     '<button class="btn-action btn-action--delete" type="button"',
-    ' data-action="delete" data-tx-id="' + txId + '" aria-label="この支出を削除">削除</button>',
+    ' data-action="delete" data-tx-id="' + txId + '" aria-label="' + actionLabel + '削除">削除</button>',
     '</div>',
     '</div>',
 
@@ -2436,10 +2441,11 @@ function expandEditForm(tx) {
 
   // ユーザー入力を .value で安全に設定
   var amountInput = document.getElementById('edit-amount-' + tx.id);
-  if (amountInput) amountInput.value = String(tx.amount);
+  if (amountInput) amountInput.defaultValue = String(tx.amount);
 
   var memoInput = document.getElementById('edit-memo-' + tx.id);
-  if (memoInput) memoInput.value = tx.memo;
+  if (memoInput) memoInput.defaultValue = tx.memo;
+  area.querySelector('[aria-pressed="true"]')?.setAttribute('data-original', '');
 
   area.hidden = false;
   if (amountInput) amountInput.focus();
@@ -2526,7 +2532,7 @@ let isSubmitting = false;
 let pendingAnimation = null; // { spendAmount, oldBalance, newBalance }
 
 /** 取り消し（undo）状態 */
-let undoState = null; // { txId, timerId, type: 'spend'|'delete' }
+let undoState = null; // { txId, type: 'spend'|'delete' }
 
 // ---- 満足度確認セッション状態（ページリロードでリセット） ----
 
@@ -2619,7 +2625,7 @@ function showHomeScreen() {
   renderHomeScreen(appData, reviewState);
   bindHomeEvents();
   bindWalletFunds();
-  document.getElementById('home-pending-review')?.addEventListener('click', enterPendingReview);
+  document.getElementById('home-pending-review')?.addEventListener('click', () => { if (confirmWalletDiscard()) enterPendingReview(); });
 
   // アニメーションが予約されていれば実行
   if (pendingAnimation) {
@@ -2637,6 +2643,7 @@ function showSpendScreen() {
   }
   var balance = calcBalance(appData);
   if (balance <= 0) return;
+  beginSpendNavigation();
   renderSpendScreen(balance);
   bindSpendEvents(balance);
 }
@@ -2650,8 +2657,9 @@ function bindSpendEvents(balance) {
 
   // キャンセル
   if (backBtn) backBtn.addEventListener('click', function () {
+    if (!confirmWalletDiscard()) return;
     isSubmitting = false;
-    showHomeScreen();
+    closeSpendScreen();
   });
 
   // カテゴリー選択（ローカル変数で保持）
@@ -2686,7 +2694,10 @@ function bindSpendEvents(balance) {
 }
 
 function handleSpendSubmit(balance, selectedCategory) {
-  if (refreshWalletMonth()) return;
+  if (activeMonth !== getLocalYearMonth()) {
+    showSummary('spend-error-summary', 'spend-error-list', ['月が替わりました。入力内容を確認し、キャンセルして今月の財布を開いてください。']);
+    return;
+  }
   const now = new Date();
   const period = getCurrentPeriod(appData, now);
   if (!period) { showHomeScreen(); return; }
@@ -2751,17 +2762,10 @@ function handleSpendSubmit(balance, selectedCategory) {
     newBalance:  newBalance,
   };
 
-  // undo 状態セット（8秒間取り消し可能）
-  clearUndoState();
-  undoState = {
-    txId:    tx.id,
-    type:    'spend',
-    timerId: setTimeout(function () { clearUndoState(); }, 8000),
-  };
-  showUndoToast('\u2212' + formatCurrency(result.amount) + '円を記録しました');
+  showUndoToast('−' + formatCurrency(result.amount) + '円を記録しました', tx.id, 'spend');
 
   isSubmitting = false;
-  showHomeScreen();
+  closeSpendScreen();
 }
 
 // ---- ホーム画面イベント ------------------------------------
@@ -2770,6 +2774,7 @@ function bindHomeEvents() {
   // 支出ボタン
   var spendBtn = document.getElementById('spend-btn');
   if (spendBtn) spendBtn.addEventListener('click', function () {
+    if (!confirmWalletDiscard()) return;
     clearUndoState();
     showSpendScreen();
   });
@@ -2831,7 +2836,7 @@ function showImportPreview(imported) {
     '</dl>',
     '<p class="modal-warning">現在のデータはバックアップされません。先にJSONを書き出してください。</p>',
     '<div class="modal-actions">',
-    '<button class="btn btn--primary" type="button" id="import-confirm-btn">上書きする</button>',
+    '<button class="btn btn--danger" type="button" id="import-confirm-btn">データを上書き</button>',
     '<button class="btn btn--outline" type="button" id="import-cancel-btn">キャンセル</button>',
     '</div></div>',
   ].join('');
@@ -2854,6 +2859,7 @@ function showImportPreview(imported) {
   }
   confirm.addEventListener('click', function () {
     if (demoMode) { close(); return; }
+    if (!confirmWalletDiscard()) return;
     var previousData = appData;
     appData = imported;
     if (!appData.settings.reduceMotion) appData.settings.reduceMotion = false;
@@ -2870,7 +2876,7 @@ function showImportPreview(imported) {
   });
   cancel.addEventListener('click', close);
   document.addEventListener('keydown', onKey);
-  confirm.focus();
+  cancel.focus();
 }
 
 function showSettingsMessage(message, isError) {
@@ -2878,6 +2884,7 @@ function showSettingsMessage(message, isError) {
   if (!status) return;
   status.textContent = message;
   status.classList.toggle('settings-message--error', !!isError);
+  if (isError) status.scrollIntoView({ block: 'nearest' });
 }
 
 function showReviewScreen(periodId) {
@@ -2886,6 +2893,7 @@ function showReviewScreen(periodId) {
   var period = appData.periods.find(item => item.id === periodId) || getCurrentPeriod(appData) || latestWalletPeriod(appData);
   renderReviewScreen(appData, period?.id);
   bindWalletNavigation();
+  document.getElementById('review-home')?.addEventListener('click', showHomeScreen);
   var select = document.getElementById('review-month');
   if (!period) {
     select.add(new Option(getLocalYearMonth(), ''));
@@ -2938,6 +2946,7 @@ function handleReviewAction(btn) {
   var txId   = btn.getAttribute('data-tx-id');
   if (!txId) return;
 
+  if (!confirmWalletDiscard()) return;
   if (action === 'answer') {
     var value = parseInt(btn.getAttribute('data-value'), 10); // 1 | 2 | 3
     handleSatisfactionAnswer(txId, value);
@@ -2968,6 +2977,7 @@ function handleSatisfactionAnswer(txId, value) {
   if (!saveResult.ok) {
     // ロールバック
     tx.satisfaction = previousSatisfaction;
+    showWalletError('回答を保存できませんでした。' + saveResult.error);
     return;
   }
 
@@ -3005,6 +3015,7 @@ function handleEditClick(txId) {
   var tx = findTransaction(appData.transactions, txId);
   if (!tx) return;
 
+  if (document.getElementById('edit-form-' + txId) || !confirmWalletDiscard()) return;
   // 他に開いている編集フォームがあれば閉じる
   var openAreas = document.querySelectorAll('.edit-area:not([hidden])');
   for (var i = 0; i < openAreas.length; i++) {
@@ -3112,8 +3123,10 @@ function handleEditSave(txId) {
     sessionSkipped.delete(txId);
   }
 
-  // 成功: ホーム画面を再描画
+  // 変更した支出を見失わないようにする。
+  if (undoState?.txId === txId) clearUndoState();
   showHomeScreen();
+  document.querySelector('[data-action="edit"][data-tx-id="' + CSS.escape(txId) + '"]')?.focus();
 }
 
 function handleEditCancel(txId) {
@@ -3124,7 +3137,7 @@ function handleEditCancel(txId) {
 
 function handleDeleteClick(txId) {
   var tx = findTransaction(appData.transactions, txId);
-  if (!tx) return;
+  if (!tx || tx.deletedAt !== null || !confirmWalletDiscard()) return;
 
   var displayAmount = '\u2212' + formatCurrency(tx.amount) + '円';
 
@@ -3135,19 +3148,11 @@ function handleDeleteClick(txId) {
   if (!saveResult.ok) {
     // ロールバック
     tx.deletedAt = null;
-    // エラーはトーストで通知（致命的でないため）
-    showUndoToast('削除に失敗しました');
+    showWalletError('削除できませんでした。' + saveResult.error);
     return;
   }
 
-  // undo 状態セット（8秒間取り消し可能）
-  clearUndoState();
-  undoState = {
-    txId:    txId,
-    type:    'delete',
-    timerId: setTimeout(function () { clearUndoState(); }, 8000),
-  };
-  showUndoToast(displayAmount + ' を削除しました');
+  showUndoToast(displayAmount + ' を削除しました', txId, 'delete');
 
   // 残高再計算してホーム再描画
   showHomeScreen();
@@ -3155,95 +3160,80 @@ function handleDeleteClick(txId) {
 
 // ---- 取り消し（undo）---------------------------------------
 
-function showUndoToast(message) {
-  // 既存のトーストを削除
-  var existing = document.getElementById('undo-toast');
-  if (existing) existing.remove();
+// 通知ごとにタイマーと表示要素を所有し、古い通知から新しい通知を消さない。
+let walletNotice = null;
 
-  var toast = document.createElement('div');
+function showWalletError(message) {
+  showWalletNotice(message, '閉じる', clearUndoState, true);
+}
+
+function showUndoToast(message, txId, type) {
+  showWalletNotice(message, '取り消す', handleUndoClick, false);
+  undoState = { txId, type };
+}
+
+function showWalletNotice(message, action, onClick, error) {
+  clearUndoState();
+  const toast = document.createElement('div');
   toast.id = 'undo-toast';
   toast.className = 'undo-toast';
-  toast.setAttribute('role', 'status');
-  toast.setAttribute('aria-live', 'polite');
-
-  var msgEl = document.createElement('span');
-  msgEl.className = 'undo-toast__msg';
-  msgEl.textContent = message; // テキストのみ、ユーザー入力を含まない
-
-  var undoBtn = document.createElement('button');
-  undoBtn.className = 'undo-toast__btn';
-  undoBtn.type = 'button';
-  undoBtn.textContent = '取り消す';
-  undoBtn.addEventListener('click', handleUndoClick);
-
-  toast.appendChild(msgEl);
-  toast.appendChild(undoBtn);
-  document.body.appendChild(toast);
-
-  // 表示アニメーション
-  requestAnimationFrame(function () {
-    toast.classList.add('undo-toast--visible');
+  toast.setAttribute('role', error ? 'alert' : 'status');
+  const label = document.createElement('span');
+  label.className = 'undo-toast__msg';
+  label.textContent = message;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'undo-toast__btn';
+  button.textContent = action;
+  button.addEventListener('click', onClick);
+  toast.append(label, button);
+  const observer = new ResizeObserver(() => {
+    if (walletNotice?.toast === toast) {
+      document.body.style.setProperty('--wallet-notice-height', toast.offsetHeight + 'px');
+    }
+  });
+  walletNotice = { toast, observer, timer: setTimeout(clearUndoState, error ? 12000 : 8000) };
+  document.body.append(toast);
+  observer.observe(toast);
+  requestAnimationFrame(() => {
+    if (walletNotice?.toast === toast) toast.classList.add('undo-toast--visible');
   });
 }
 
-function hideUndoToast() {
-  var toast = document.getElementById('undo-toast');
-  if (toast) {
-    toast.classList.remove('undo-toast--visible');
-    // トランジション後に削除
-    setTimeout(function () {
-      var t = document.getElementById('undo-toast');
-      if (t) t.remove();
-    }, 300);
-  }
+function clearUndoState() {
+  undoState = null;
+  if (!walletNotice) return;
+  const { toast, observer, timer } = walletNotice;
+  walletNotice = null;
+  clearTimeout(timer);
+  observer.disconnect();
+  toast.remove();
+  document.body.style.removeProperty('--wallet-notice-height');
 }
 
-function clearUndoState() {
-  if (undoState && undoState.timerId) {
-    clearTimeout(undoState.timerId);
+// 編集後の残高で復元可否を判定し、保存に成功したときだけ画面のデータを更新する。
+function saveWalletUndo(data, action, persist = saveData) {
+  const tx = findTransaction(data.transactions, action.txId);
+  const restore = action.type === 'delete';
+  if (!tx || !['delete', 'spend'].includes(action.type) || restore !== (tx.deletedAt !== null)) {
+    return { ok: false, error: '取り消せる支出が見つかりません。' };
   }
-  undoState = null;
-  hideUndoToast();
+  const now = new Date().toISOString();
+  const changed = { ...tx, deletedAt: restore ? null : now, updatedAt: now };
+  const next = { ...data, transactions: data.transactions.map(item => item === tx ? changed : item) };
+  if (restore && calcBalance(next, tx.periodId) < 0) {
+    return { ok: false, error: '残高が不足しているため、削除した支出を元に戻せません。' };
+  }
+  const result = persist(next);
+  if (result.ok) data.transactions = next.transactions;
+  return result;
 }
 
 function handleUndoClick() {
-  if (!undoState) return;
-
-  var txId     = undoState.txId;
-  var undoType = undoState.type; // clearUndoState() の前に退避
-  var tx = findTransaction(appData.transactions, txId);
-
-  if (!tx) {
-    clearUndoState();
-    return;
-  }
-
-  var now = new Date().toISOString();
-
-  if (undoType === 'delete') {
-    // 削除取り消し: deletedAt を null に戻す
-    tx.deletedAt = null;
-    tx.updatedAt = now;
-  } else if (undoType === 'spend') {
-    // 支出取り消し: ソフト削除
-    tx.deletedAt = now;
-    tx.updatedAt = now;
-  }
-
-  var saveResult = saveData(appData);
+  if (!undoState || !confirmWalletDiscard()) return;
+  const result = saveWalletUndo(appData, undoState);
+  if (!result.ok) return showWalletError(result.error);
   clearUndoState();
-
-  if (!saveResult.ok) {
-    // 保存失敗: ロールバック
-    if (undoType === 'delete') {
-      tx.deletedAt = now;
-    } else {
-      tx.deletedAt = null;
-    }
-    showUndoToast('取り消しに失敗しました');
-    return;
-  }
-
   showHomeScreen();
 }
 
@@ -3429,8 +3419,29 @@ function handleForceReset() {
 
 // ---- 起動 --------------------------------------------------
 
-document.addEventListener('DOMContentLoaded', function () {
+// 初回の通信失敗は、保存データの破損とは別に扱う。
+let walletLoadFailed = false;
+document.addEventListener('error', event => {
+  if (event.target.tagName === 'SCRIPT') walletLoadFailed = true;
+}, true);
+
+document.addEventListener('DOMContentLoaded', function (event) {
+  if (walletLoadFailed) {
+    event.stopImmediatePropagation();
+    getAppRoot().innerHTML = '<main class="container"><section class="card" role="alert">' +
+      '<h1 class="page-title">アプリを読み込めませんでした</h1>' +
+      '<p class="page-subtitle">通信環境を確認して、もう一度お試しください。</p>' +
+      '<button type="button" class="btn btn--primary">再読み込み</button></section></main>';
+    getAppRoot().querySelector('button').onclick = () => location.reload();
+    return;
+  }
   init();
+  window.addEventListener('popstate', onSpendHistoryChange);
+  window.addEventListener('beforeunload', event => {
+    if (walletTour.active || !walletHasChanges()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
   window.addEventListener('storage', handleStorageChange);
   window.addEventListener('focus', refreshWalletMonth);
   window.addEventListener('pageshow', refreshWalletMonth);
@@ -3457,11 +3468,31 @@ function showStorageUpdateNotice() {
   var button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn--sm btn--primary';
-  button.textContent = '更新する';
+  button.textContent = '最新のデータを読み込む';
   button.addEventListener('click', function () {
-    notice.remove();
+    if (walletTour.active) return;
+    // 使用可能な残高で再検証するため、旧フォームごと使い回さない。
+    const form = document.getElementById('spend-form');
+    const draft = form && {
+      amount: form.querySelector('#spend-amount-input').value,
+      memo: form.querySelector('#spend-memo-input').value,
+      category: form.querySelector('[aria-pressed="true"]')?.dataset.cat,
+    };
+    const latest = draft && loadData();
+    const restore = draft && latest.status === 'ok' && getCurrentPeriod(latest.data) &&
+      calcBalance(latest.data) > 0 && activeMonth === getLocalYearMonth();
+    if (!restore && !confirmWalletDiscard()) return;
     resetWalletSession();
     init();
+    if (restore && document.querySelector('.home-page')) {
+      showSpendScreen();
+      document.getElementById('spend-amount-input').value = draft.amount;
+      document.getElementById('spend-memo-input').value = draft.memo;
+      const selected = [...document.querySelectorAll('#spend-form [data-cat]')]
+        .find(button => button.dataset.cat === draft.category);
+      selected?.click();
+      if (draft.category && !selected) showWalletError('カテゴリーが変更されました。もう一度選んでください。');
+    }
   });
   notice.appendChild(message);
   notice.appendChild(button);

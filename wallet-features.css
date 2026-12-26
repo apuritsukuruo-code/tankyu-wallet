@@ -155,3 +155,72 @@ body:has(.wallet-funds-dialog[open], .modal-backdrop) { overflow: hidden; }
 }
 .funds-intro, .funds-saving { text-wrap: balance; }
 .home-page .app-header__title[tabindex="-1"]:focus { outline: none; }
+
+/* ホームでは残高と財布を先に表示し、振り返りにも直接移動できる。 */
+.wallet-review-link {
+  min-height: var(--min-touch);
+  padding-inline: .75rem;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  color: var(--color-primary-dk);
+  background: #eff6ff;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-page .balance-card { padding-block: 1.25rem; }
+.home-page .wallet-anim-wrapper:not(:has(*)), #spend-tray-slot:empty { display: none; }
+.history-item__memo, .review-card__memo, .undo-toast__msg { overflow-wrap: anywhere; }
+.history-item__actions { gap: .625rem; flex-wrap: wrap; }
+.btn-action, .edit-form .btn, .edit-form .cat-btn, .storage-update-notice .btn {
+  min-height: var(--min-touch);
+  font-size: .875rem;
+  border-radius: var(--radius);
+}
+.btn-action { min-width: var(--min-touch); }
+.history-item__amount, .edit-form .btn { white-space: normal; overflow-wrap: anywhere; }
+.review-empty { display: grid; gap: .875rem; }
+.review-empty p:first-child { font-weight: 600; font-size: 1rem; color: var(--color-text); }
+
+/* 最後の履歴を通知の上までスクロールできるようにする。 */
+body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5rem) + 2rem); }
+html:has(.undo-toast) { scroll-padding-bottom: calc(var(--wallet-notice-height, 5rem) + 2rem + var(--wallet-safe-bottom)); }
+.undo-toast { width: min(26rem, calc(100% - 2rem)); min-width: 0; }
+.storage-update-notice { flex-wrap: wrap; }
+.storage-update-notice .btn { width: auto; white-space: normal; }
+.modal-actions { flex-wrap: wrap; }
+.modal-actions .btn { white-space: normal; }
+
+/* 設定の各項目は標準の開閉操作とキーボード操作を使う。 */
+.wallet-settings-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.wallet-settings .card { padding: 1rem; overflow-wrap: anywhere; }
+.wallet-settings .settings-fold { padding-block: 0; }
+.settings-fold > summary {
+  min-height: var(--min-touch);
+  padding: .875rem 1rem;
+  margin-inline: -1rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.settings-fold > summary::marker { color: var(--color-primary); }
+.settings-fold .settings-section { padding-bottom: 1rem; }
+.wallet-category-row, .wallet-category-list, .wallet-pwa-panel { grid-template-columns: minmax(0, 1fr); }
+.wallet-settings .btn, .wallet-settings .field__input { max-width: 100%; }
+.wallet-settings .btn:disabled { opacity: .55; cursor: not-allowed; }
+.wallet-settings .guide-launch { align-self: stretch; }
+.wallet-settings .settings-message:empty { display: none; }
+.wallet-budget-data { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+.wallet-settings summary:focus-visible, .wallet-review-link:focus-visible {
+  outline: 3px solid var(--color-primary); outline-offset: 2px;
+}
+@media (max-width: 350px) {
+  .app-tab { padding-inline: .5rem; }
+  .app-header .guide-launch { padding-inline: .5rem; }
+}
+
+@media (max-width: 480px) {
+  .app-header:has(.app-tabs) { gap: .25rem; }
+  .app-header:has(.app-tabs) .app-header__title { flex-basis: 100%; }
+  .app-header .app-tabs { margin-top: 0; }
+}

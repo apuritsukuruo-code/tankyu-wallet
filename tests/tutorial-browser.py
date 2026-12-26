@@ -336,6 +336,7 @@ def existing(page, url):
     assert page.is_visible("#spend-btn")
     page.tap("#settings-tab")
     assert page.inner_text(".guide-settings .guide-launch") == "使い方を見る"
+    page.tap("#notification-settings summary")
     page.tap("#wallet-alarm-test")
     wait(page, "pushReport?.test?.status === 'scheduled' && pushReport.days.length === 1 && !pushSync")
     original = page.evaluate(storage)

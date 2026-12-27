@@ -486,7 +486,9 @@ function createWalletDemo(now) {
 }
 
 function startWalletDemo() {
-  enterWalletDemo(createWalletDemo(new Date()));
+  const demo = createWalletDemo(new Date());
+  demo.settings.reduceMotion = !!appData?.settings.reduceMotion;
+  enterWalletDemo(demo);
 }
 
 function enterWalletDemo(data) {

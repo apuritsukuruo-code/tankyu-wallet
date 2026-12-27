@@ -137,7 +137,7 @@ def check(ctx, server, current, standalone, previous_version):
     wait(page, f"pushReport?.test?.at === {reserved}")
     assert page.evaluate(data) == before
     page.click("#settings-tutorial")
-    for selector in ["#spend-btn", "#tour-fill", "[data-cat=fun]", "#spend-submit-btn", "#tour-more", "#tour-next"]:
+    for selector in ["#spend-btn", "#tour-fill", "[data-cat=fun]", "#spend-submit-btn", "#tour-review", "#tour-more", "#tour-next"]:
         page.click(selector)
     if not standalone:
         page.click("#tour-next")

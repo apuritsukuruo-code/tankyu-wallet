@@ -22,6 +22,7 @@ function wallet() {
   });
   for (const script of scripts) vm.runInContext(script, context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-payment.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-features.js'), 'utf8'), context);
   return { context, values, run: code => vm.runInContext(code, context) };
 }
@@ -706,4 +707,64 @@ test('month details escape labels and memos, separate unanswered expenses and ex
   assert.match(result.markup, /&lt;趣味&gt;/);
   assert.match(result.markup, /満足した支出.*&lt;book&gt;.*満足度の低かった支出.*not-satisfied/s);
   assert.doesNotMatch(result.markup, /<趣味>|<book>|undecided|pending-item|deleted-item|previous-item/);
+});
+
+test('payment examples conserve value, prefer exact tender and preserve unspent pieces', () => {
+  const { run } = wallet();
+  for (const [before, amount, tender, change] of [
+    [1,1,1,0], [100,35,100,65], [500,500,500,0], [650,150,150,0], [1000,350,1000,650],
+    [5000,1200,5000,3800], [10000,1,10000,9999], [11650,150,150,0],
+    [30000,12345,20000,7655], [999999,123456,123456,0],
+  ]) {
+    const plan = JSON.parse(run(`JSON.stringify(planPayment(${before}, ${amount}))`));
+    const total = cash => Object.entries(cash).reduce((s,[d,n]) => s+d*n,0);
+    assert.equal(total(plan.paid), tender);
+    assert.equal(total(plan.change), change);
+    assert.equal(total(plan.result), before-amount);
+    if (before === 11650) assert.deepEqual(plan.result, {10000:1,1000:1,500:1});
+    if (before === 5000) assert.deepEqual(plan.change, {1000:3,500:1,100:3});
+  }
+  assert.equal(run('planPayment(100,101)'), null);
+  assert.equal(run('planPayment(100,0)'), null);
+  assert.equal(run('planPayment(100,1,{1:1})'), null);
+  assert.equal(run('JSON.stringify(planPayment(10,5,{5:1,1:5}).paid)'), '{"5":1}');
+  assert.equal(run(`(() => {
+    const period = {};
+    preparePayment(period,1004,499,505);
+    const next = preparePayment(period,505,5,500);
+    return next.paid[1] === 5 && next.result[500] === 1 && cashValue(next.change) === 0;
+  })()`), true);
+});
+
+test('random inventory against exact subset costs and 10,000 high balance payments', () => {
+  const { run } = wallet();
+  assert.equal(run(`(() => {
+    let seed = 91;
+    function random(n) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed % n;
+    }
+    for (let i=0; i<300; i++) {
+      const stock = {1:random(12),5:random(5),10:random(8),50:random(5),100:1+random(4)};
+      const before = cashValue(stock), amount = 1+random(before);
+      const cost = Array(before+1).fill(Infinity);
+      cost[0] = 0;
+      for (const [unit,count] of Object.entries(stock)) {
+        for (let j=0; j<count; j++) {
+          for (let k=before; k>=unit; k--) cost[k] = Math.min(cost[k], cost[k-unit]+1);
+        }
+      }
+      const minimum = cost.findIndex((c,k) => k>=amount && Number.isFinite(c));
+      const plan = planPayment(before,amount,stock);
+      if (cashValue(plan.paid) !== minimum ||
+          Object.values(plan.paid).reduce((a,b) => a+b,0) !== cost[minimum]) return false;
+    }
+    for (let i=0; i<10000; i++) {
+      const before = 1 + random(999999999), amount = 1 + random(before);
+      const plan = planPayment(before,amount);
+      if (cashValue(plan.result) !== before-amount || cashValue(plan.paid)-cashValue(plan.change) !== amount ||
+          DENOMINATIONS.some(d => (plan.stock[d] || 0) < (plan.paid[d] || 0))) return false;
+    }
+    return true;
+  })()`), true);
 });

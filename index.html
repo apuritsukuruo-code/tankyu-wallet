@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-lJtBV/tP1yuj/j8RYKy5DNuUzvAYKHKRq5OrSalNqqE=' 'sha256-n+3If2Bo2UMlxJm6I2fK/EmG7iOzm3zZX+twk1cutZo=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-XS64fmKCHcN92m6vudsfqUDPm3FFEYhtf5YKQs33UCQ=' 'sha256-3ZGwiYxBg0RHYKugq2b+v+af+PS4XBxUS/0asIsjYSc=' 'sha256-+e+u+J8JXHmXKqn2pIm7hK2ECxcFh80WdBUtvKwIoIw='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-iVg1G+8Zowbqa6Vst1wHFGaFRSLVL3hLFA7UUvt2Y+E=' 'sha256-n+3If2Bo2UMlxJm6I2fK/EmG7iOzm3zZX+twk1cutZo=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-47YcfZIw3viXmiD5dPkauCnCt/pOp5ENSVnWv9EcH9Q=' 'sha256-mIPpc8bBV+tVf1z1ewjY1/O+KO7KU1AujkhEKUl3Lww='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -89,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 /**
  * データ構造のバージョン。
@@ -1662,7 +1662,7 @@ function buildNoteGroupHtml(denom, count) {
   const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
 
   return [
-    '<div class="note-group" role="group" aria-label="' + label + '（紙幣）">',
+    '<div class="note-group" data-unit="' + denom + '" role="group" aria-label="' + label + '（紙幣）">',
     '<div class="note-stack note-stack--' + displayCount + '">',
     items,
     '</div>',
@@ -1698,7 +1698,7 @@ function buildCoinGroupHtml(denom, count) {
   const label = denom.toLocaleString('ja-JP') + '円 \u00d7' + count;
 
   return [
-    '<div class="coin-group" role="group" aria-label="' + label + '（硬貨）">',
+    '<div class="coin-group" data-unit="' + denom + '" role="group" aria-label="' + label + '（硬貨）">',
     '<div class="coin-stack coin-stack--denom-' + denom + ' coin-stack--' + displayCount + '">',
     items,
     '</div>',
@@ -1707,80 +1707,35 @@ function buildCoinGroupHtml(denom, count) {
   ].join('');
 }
 
-// ---- ウォレット全体の HTML 組み立て -------------------------
+// The same layers are used by home, demo and the isolated tutorial.
+function cashLayerHtml(cash) {
+  const notes = [], coins = [];
+  for (const d of DENOMINATIONS) {
+    if (!cash[d]) continue;
+    if (d >= 1000) notes.push(buildNoteGroupHtml(d, cash[d]));
+    else coins.push(buildCoinGroupHtml(d, cash[d]));
+  }
+  return '<div class="wallet-notes">' + notes.join('') + '</div>' +
+    '<div class="wallet-coins">' + coins.join('') + '</div>';
+}
 
-/**
- * ウォレット表示セクション全体のHTMLを返します。
- * スクリーンリーダー向けテキストを視覚的に非表示で含みます。
- *
- * @param {object} data - アプリデータ（settings.monthlyBudget が数値）
- * @returns {string} HTML文字列
- */
-/**
- * @param {object|number} dataOrAmount
- *   数値を渡した場合はその金額を使います（アニメーション用）。
- *   オブジェクトを渡した場合は data.settings.monthlyBudget を使います（後方互換）。
- */
-function buildWalletHtml(dataOrAmount) {
-  const amount = (typeof dataOrAmount === 'number')
-    ? dataOrAmount
-    : dataOrAmount.settings.monthlyBudget;
-  const breakdown = decomposeYen(amount); // domain.js
-
-  const banknoteDenoms = [10000, 5000, 1000];
-  const coinDenoms     = [500, 100, 50, 10, 5, 1];
-
-  const hasNotes = banknoteDenoms.some(function(d) { return (breakdown[d] || 0) > 0; });
-  const hasCoins = coinDenoms.some(function(d)     { return (breakdown[d] || 0) > 0; });
-
-  // 紙幣グループHTML
-  const notesHtml = banknoteDenoms
-    .filter(function(d) { return (breakdown[d] || 0) > 0; })
-    .map(function(d)   { return buildNoteGroupHtml(d, breakdown[d]); })
-    .join('');
-
-  // 硬貨グループHTML
-  const coinsHtml = coinDenoms
-    .filter(function(d) { return (breakdown[d] || 0) > 0; })
-    .map(function(d)   { return buildCoinGroupHtml(d, breakdown[d]); })
-    .join('');
-
-  // スクリーンリーダー向けテキスト（金種と枚数を読み上げ）
-  const srParts = DENOMINATIONS
-    .filter(function(d) { return (breakdown[d] || 0) > 0; })
-    .map(function(d) {
-      return d.toLocaleString('ja-JP') + '円が' + breakdown[d] + '枚';
-    });
-  const srText = srParts.length > 0
-    ? '金種の内訳: ' + srParts.join('、')
-    : '所持金がありません';
-
-  return [
-    '<div class="wallet-section">',
-
-    '<div class="wallet-section__header">学習用</div>',
-
-    // スクリーンリーダー向けテキスト（視覚的に非表示）
-    '<p class="sr-only">' + srText + '</p>',
-
-    // 視覚表示エリア（装飾要素なので aria-hidden）
-    '<div class="wallet-visual" aria-hidden="true">',
-
-    hasNotes
-      ? '<div class="wallet-notes">' + notesHtml + '</div>'
-      : '',
-
-    hasCoins
-      ? '<div class="wallet-coins">' + coinsHtml + '</div>'
-      : '',
-
-    !hasNotes && !hasCoins
-      ? '<p class="wallet-empty">所持金がありません</p>'
-      : '',
-
-    '</div>', // wallet-visual
-    '</div>', // wallet-section
-  ].join('');
+function walletFaceHtml(balance, cash, label = '今月の残高') {
+  const description = DENOMINATIONS.filter(d => cash[d])
+    .map(d => formatCurrency(d) + '円が' + cash[d] + '枚').join('、');
+  return `<div class="wallet-face">
+    <p class="balance-card__label">${label}</p>
+    <p class="balance-card__amount" id="balance-amount" tabindex="-1">${formatCurrency(balance)} 円</p>
+    <div id="spend-tray-slot" role="status"></div>
+    <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">
+      <div class="wallet-visual" aria-hidden="true">
+        <div class="wallet-back"></div>
+        <div class="cash-set">${cashLayerHtml(cash)}</div>
+        <div class="wallet-pocket"><span class="wallet-snap"></span></div>
+      </div>
+      <p class="sr-only">${description || '空の財布'}</p>
+      <p class="wallet-caption">学習用のイメージ</p>
+    </div>
+  </div>`;
 }
 
 </script>
@@ -1805,6 +1760,7 @@ function getAppRoot() {
  * ユーザー入力を直接渡してはいけません（XSS 対策）。
  */
 function renderScreen(html) {
+  finishPayment();
   getAppRoot().innerHTML = html;
   getAppRoot().classList.toggle('still', !!appData?.settings?.reduceMotion);
   if (demoMode && !walletTour.active) addDemoBanner();
@@ -1945,15 +1901,7 @@ function renderHomeScreen(data, reviewState) {
   // also describes a funded wallet after the last yen has been spent.
   const unfunded = !getCurrentPeriod(data);
   const prior = unfunded && previousWalletMonth(data, new Date());
-  const walletHtml = balance > 0 ? buildWalletHtml(balance) : `
-    <svg class="empty-wallet" viewBox="0 0 164 112" aria-hidden="true">
-      <path fill="#3375db" d="M16 36Q16 26 26 24L121 6Q131 4 131 15V56H16Z"/>
-      <path fill="white" stroke="#a4c6f3" stroke-width="2" d="M24 34L125 15V50H24Z"/>
-      <rect x="16" y="31" width="132" height="74" rx="13" fill="#9ec9ff" stroke="#2764be" stroke-width="2.5"/>
-      <rect x="23" y="38" width="118" height="60" rx="8" fill="none" stroke="#3773c6" stroke-dasharray="4 4"/>
-      <path d="M152 54H120a14 14 0 0 0 0 28h32Z" fill="#fff" stroke="#2764be" stroke-width="2.5"/>
-      <circle cx="121" cy="68" r="5" fill="#1a60ce"/>
-    </svg>`;
+  const cash = walletStock(getCurrentPeriod(data), balance);
   const historyHtml = buildHistoryHtml(data.transactions, data);
   var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
 
@@ -1968,14 +1916,7 @@ function renderHomeScreen(data, reviewState) {
       <div class="container">
 
         <section class="balance-card" aria-label="今月の残高">
-          <div class="wallet-face">
-            <p class="balance-card__label">今月の残高</p>
-            <div class="balance-figures">
-              <p class="balance-card__amount" id="balance-amount"></p>
-            </div>
-            <div id="spend-tray-slot" role="status"></div>
-            <div class="wallet-anim-wrapper" id="wallet-anim-wrapper">${walletHtml}</div>
-          </div>
+          ${walletFaceHtml(balance, cash)}
           ${unfunded ? `
             <p class="wallet-start-hint">${prior ? '今月、自由に使える金額を決めましょう。' : '財布にお金を入れてみましょう。'}</p>
             ${prior?.maximum > 0 ? '<p class="wallet-carry-hint">' + escapeWalletHtml(prior.month) + ' の残高 ' + formatCurrency(prior.maximum) + '円を繰り越せます。</p>' : ''}
@@ -2001,10 +1942,6 @@ function renderHomeScreen(data, reviewState) {
       </div>
     </div>
   `);
-
-  // 残高を textContent で安全に設定
-  var amountEl = document.getElementById('balance-amount');
-  if (amountEl) amountEl.textContent = formatCurrency(balance) + ' 円';
 
   // メモをすべて textContent で安全に設定（ユーザー入力が含まれるため）
   const historyById = new Map(data.transactions.map(tx => [tx.id, tx]));
@@ -2512,7 +2449,7 @@ let appData = null;
 let isSubmitting = false;
 
 /** 支出後のアニメーション情報 */
-let pendingAnimation = null; // { spendAmount, oldBalance, newBalance }
+let pendingAnimation = null;
 
 /** 取り消し（undo）状態 */
 let undoState = null; // { txId, type: 'spend'|'delete' }
@@ -2615,7 +2552,7 @@ function showHomeScreen() {
   if (pendingAnimation) {
     var anim = pendingAnimation;
     pendingAnimation = null;
-    runSpendAnimation(anim.spendAmount, anim.oldBalance, anim.newBalance);
+    if (anim.after === calcBalance(appData)) playPayment(anim, appData.settings.reduceMotion);
   }
 }
 
@@ -2673,7 +2610,7 @@ function bindSpendEvents(balance) {
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    handleSpendSubmit(balance, selectedCategory);
+    if (form.isConnected) handleSpendSubmit(balance, selectedCategory);
   });
 }
 
@@ -2742,12 +2679,8 @@ function handleSpendSubmit(balance, selectedCategory) {
 
   var newBalance = calcBalance(appData);
 
-  // アニメーション予約
-  pendingAnimation = {
-    spendAmount: result.amount,
-    oldBalance:  oldBalance,
-    newBalance:  newBalance,
-  };
+  // Do not prepare a visual payment until the transaction has been accepted.
+  pendingAnimation = preparePayment(period, oldBalance, result.amount, newBalance);
 
   showUndoToast('−' + formatCurrency(result.amount) + '円を記録しました', tx.id, 'spend');
 
@@ -3233,65 +3166,6 @@ function handleUndoClick() {
   if (!result.ok) return showWalletError(result.error);
   clearUndoState();
   showHomeScreen();
-}
-
-// ---- 支出完了アニメーション ---------------------------------
-
-/**
- * 支出完了演出を実行します。
- *
- * @param {number} spendAmount - 支出額
- * @param {number} oldBalance  - 支出前の残高
- * @param {number} newBalance  - 支出後の残高
- */
-function runSpendAnimation(spendAmount, oldBalance, newBalance) {
-  var wrapper = document.getElementById('wallet-anim-wrapper');
-  var traySlot = document.getElementById('spend-tray-slot');
-  if (!wrapper || !traySlot || oldBalance - spendAmount !== newBalance) return;
-
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    !!appData.settings?.reduceMotion;
-
-  const tray = document.createElement('span');
-  tray.className = 'spend-tray';
-  tray.textContent = formatCurrency(oldBalance) + '円 − ' + formatCurrency(spendAmount) + '円';
-  traySlot.appendChild(tray);
-  setTimeout(() => tray.remove(), 1800);
-  if (reducedMotion) return;
-  const previous = document.createElement('span');
-  previous.className = 'balance-card__amount wallet-overlay';
-  previous.setAttribute('aria-hidden', 'true');
-  previous.textContent = formatCurrency(oldBalance) + ' 円';
-  document.querySelector('.balance-figures').append(previous);
-  animateWalletChange(wrapper, oldBalance, previous);
-}
-
-// チュートリアルでも旧残高から新残高への切り替えを共用する。
-function animateWalletChange(wrapper, oldBalance, previous) {
-  // 旧ウォレットのオーバーレイを生成
-  var overlay = document.createElement('div');
-  overlay.className = 'wallet-overlay';
-  overlay.setAttribute('aria-hidden', 'true');
-  overlay.innerHTML = buildWalletHtml(oldBalance); // 静的SVGのみ
-  wrapper.appendChild(overlay);
-  // A single coin can replace several rows. Fit the outgoing cash without moving the controls.
-  const cash = overlay.firstElementChild;
-  if (cash.offsetHeight > wrapper.clientHeight) {
-    cash.style.transform = 'scale(' + (wrapper.clientHeight / cash.offsetHeight) + ')';
-  }
-
-  // 2フレーム後にフェードアウト開始（ブラウザが描画する時間を確保）
-  requestAnimationFrame(function () {
-    requestAnimationFrame(function () {
-      previous?.classList.add('wallet-overlay--fade');
-      overlay.classList.add('wallet-overlay--fade');
-
-      setTimeout(function () {
-        overlay.remove();
-        previous?.remove();
-      }, 680);
-    });
-  });
 }
 
 // ---- エラーサマリー ----------------------------------------

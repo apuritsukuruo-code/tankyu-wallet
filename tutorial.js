@@ -69,6 +69,7 @@ const walletTour = (() => {
 
   function start() {
     if (session || document.querySelector('dialog[open]')) return;
+    finishPayment();
     const data = createDefaultData();
     data.settings.monthlyBudget = 1000;
     data.settings.reduceMotion = !!appData?.settings.reduceMotion;
@@ -102,7 +103,16 @@ const walletTour = (() => {
     frame(s);
     const button = byId('spend-btn');
     button.addEventListener('click', () => spend(s), { once: true });
-    highlight(s, 1, button, 'ここをタップして、\n支出を記録してみよう！');
+    highlight(s, 1, button, '財布には今、1,000円入っています');
+    s.page.classList.add('tour-look');
+    const intro = setTimeout(() => {
+      if (session !== s || s.step !== 1) return;
+      s.page.classList.remove('tour-look');
+      progress(2);
+      s.tip.textContent = '350円の買い物をしてみましょう';
+      layout(s);
+    }, 1400);
+    signal.addEventListener('abort', () => clearTimeout(intro), { once: true });
   }
 
   // Keep the progress bar outside the scrolling region, even with a keyboard.
@@ -113,7 +123,7 @@ const walletTour = (() => {
       <div class="tour-header">
         <div class="tour-header-inner">
           <strong>体験モード</strong>
-          <progress id="tour-progress" max="5" aria-label="体験の進み具合"></progress>
+          <progress id="tour-progress" max="6" aria-label="体験の進み具合"></progress>
           <span id="tour-counter"></span>
           <button type="button" id="tour-skip">スキップ</button>
         </div>
@@ -131,11 +141,16 @@ const walletTour = (() => {
     s.observer.observe(s.tip);
   }
 
+  function progress(number) {
+    byId('tour-progress').value = number;
+    byId('tour-counter').textContent = number + ' / 6';
+  }
+
+  // Amount, category and submission are three controls in one entry step.
   function updateStep(s, step) {
     s.step = step;
     s.root.dataset.step = step;
-    byId('tour-progress').value = step;
-    byId('tour-counter').textContent = step + ' / 5';
+    progress(step === 1 ? 1 : step === 5 ? 4 : 3);
   }
 
   function highlight(s, step, target, text) {
@@ -242,28 +257,63 @@ const walletTour = (() => {
     s.stage.scrollTop = 0;
     const remaining = calcBalance(s.data, s.period.id);
     s.page.style.removeProperty('padding-bottom');
-    s.page.className = 'page tour-result';
+    const tx = s.data.transactions[0];
+    const payment = preparePayment(s.period, s.period.opening, tx.amount, remaining);
+    s.page.className = 'page tour-result tour-payment';
     s.page.innerHTML = `
-      <section class="tour-receipt">
-        <p class="tour-equation">1,000円 <span>−350円</span></p>
-        <h1 tabindex="-1" id="balance-amount"><span class="tour-before" aria-hidden="true">1,000<small> 円</small></span><span class="tour-after">${formatCurrency(remaining)}<small> 円</small></span></h1>
-        <div id="wallet-anim-wrapper" class="wallet-anim-wrapper">${buildWalletHtml(remaining)}</div>
-        <p>残りは650円。<br>使った分だけ、財布の中身が変わります。</p>
+      ${walletFaceHtml(remaining, walletStock(s.period, remaining), '体験用の残高')}
+      <div class="tour-conclusion" hidden>
+        <p>${formatCurrency(tx.amount)}円使って、残りは${formatCurrency(remaining)}円です。</p>
+        <div class="welcome-actions">
+          <button type="button" id="tour-review" class="btn btn--primary">翌日の振り返りを試す</button>
+          <button type="button" id="tour-finish" class="tour-link">案内をスキップ</button>
+        </div>
+      </div>`;
+    s.standalone = walletStandalone();
+    s.page.classList.toggle('tour-still', s.data.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const conclusion = s.page.querySelector('.tour-conclusion');
+    byId('balance-amount').focus({ preventScroll: true });
+    byId('tour-review').onclick = () => {
+      if (!conclusion.hidden) review(s);
+    };
+    byId('tour-finish').onclick = () => {
+      if (!conclusion.hidden) finish(s);
+    };
+    playPayment(payment, s.data.settings.reduceMotion, () => {
+      if (session !== s || s.step !== 5) return;
+      progress(5);
+      conclusion.hidden = false;
+    });
+  }
+
+  // A practice response is UI-only, even when continuing in the demo.
+  function review(s) {
+    progress(6);
+    infoPage(s, 'review', `
+      <section class="tour-info-card">
+        <h1 tabindex="-1">翌日、支出を振り返る</h1>
+        <p>昨日の350円のおやつに、今も満足していますか？</p>
+        <div class="tour-ratings" role="group" aria-label="満足度を選ぶ練習">
+          ${['満足している', 'どちらともいえない', '満足していない'].map(label =>
+            `<button type="button" class="cat-btn" aria-pressed="false">${label}</button>`).join('')}
+        </div>
+        <p role="status" id="tour-response">体験中の回答は保存されません。</p>
       </section>
       <div class="welcome-actions">
         <button type="button" id="tour-more" class="btn btn--primary">次へ</button>
         <button type="button" id="tour-finish" class="tour-link">追加案内をスキップ</button>
-      </div>`;
-    const reduced = s.data.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    s.page.classList.toggle('tour-still', reduced);
-    if (!reduced) animateWalletChange(byId('wallet-anim-wrapper'), 1000);
-    byId('balance-amount').focus({ preventScroll: true });
-    s.standalone = walletStandalone();
+      </div>`);
+    const buttons = s.page.querySelectorAll('.tour-ratings button');
+    for (const button of buttons) button.onclick = () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      byId('tour-response').textContent = '「振り返り」で、満足度と一緒に支出を見返せます。';
+    };
     byId('tour-more').onclick = () => advice(s, s.standalone ? 7 : 6);
     byId('tour-finish').onclick = () => finish(s);
   }
 
   function infoPage(s, step, content) {
+    finishPayment();
     s.step = step;
     s.root.dataset.step = step;
     s.page.className = 'page tour-result tour-info';
@@ -332,6 +382,7 @@ const walletTour = (() => {
     if (!session) return;
     const { controller, observer, root } = session;
     session = null;
+    finishPayment();
     controller.abort();
     observer.disconnect();
     root.classList.remove('tour', 'tour-compact');

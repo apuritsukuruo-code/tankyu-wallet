@@ -310,22 +310,87 @@ body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5r
   font-size: clamp(2rem, 11vw, 3.25rem); font-weight: var(--bold);
   line-height: 1.22; letter-spacing: -.035em;
 }
-.empty-wallet { display: block; width: min(45%, 9rem); margin: .5rem auto; }
-.balance-figures, .wallet-anim-wrapper { position: relative; }
-.wallet-section { display: flex; flex-direction: column-reverse; gap: var(--gap); }
-.wallet-section__header { color: var(--color-text-sub); font-size: .75rem; line-height: 1; }
-.wallet-visual { display: grid; gap: 1rem; }
-.wallet-notes, .wallet-coins { display: flex; justify-content: center; gap: clamp(6px, 2.6vw, 16px); }
-.wallet-coins { flex-wrap: wrap; align-items: end; }
-.note-group, .coin-group { display: grid; justify-items: center; align-content: end; gap: 6px; min-width: 0; }
-.note-group { flex: 1 1 0; max-width: 232px; }
-.coin-group { width: min(27%, 84px); }
-.denom-label { color: #354d6c; font-size: var(--caption); font-weight: var(--medium); line-height: 1.35; }
+.wallet-anim-wrapper { position: relative; }
+.wallet-caption { font-size: .75rem; color: var(--color-text-sub); margin-top: 4px; }
+#balance-amount { font-variant-numeric: tabular-nums; outline: none; }
+#spend-tray-slot {
+  height: 1.6rem; line-height: 1.6rem; color: #9c3a29; font-size: var(--body);
+  font-weight: var(--medium); font-variant-numeric: tabular-nums;
+}
+
+/* One fixed stage for every balance. Cash layers do not create stacking
+   contexts, so the pocket masks all banknotes, including those in motion. */
+.wallet-visual {
+  position: relative; isolation: isolate; width: min(100%, 342px); margin: auto;
+  --lip: 90px; --edge: 186px; --stack-gap: 8px;
+  height: 250px;
+}
+.wallet-back, .wallet-pocket {
+  position: absolute; inset-inline: 6%; border-radius: 16px;
+  box-shadow: 0 4px 7px #10265826;
+}
+.wallet-back {
+  top: calc(var(--lip) - 41px); height: 90px;
+  background: #112f68; border: 5px solid #184694;
+  box-shadow: inset 0 3px 5px #091f485e;
+}
+.wallet-back::after {
+  content: ""; position: absolute; inset: 8px 4px auto; height: 30px;
+  border-radius: 8px; background: #2354a0; border-top: 2px solid #4374bd;
+}
+.wallet-pocket {
+  z-index: 3; top: var(--lip); height: calc(var(--edge) - var(--lip));
+  background: linear-gradient(165deg, #216ce3, #144eb7);
+  box-shadow: inset 0 2px #85b6ff, 0 4px #113e92, 0 9px 13px #0b32662b;
+}
+.wallet-pocket::before {
+  content: ""; position: absolute; inset: 6px; border-radius: 11px;
+  border: 1px dashed #cde1ff9c;
+}
+.wallet-snap {
+  position: absolute; top: 39%; right: -4px; width: 19%; height: 35%;
+  border-radius: 20px 5px 5px 20px; background: #144699;
+  box-shadow: inset 0 1px #5687da, 0 2px 3px #09286044;
+}
+.wallet-snap::after {
+  content: ""; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 12px; height: 12px; border-radius: 50%; background: #ffcf65;
+  border: 2px solid #ffe6a8; box-shadow: 0 2px 2px #08266080;
+}
+.cash-set { position: absolute; inset: 0; pointer-events: none; }
+.wallet-notes, .wallet-coins { position: absolute; display: flex; justify-content: center; }
+.wallet-notes { inset: var(--lip) 9% auto; gap: 4px; }
+.note-group { position: relative; min-width: 0; flex: 1; max-width: 202px; }
+.note-stack { position: absolute; bottom: 100%; translate: 0 34%; z-index: 2; }
+.note-group .denom-label {
+  position: relative; z-index: 4; color: white; padding-top: 12px;
+  font-size: clamp(11px, 3.2vw, 13px);
+}
+.wallet-coins { inset: auto 0 0; gap: var(--stack-gap); align-items: flex-end; z-index: 6; }
+.coin-group {
+  display: grid; justify-items: center; min-width: 0;
+  flex: 1; max-width: 85px; gap: 5px;
+}
+.denom-label {
+  font-size: var(--caption); line-height: 1.35; color: #263f60; font-weight: var(--medium);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.wallet-coins:has(:nth-child(5)) { gap: 3px; }
+.wallet-coins:has(:nth-child(5)) .denom-label { font-size: .75rem; word-break: keep-all; }
 .note-stack, .coin-stack { display: grid; width: 100%; }
 .note-item, .coin-item { grid-area: 1 / 1; align-self: start; }
+.note-item, .coin-item, .denom-label { transform-origin: top left; }
 .note-item svg, .coin-item svg { width: 100%; height: auto; display: block; }
-.note-item svg { border-radius: 3px; box-shadow: var(--shadow); }
+.note-item svg { border-radius: 3px; box-shadow: 0 1px 4px #091d393d; }
 .coin-item svg { filter: drop-shadow(0 2px 1px #1d34492b); }
+.wallet-overlay .note-stack { z-index: 2; }
+.wallet-overlay .wallet-coins { z-index: 7; }
+/* Fade moving notes at the top of the stage, below the amount. */
+.wallet-visual[data-paying] {
+  -webkit-mask-image: linear-gradient(transparent, black 12px);
+  mask-image: linear-gradient(transparent, black 12px);
+}
+.wallet-visual[data-paying] :is(.note-item, .coin-item) { will-change: transform, opacity; }
 .note-stack--2, .coin-stack--2 { --layers: 1; }
 .note-stack--3, .coin-stack--3 { --layers: 2; }
 .note-stack--4, .coin-stack--4 { --layers: 3; }
@@ -348,20 +413,10 @@ body:has(.undo-toast) #app { padding-bottom: calc(var(--wallet-notice-height, 5r
 .coin-stack--denom-10{--coin-size: 46px}
 .coin-stack--denom-5{--coin-size: 42px}
 .coin-stack--denom-1{--coin-size: 38px}
-@media (min-width: 600px) {
-  .wallet-coins:has(:nth-child(4)) { flex-wrap: nowrap; }
-}
 @media (max-width: 365px) {
-  .wallet-notes:has(:nth-child(3)) .denom-label { font-size: .75rem; }
+  .wallet-notes { inset-inline: 7%; }
+  .wallet-notes:has(:nth-child(3)) .denom-label { font-size: 11px; }
 }
-.wallet-overlay {
-  position: absolute; inset: 0; z-index: 2; display: grid; align-items: center;
-  grid-template-rows: minmax(0, 1fr); background: var(--paper, white); pointer-events: none; overflow: hidden;
-  transition: opacity .34s ease .22s;
-}
-.wallet-overlay--fade { opacity: 0; }
-.wallet-overlay .wallet-section { min-height: max-content; }
-#spend-tray-slot { height: 1.6rem; font-size: var(--small); color: var(--color-primary-dk); }
 .btn--spend { margin-top: 1rem; font-size: 1.0625rem; }
 .wallet-options { display: flex; flex-wrap: wrap; justify-content: center; }
 .wallet-add-funds { margin-top: var(--unit); border: 0; font-size: .9375rem; }
@@ -519,13 +574,11 @@ body:has(.still) :is(button, summary::after, .undo-toast, input) { transition: n
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* A full set of nine denominations on short phones must leave room for the action. */
 @media (max-height: 675px) and (max-width: 430px) {
   .home-page .container { padding-top: 0; }
-  .wallet-face:has(.coin-group:nth-child(4)) { padding-block: .5rem; }
-  .wallet-face:has(.coin-group:nth-child(4)) .wallet-section,
-  .wallet-face:has(.coin-group:nth-child(4)) .wallet-visual { gap: .5rem; }
-  .wallet-coins:has(:nth-child(4)) .coin-stack { width: min(100%, calc(var(--coin-size) * 1.06 + var(--layers, 0) * 3px)); }
-  .wallet-coins:has(:nth-child(4)) { row-gap: .375rem; }
-  .balance-card:has(.coin-group:nth-child(4)) .btn--spend { margin-top: .5rem; }
+  .wallet-face { padding-block: .5rem; }
+  .wallet-visual { --lip: 78px; --edge: 161px; height: 222px; }
+  .note-group { max-width: 184px; }
+  .coin-stack { max-width: calc(var(--coin-size) * 1.08 + var(--layers, 0) * 3px); }
+  .btn--spend { margin-top: .5rem; }
 }

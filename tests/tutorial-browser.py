@@ -24,11 +24,14 @@ def screenshot(page, name):
 
 
 def check_step(page, number):
-    assert page.inner_text("#tour-counter") == f"{number} / 5"
-    assert page.evaluate("document.querySelector('#tour-progress').value") == number
+    if number == 5:
+        page.wait_for_selector("#tour-review")
+    progress = page.evaluate("document.querySelector('#tour-progress').value")
+    assert progress in ([1, 2] if number == 1 else [5] if number == 5 else [3])
+    assert page.inner_text("#tour-counter") == f"{progress} / 6"
     assert not page.locator("dialog[open]").count()
     if number == 5:
-        assert page.text_content(".tour-after").replace(" ", "") == "650円"
+        assert page.text_content("#balance-amount").replace(" ", "") == "650円"
         assert page.locator(".coin-group .denom-label").all_text_contents() == ["500円 ×1", "100円 ×1", "50円 ×1"]
         assert not page.locator("#tour-tip").count()
         return
@@ -94,9 +97,12 @@ def fresh(page, url):
     page.evaluate("oldForm.dispatchEvent(new Event('submit',{cancelable:true}))")
     assert page.is_visible(".wallet-overlay .note-item--denom-1000")
     assert not page.is_visible("#tour-demo")
-    page.wait_for_timeout(1350)
+    assert not page.is_visible("#tour-review")
     check_step(page, 5)
     screenshot(page, "05-change")
+    page.tap("#tour-review")
+    assert page.inner_text("#tour-counter") == "6 / 6"
+    page.tap(".tour-ratings button")
     page.tap("#tour-more")
     assert page.inner_text("#tour-counter") == "1 / 2"
     assert page.is_visible("#tour-install")
@@ -165,6 +171,8 @@ def interruptions(page):
     advance(page)
     assert not page.locator(".wallet-overlay").count()
     assert page.evaluate("document.querySelector('.tour-result').getAnimations({subtree:true}).length") == 0
+    page.tap("#tour-review")
+    assert page.inner_text("#tour-counter") == "6 / 6"
     page.tap("#tour-more")
     page.tap("#tour-skip")
     assert page.inner_text("#tour-counter") == "2 / 2"
@@ -387,6 +395,8 @@ def apple_guidance(page, url):
         page.goto(url)
         page.evaluate("name => Object.defineProperty(navigator, 'userAgent', {value:name})", device)
         advance(page)
+        page.tap("#tour-review")
+        assert page.inner_text("#tour-counter") == "6 / 6"
         page.tap("#tour-more")
         assert page.is_visible(".guide-share-icon")
         assert "表示を増やす" in page.inner_text(".tour-info-card")
@@ -411,6 +421,8 @@ def standalone(page, url):
     page.tap("#guide-later-push")
     page.wait_for_selector("#welcome-try")
     advance(page)
+    page.tap("#tour-review")
+    assert page.inner_text("#tour-counter") == "6 / 6"
     page.tap("#tour-more")
     assert page.inner_text("#tour-counter") == "1 / 1" and page.is_visible("#tour-feedback")
     page.tap("#tour-next")

@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-GnzQ7p+/OM1Zacskd+qKBy5JQs7i2a+PUhlpJvueUIk=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-SP7xvqYx3OvwtBaBtfCObcYX1oolRMpcvHMZtQCVjew='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-GnzQ7p+/OM1Zacskd+qKBy5JQs7i2a+PUhlpJvueUIk=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-SP7xvqYx3OvwtBaBtfCObcYX1oolRMpcvHMZtQCVjew='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -1171,7 +1171,10 @@ function saveTransactionEdit(data, txId, edit, updatedAt, saveFn) {
   var originalTx = data.transactions[txIndex];
   var amountChanged = originalTx.amount !== edit.amount;
   var categoryChanged = originalTx.categoryId !== edit.categoryId;
-  var satisfactionReset = amountChanged || categoryChanged;
+  // A corrected amount/category can invalidate a rating. A forgotten answer is
+  // intentionally final until changed in review history; don't re-arm its reminder.
+  var satisfactionReset = (amountChanged || categoryChanged) &&
+    getSatisfactionObj(originalTx).status !== 'forgotten';
   var editedTx = Object.assign({}, originalTx, {
     amount: edit.amount,
     categoryId: edit.categoryId,

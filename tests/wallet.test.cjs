@@ -839,6 +839,10 @@ test('forgotten answers survive JSON, CSV, category changes, reminder sync and s
       if (!saveReview(data,tx.id,answer).ok || calcBalance(data,period.id) !== 100) throw Error('balance');
       if (bucket().satisfaction[answer === 'forgotten' ? answer : 'value' + answer] !== 1) throw Error('count');
     }
+    const edit = saveTransactionEdit(data, tx.id, {amount: 890, categoryId: 'essential', memo: '編集'}, now.toISOString());
+    const updated = aggregateReview(data,period.id).categories.find(c => c.id === 'essential');
+    if (!edit.ok || edit.satisfactionReset || updated.forgottenAmount !== 890 || bucket() !== undefined ||
+        planWalletReminders(data, '20:00', now).length) throw Error('editing re-armed a forgotten reminder');
     const invalid = JSON.parse(JSON.stringify(data));
     invalid.transactions[0].satisfaction.value = 1;
     !validateImportData(invalid).ok && getPendingReviews(data,tomorrow).length === 0;

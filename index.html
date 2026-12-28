@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-yQ5zRr2OwxWzK2ytBIwVND8rmuJj66VXNlJIwytVreQ=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-2JTuxS1mjb2753fGYQQxxcAghN6qX0dehKao8p3TPwA=' 'sha256-BaUkX4HLoC6Yq7NeQWiPpFu5k49ilz7kcyVuJjqrTCU='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-GnzQ7p+/OM1Zacskd+qKBy5JQs7i2a+PUhlpJvueUIk=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-SP7xvqYx3OvwtBaBtfCObcYX1oolRMpcvHMZtQCVjew='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -695,7 +695,7 @@ function aggregateReview(state, periodId) {
  */
 function generateReviewFeedback(state, periodId) {
   var summary = aggregateReview(state, periodId);
-  var answeredCount = getAnsweredCount(summary.total);
+  var answeredCount = getEvaluatedCount(summary.total);
   var result = {
     status: answeredCount < 5 ? 'insufficient' : 'ready',
     answeredCount: answeredCount,
@@ -714,7 +714,7 @@ function generateReviewFeedback(state, periodId) {
   var categoryFacts = [];
   for (var i = 0; i < summary.categories.length; i++) {
     var bucket = summary.categories[i];
-    var categoryAnswered = getAnsweredCount(bucket);
+    var categoryAnswered = getEvaluatedCount(bucket);
     if (categoryAnswered < 3) continue;
     categoryFacts.push({
       category: bucket.category,
@@ -731,7 +731,7 @@ function generateReviewFeedback(state, periodId) {
     result.cards.push({
       type: 'satisfied',
       title: '満足した割合が高いカテゴリー',
-      text: satisfiedFact.category + 'の回答' + satisfiedFact.answered + '件中' +
+      text: satisfiedFact.category + 'の評価' + satisfiedFact.answered + '件中' +
         satisfiedFact.satisfied + '件（' + satisfiedFact.satisfiedPercent + '%）が「満足している」でした。',
     });
   }
@@ -741,7 +741,7 @@ function generateReviewFeedback(state, periodId) {
     result.cards.push({
       type: 'insight',
       title: '満足度の低かったカテゴリー',
-      text: lowFact.category + 'の回答' + lowFact.answered + '件中' +
+      text: lowFact.category + 'の評価' + lowFact.answered + '件中' +
         lowFact.low + '件（' + lowFact.lowPercent + '%）が「満足していない」でした。',
     });
   }
@@ -757,7 +757,7 @@ function generateReviewFeedback(state, periodId) {
   return result;
 }
 
-function getAnsweredCount(bucket) {
+function getEvaluatedCount(bucket) {
   return bucket.satisfaction.value3 +
     bucket.satisfaction.value2 +
     bucket.satisfaction.value1;
@@ -795,7 +795,7 @@ function getAnsweredTransactions(state, periodId) {
     if (satisfaction.status !== 'answered' || [1, 2, 3].indexOf(satisfaction.value) === -1) continue;
     answered.push({
       id: typeof tx.id === 'string' ? tx.id : '',
-      occurredAt: typeof tx.occurredAt === 'string' ? tx.occurredAt : '',
+      occurredAt: tx.occurredAt || tx.localDate,
       value: satisfaction.value,
     });
   }
@@ -814,7 +814,7 @@ function buildReviewActionText(answeredTransactions) {
   var midpoint = Math.floor(answeredTransactions.length / 2);
   var recentCount = answeredTransactions.length - midpoint;
   if (midpoint < 3 || recentCount < 3) {
-    return '6件に回答すると、支出を日付順に並べて前半と後半を比べられます。';
+    return '満足度を6件評価すると、支出を日付順に並べて前半と後半を比べられます。';
   }
 
   var older = answeredTransactions.slice(0, midpoint);
@@ -879,7 +879,7 @@ function addReviewTransaction(bucket, tx, satisfaction) {
 }
 
 function finalizeReviewBucket(bucket) {
-  bucket.evaluated = getAnsweredCount(bucket);
+  bucket.evaluated = getEvaluatedCount(bucket);
   bucket.answered = bucket.evaluated + bucket.satisfaction.forgotten;
   bucket.forgottenPercent = bucket.answered ? reviewPercent(bucket.satisfaction.forgotten, bucket.answered) : null;
   bucket.percentages.pending = bucket.count ? reviewPercent(bucket.satisfaction.pending, bucket.count) : 0;
@@ -1874,7 +1874,7 @@ function renderSpendScreen(balance, data = appData) {
             <input class="field__input" type="text" id="spend-memo-input"
               autocomplete="off" maxlength="80"
               aria-describedby="spend-memo-help spend-memo-error"
-              placeholder="例　昼食のラーメン、参考書、友達とのカフェ"/>
+              placeholder="例　昼食のラーメン、参考書"/>
             <div id="memo-suggestions" role="group" aria-label="過去の入力から選ぶ" hidden></div>
             <p id="spend-memo-help">翌日の振り返りに表示されます</p>
             <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
@@ -1906,7 +1906,7 @@ function renderSpendScreen(balance, data = appData) {
  *
  * @param {object}      data        - アプリデータ
  * @param {object|null} reviewState - 満足度回答カードの状態（段階4）
- *   { currentReview: tx|null, pendingCount: number, showRestMessage: boolean, now: Date }
+ *   { currentReview: tx|null, pendingCount: number, totalPending: number, now: Date }
  */
 function renderHomeScreen(data, reviewState) {
   var balance = calcBalance(data);
@@ -1916,7 +1916,8 @@ function renderHomeScreen(data, reviewState) {
   const prior = unfunded && previousWalletMonth(data, new Date());
   const cash = walletStock(getCurrentPeriod(data), balance);
   const historyHtml = buildHistoryHtml(data.transactions, data);
-  var reviewHtml = buildReviewSectionHtml(reviewState || null, data);
+  const reviewHtml = reviewState?.currentReview ?
+    buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now, data) : '';
 
   renderScreen(`
     <div class="page home-page" role="main">
@@ -1947,7 +1948,7 @@ function renderHomeScreen(data, reviewState) {
           `}
         </section>
         ${walletFundsDialog(unfunded)}
-        ${reviewState?.totalPending && !demoMode ? pendingReviewLink(reviewState.totalPending, 'home-pending-review') : ''}
+        ${reviewState?.totalPending ? pendingReviewLink(reviewState.totalPending, 'home-pending-review') : ''}
         ${reviewHtml}
 
         <!-- 支出履歴 -->
@@ -1969,12 +1970,6 @@ function renderHomeScreen(data, reviewState) {
     } else {
       el.hidden = true;
     }
-  }
-
-  // レビューカードのメモも textContent で安全に設定
-  if (reviewState && reviewState.currentReview && reviewState.currentReview.memo) {
-    var reviewMemoEl = document.getElementById('review-card-memo');
-    if (reviewMemoEl) reviewMemoEl.textContent = reviewState.currentReview.memo;
   }
 
   // フォーカス
@@ -2017,7 +2012,7 @@ function renderReviewScreen(data, periodId) {
 
 function buildReviewSummaryHtml(summary, feedback, data) {
   var total = summary.total;
-  var answered = total.count - total.satisfaction.pending;
+  const answered = total.answered;
   if (!total.count) {
     return '<div class="card review-empty"><p role="status">この月の支出はまだありません。</p>' +
       '<p>支出を記録すると、翌日から使ったお金を振り返れます。</p>' +
@@ -2030,31 +2025,19 @@ function buildReviewSummaryHtml(summary, feedback, data) {
     <p class="review-total">支出 ${total.count}件 <strong>${formatCurrency(total.amount)} 円</strong></p>
     <section class="review-distribution" aria-labelledby="review-distribution-title">
       <h3 id="review-distribution-title">満足度の内訳</h3>
-      <p>全${total.count}件のうち${answered}件に回答</p>
+      <p>全${total.count}件のうち${answered}件に回答　未回答 ${total.satisfaction.pending}件</p>
       ${buildDistributionHtml(total)}
     </section>
     ${ratedSpending(data, expenses, 3, '満足した支出')}
+    ${ratedSpending(data, expenses, 2, 'どちらともいえない支出')}
     ${ratedSpending(data, expenses, 1, '満足度の低かった支出')}
+    ${ratedSpending(data, expenses, 'forgotten', '覚えていない支出', total)}
     <section class="review-categories" aria-labelledby="review-categories-title">
       <h3 id="review-categories-title">カテゴリー別</h3>
       ${categories.map(buildCategorySummaryHtml).join('')}
     </section>
     ${feedback.status === 'ready' ? buildReviewFeedbackHtml(feedback) :
-      '<p class="review-note">5件に回答すると、この月の傾向を確認できます。</p>'}`;
-}
-
-function ratedSpending(data, expenses, value, label) {
-  const list = expenses.filter(tx => {
-    const answer = getSatisfactionObj(tx);
-    return answer.status === 'answered' && answer.value === value;
-  });
-  if (!list.length) return '';
-  const rows = list.map(tx => `<li>
-    <span>${escapeWalletHtml(tx.localDate.slice(5).replace('-', '/'))}　${escapeWalletHtml(walletCategoryName(data, tx))}
-      ${tx.memo ? `<small>${escapeWalletHtml(tx.memo)}</small>` : ''}</span>
-    <strong>${formatCurrency(tx.amount)}円</strong>
-  </li>`).join('');
-  return `<details class="rated-list"><summary>${label}<span>${list.length}件</span></summary><ul>${rows}</ul></details>`;
+      '<p class="review-note">満足度を5件評価すると、この月の傾向を確認できます。</p>'}`;
 }
 
 function buildReviewFeedbackHtml(feedback) {
@@ -2079,13 +2062,13 @@ function buildReviewFeedbackHtml(feedback) {
 }
 
 function buildDistributionHtml(bucket) {
+  if (!bucket.evaluated) return '<p class="no-ratings">評価データがありません。</p>';
   var rows = [
     { key: 'value3', label: '満足している' },
     { key: 'value2', label: 'どちらともいえない' },
     { key: 'value1', label: '満足していない' },
-    { key: 'pending', label: '未回答' },
   ];
-  var html = ['<div class="review-bars" role="list" aria-label="満足度の件数と割合">'];
+  var html = ['<p class="review-base">評価できた' + bucket.evaluated + '件の内訳</p><div class="review-bars" role="list" aria-label="満足度の件数と割合">'];
   for (var i = 0; i < rows.length; i++) {
     var row = rows[i];
     html.push(
@@ -2106,118 +2089,9 @@ function buildCategorySummaryHtml(bucket) {
     <summary>${escapeWalletHtml(bucket.category)}
       <span>${bucket.count}件　${formatCurrency(bucket.amount)}円</span>
     </summary>
+    <p class="category-counts">未回答 ${bucket.satisfaction.pending}件　覚えていない ${bucket.satisfaction.forgotten}件（${formatCurrency(bucket.forgottenAmount)}円）</p>
     ${buildDistributionHtml(bucket)}
   </details>`;
-}
-
-// ---- 満足度確認セクション HTML 生成 ---------------------------------
-
-/**
- * 満足度確認セクション全体の HTML を返します。
- * 表示すべきカードがない場合は空文字を返します（純粋関数）。
- *
- * @param {object|null} reviewState
- * @returns {string}
- */
-function buildReviewSectionHtml(reviewState, data) {
-  if (!reviewState) return '';
-
-  // 1回の訪問で3件回答済み → 休憩案内
-  if (reviewState.showRestMessage) {
-    var restCount = reviewState.pendingCount;
-    return [
-      '<section class="review-section" aria-label="満足度の確認">',
-      '  <div class="review-card review-card--rest card" role="note">',
-      '    <p class="review-card__rest-title">3件の振り返りが終わりました</p>',
-      '    <p class="review-card__rest-desc">残り <strong>' + restCount + '</strong> 件は後で確認できます。</p>',
-      '  </div>',
-      '</section>',
-    ].join('');
-  }
-
-  if (!reviewState.currentReview) return '';
-
-  return [
-    '<section class="review-section" aria-label="満足度の確認">',
-    buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now, data),
-    '</section>',
-  ].join('');
-}
-
-/**
- * 満足度確認カード 1 枚分の HTML を返します。
- * memo はプレースホルダーのみ置き、呼び出し元が textContent で埋めます。
- *
- * @param {object} tx           - 対象トランザクション
- * @param {number} pendingCount - セッション内の残り件数（現在のカードを含む）
- * @param {Date}   now          - 現在時刻（formatRelativeDate に渡す）
- * @returns {string}
- */
-function buildReviewCardHtml(tx, pendingCount, now, data) {
-  var relDate  = formatRelativeDate(tx.localDate, now);
-  const question = relDate + 'の' + walletCategoryName(data, tx) + '、' + formatCurrency(tx.amount) + '円';
-  var txId = escapeWalletHtml(tx.id);
-
-  // 件数ラベル（2件以上のとき「他にN件」を表示）
-  var remaining = pendingCount - 1;
-  var remainingHtml = remaining > 0
-    ? '<p class="review-card__remaining">他に ' + remaining + ' 件の確認待ちがあります</p>'
-    : '';
-
-  // メモがある場合のトグルボタン＋プレースホルダー（hidden）
-  // memo 値そのものは含めない（textContent で後から設定）
-  var memoHtml = tx.memo
-    ? [
-        '<div class="review-card__memo-area">',
-        '  <button class="btn-memo-toggle" type="button" id="review-memo-toggle"',
-        '          data-tx-id="' + txId + '" aria-expanded="false">',
-        '    メモを見る',
-        '  </button>',
-        '  <p class="review-card__memo" id="review-card-memo" hidden',
-        '     data-tx-id="' + txId + '"></p>',
-        '</div>',
-      ].join('')
-    : '';
-
-  return [
-    '<div class="review-card card" id="review-card">',
-
-    '  <p class="review-card__question" id="review-card-q">' + escapeWalletHtml(question) + '<br>今も満足していますか？</p>',
-
-    memoHtml,
-
-    '  <div class="review-card__answers" role="group" aria-labelledby="review-card-q">',
-
-    '    <button class="review-ans-btn review-ans-btn--positive" type="button"',
-    '            data-review-action="answer" data-value="3"',
-    '            data-tx-id="' + txId + '">',
-    '      満足している',
-    '    </button>',
-
-    '    <button class="review-ans-btn review-ans-btn--neutral" type="button"',
-    '            data-review-action="answer" data-value="2"',
-    '            data-tx-id="' + txId + '">',
-    '      どちらともいえない',
-    '    </button>',
-
-    '    <button class="review-ans-btn review-ans-btn--negative" type="button"',
-    '            data-review-action="answer" data-value="1"',
-    '            data-tx-id="' + txId + '">',
-    '      満足していない',
-    '    </button>',
-
-    '    <button class="review-ans-btn review-ans-btn--later" type="button"',
-    '            data-review-action="later"',
-    '            data-tx-id="' + txId + '">',
-    '      あとで',
-    '    </button>',
-
-    '  </div>',
-
-    remainingHtml,
-
-    '</div>',
-  ].join('');
 }
 
 // ---- 履歴 HTML 生成 ------------------------------------------
@@ -2240,9 +2114,7 @@ function buildHistoryHtml(transactions, data) {
   }
 
   // 新しい順にソート
-  active.sort(function(a, b) {
-    return compareExpenseDate(a, b);
-  });
+  active.sort(compareExpenseDate);
 
   // localDate でグループ化
   var groups = Object.create(null);
@@ -2468,9 +2340,6 @@ let undoState = null; // { txId, type: 'spend'|'delete' }
 
 // ---- 満足度確認セッション状態（ページリロードでリセット） ----
 
-/** 今のセッションで回答した件数（最大3件で休憩案内を表示） */
-let sessionAnswerCount = 0;
-
 /** 今のセッションで「あとで」を選んだ txId のセット */
 let sessionSkipped = new Set();
 
@@ -2543,14 +2412,11 @@ function showHomeScreen() {
     return !sessionSkipped.has(tx.id);
   });
 
-  var showRestMessage = sessionAnswerCount >= 3 && filtered.length > 0;
-  var currentReview   = (!showRestMessage && filtered.length > 0) ? filtered[0] : null;
-
+  const currentReview = filtered[0];
   var reviewState = {
     currentReview:   currentReview,
     pendingCount:    filtered.length,
     totalPending:    allPending.length,
-    showRestMessage: showRestMessage,
     now:             now,
   };
 
@@ -2714,12 +2580,6 @@ function bindHomeEvents() {
 
   bindWalletNavigation();
 
-  // メモ開閉トグル（レビューカード内）
-  var memoToggle = document.getElementById('review-memo-toggle');
-  if (memoToggle) {
-    memoToggle.addEventListener('click', handleMemoToggle);
-  }
-
   // 履歴の編集・削除 ＋ 満足度回答（イベント委譲）
   var container = document.querySelector('.container');
   if (container) {
@@ -2803,7 +2663,7 @@ function showImportPreview(imported) {
       return;
     }
     close();
-    sessionAnswerCount = 0;
+    reviewSession = null;
     sessionSkipped.clear();
     showHomeScreen();
   });
@@ -2826,13 +2686,8 @@ function showReviewScreen(periodId) {
   var period = appData.periods.find(item => item.id === periodId) || getCurrentPeriod(appData) || latestWalletPeriod(appData);
   renderReviewScreen(appData, period?.id);
   bindWalletNavigation();
-  document.getElementById('review-pending')?.addEventListener('click', () => {
-    if (!demoMode) return enterPendingReview();
-    sessionAnswerCount = 0;
-    sessionSkipped.clear();
-    showHomeScreen();
-    document.getElementById('review-card')?.scrollIntoView({ block: 'center' });
-  });
+  document.getElementById('review-pending')?.addEventListener('click', enterPendingReview);
+  bindReviewHistory(period?.id);
   const title = document.querySelector('.review-page h1');
   title.tabIndex = -1;
   if (periodId) document.getElementById('review-month').focus();
@@ -2876,81 +2731,6 @@ function handleHistoryAction(event) {
   if (action === 'delete') handleDeleteClick(txId);
   if (action === 'edit-save')   handleEditSave(txId);
   if (action === 'edit-cancel') handleEditCancel(txId);
-}
-
-// ---- 満足度確認ハンドラー -----------------------------------
-
-/**
- * レビューカードのボタンが押されたときの分岐。
- *
- * @param {HTMLElement} btn - data-review-action 属性を持つボタン要素
- */
-function handleReviewAction(btn) {
-  var action = btn.getAttribute('data-review-action');
-  var txId   = btn.getAttribute('data-tx-id');
-  if (!txId) return;
-
-  if (!confirmWalletDiscard()) return;
-  if (action === 'answer') {
-    var value = parseInt(btn.getAttribute('data-value'), 10); // 1 | 2 | 3
-    handleSatisfactionAnswer(txId, value);
-  } else if (action === 'later') {
-    handleSatisfactionLater(txId);
-  }
-}
-
-/**
- * 満足度を回答として保存します（status を 'answered' へ変更）。
- *
- * @param {string} txId  - トランザクション ID
- * @param {number} value - 1 | 2 | 3
- */
-function handleSatisfactionAnswer(txId, value) {
-  var tx = findTransaction(appData.transactions, txId);
-  if (!tx) return;
-
-  var previousSatisfaction = tx.satisfaction;
-  tx.satisfaction = {
-    status:      'answered',
-    value:       value,
-    answeredAt:  new Date().toISOString(),
-    needsReview: false,
-  };
-
-  var saveResult = saveData(appData);
-  if (!saveResult.ok) {
-    // ロールバック
-    tx.satisfaction = previousSatisfaction;
-    showWalletError('回答を保存できませんでした。' + saveResult.error);
-    return;
-  }
-
-  sessionAnswerCount++;
-  showHomeScreen();
-}
-
-/**
- * 「あとで」が押されたとき：状態は変えず、セッション内でスキップ扱いにします。
- *
- * @param {string} txId - トランザクション ID
- */
-function handleSatisfactionLater(txId) {
-  sessionSkipped.add(txId);
-  showHomeScreen();
-}
-
-/**
- * レビューカードのメモ開閉トグルを処理します。
- */
-function handleMemoToggle() {
-  var memoEl   = document.getElementById('review-card-memo');
-  var toggleEl = document.getElementById('review-memo-toggle');
-  if (!memoEl || !toggleEl) return;
-
-  var willShow = memoEl.hidden;
-  memoEl.hidden = !willShow;
-  toggleEl.setAttribute('aria-expanded', willShow ? 'true' : 'false');
-  toggleEl.textContent = willShow ? 'メモを閉じる' : 'メモを見る';
 }
 
 // ---- 編集 ---------------------------------------------------
@@ -3232,7 +3012,7 @@ function handleResetStep2Confirm() {
 
   clearUndoState();
   appData = null;
-  sessionAnswerCount = 0;
+  reviewSession = null;
   sessionSkipped.clear();
   showHomeScreen();
 }

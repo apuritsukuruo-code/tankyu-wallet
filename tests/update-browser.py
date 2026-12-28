@@ -147,7 +147,7 @@ def check(ctx, server, current, standalone, previous_version):
     page.click("#home-tab")
     assert page.evaluate(data) == before
     assert page.evaluate("pushReport.test.at") == reserved
-    page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 3)")
+    page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 'forgotten')")
     wait(page, "pushReport?.days.length === 0")
     assert page.evaluate("pushReport.test.at") == reserved
     page.evaluate("""() => {

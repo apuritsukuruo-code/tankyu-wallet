@@ -112,7 +112,7 @@ function onSpendHistoryChange() {
 
 function resetWalletSession() {
   clearUndoState();
-  sessionAnswerCount = 0;
+  reviewSession = null;
   sessionSkipped.clear();
   pendingAnimation = null;
   isSubmitting = false;
@@ -466,10 +466,10 @@ function createWalletDemo(now) {
   data.settings.monthlyBudget = 10000;
   const period = ensurePeriod(data, now, 10000);
   const examples = [
-    [500, 'fun', 'コンビニ', 2],
-    [1500, 'memory', '友人との外出', 3],
-    [1200, 'invest', '書籍購入', 3],
-    [150, 'essential', '飲み物', null],
+    [150, 'essential', 'コンビニで飲み物', null],
+    [1500, 'memory', '友達と映画', 3],
+    [1200, 'invest', '英語の参考書', 3],
+    [500, 'fun', '', null],
   ];
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const sampleTime = Math.max(monthStart.getTime(), now.getTime() - 36 * 60 * 60 * 1000);

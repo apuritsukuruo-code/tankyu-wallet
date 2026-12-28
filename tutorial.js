@@ -216,7 +216,9 @@ const walletTour = (() => {
     const amount = byId('spend-amount-input');
     const fun = s.page.querySelector('[data-cat="fun"]');
     const submit = byId('spend-submit-btn');
-    const message = 'おやつ代の350円を入力してみよう！';
+    const memo = byId('spend-memo-input');
+    memo.value = '昼食のパン';
+    const message = '昼食のパン代、350円を入力してみよう！';
     amount.placeholder = '350';
     highlight(s, 2, amount, message);
     function checkAmount(event) {
@@ -237,7 +239,7 @@ const walletTour = (() => {
     byId('spend-form').onsubmit = event => {
       event.preventDefault();
       if (s !== session || s.step !== 4 || s.data.transactions.length) return;
-      const tx = validateTransaction(amount.value, fun.dataset.cat, 'コンビニのおやつ', 1000, s.data);
+      const tx = validateTransaction(amount.value, fun.dataset.cat, memo.value, 1000, s.data);
       if (!tx.ok || tx.amount !== 350 || tx.categoryId !== 'fun') {
         highlight(s, 2, amount, message);
         return;
@@ -289,15 +291,17 @@ const walletTour = (() => {
   // A practice response is UI-only, even when continuing in the demo.
   function review(s) {
     progress(6);
+    const tx = s.data.transactions[0];
     infoPage(s, 'review', `
       <section class="tour-info-card">
         <h1 tabindex="-1">翌日、支出を振り返る</h1>
-        <p>昨日の350円のおやつに、今も満足していますか？</p>
+        <p class="tour-purchase">${escapeWalletHtml(tx.memo)}　${formatCurrency(tx.amount)}円</p>
+        <p>この支出に、今も満足していますか？</p>
         <div class="tour-ratings" role="group" aria-label="満足度を選ぶ練習">
-          ${['満足している', 'どちらともいえない', '満足していない'].map(label =>
+          ${reviewChoices.map(([, label]) =>
             `<button type="button" class="cat-btn" aria-pressed="false">${label}</button>`).join('')}
         </div>
-        <p role="status" id="tour-response">体験中の回答は保存されません。</p>
+        <p role="status" id="tour-response">何に使ったかを残すと、翌日に思い出しやすくなります。</p>
       </section>
       <div class="welcome-actions">
         <button type="button" id="tour-more" class="btn btn--primary">次へ</button>
@@ -306,7 +310,7 @@ const walletTour = (() => {
     const buttons = s.page.querySelectorAll('.tour-ratings button');
     for (const button of buttons) button.onclick = () => {
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      byId('tour-response').textContent = '「振り返り」で、満足度と一緒に支出を見返せます。';
+      byId('tour-response').textContent = '体験中の回答は保存されません。';
     };
     byId('tour-more').onclick = () => advice(s, s.standalone ? 7 : 6);
     byId('tour-finish').onclick = () => finish(s);

@@ -62,7 +62,7 @@ def check(page, url):
           showHomeScreen();
         }""")
         check_width(page)
-        assert page.inner_text('.tab-count').find('31') != -1
+        assert page.inner_text('.tab-count').find('32') != -1
         tap('#spend-btn')
         check_width(page)
         page.fill('#spend-amount-input', '350')
@@ -79,7 +79,7 @@ def check(page, url):
         tap('#wallet-category-title')
         check_width(page)
         tap('#home-tab')
-        print('PASS', w, '7 balances, 30 custom categories, 31 pending, review details')
+        print('PASS', w, '7 balances, 30 custom categories, 32 pending, review details')
     page.set_viewport_size(dict(width=390, height=844))
     js("showReviewScreen()")
     tap('#review-pending')

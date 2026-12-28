@@ -161,6 +161,7 @@ body.tour-active { overflow: hidden; }
 .tour-payment .wallet-face { background: var(--wallet-paper); }
 .tour-conclusion { margin-top: 1rem; font-weight: var(--medium); }
 .tour-result .welcome-actions { margin-top: 1.25rem; }
+.tour-info-card .tour-purchase { font-size: 1.125rem; font-weight: var(--bold); }
 .tour-ratings { display: grid; gap: .5rem; }
 @media (max-height: 460px) {
   .tour-payment { padding-block: 0; }

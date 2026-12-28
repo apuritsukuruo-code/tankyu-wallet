@@ -380,36 +380,9 @@ function clearPendingReviewRoute() {
 
 function enterPendingReview() {
   sessionSkipped.clear();
-  history.replaceState(history.state, '', reviewRoute);
+  if (!demoMode) history.replaceState(history.state, '', reviewRoute);
+  clearUndoState();
   showPendingReview();
-}
-
-function showPendingReview() {
-  activeMonth = getLocalYearMonth();
-  const now = new Date();
-  const pending = appData ? getPendingReviews(appData, now) : [];
-  const tx = pending.find(item => !sessionSkipped.has(item.id));
-  renderScreen(`
-    <div class="page" role="main">
-      <header class="app-header">
-        <button class="btn-back" id="pending-review-back" type="button">← ホームへ</button>
-        <h1 class="app-header__title" tabindex="-1">未回答の振り返り</h1>
-      </header>
-      <div class="container">
-        <p class="wallet-pending-summary">回答できる振り返り <strong>${pending.length}件</strong></p>
-        ${tx ? buildReviewCardHtml(tx, pending.length, now, appData) :
-          '<p>' + (pending.length ? 'あとで回答する振り返りがあります。' : '回答できる振り返りはありません。') + '</p>'}
-      </div>
-    </div>`);
-  const memo = document.getElementById('review-card-memo');
-  if (memo && tx) memo.textContent = tx.memo;
-  document.querySelector('.container').addEventListener('click', handleHomeClick);
-  document.getElementById('review-memo-toggle')?.addEventListener('click', handleMemoToggle);
-  document.getElementById('pending-review-back').addEventListener('click', () => {
-    clearPendingReviewRoute();
-    showHomeScreen();
-  });
-  document.querySelector('.app-header__title').focus();
 }
 
 function hasWalletDraft() {

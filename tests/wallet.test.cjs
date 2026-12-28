@@ -707,7 +707,8 @@ test('month details escape labels and memos, separate unanswered expenses and ex
   assert.match(result.markup, /全4件のうち3件に回答/);
   assert.match(result.markup, /&lt;趣味&gt;/);
   assert.match(result.markup, /満足した支出.*&lt;book&gt;.*満足度の低かった支出.*not-satisfied/s);
-  assert.doesNotMatch(result.markup, /<趣味>|<book>|undecided|pending-item|deleted-item|previous-item/);
+  assert.match(result.markup, /どちらともいえない支出.*undecided/s);
+  assert.doesNotMatch(result.markup, /<趣味>|<book>|pending-item|deleted-item|previous-item/);
 });
 
 test('payment examples conserve value, prefer exact tender and preserve unspent pieces', () => {
@@ -768,4 +769,106 @@ test('random inventory against exact subset costs and 10,000 high balance paymen
     }
     return true;
   })()`), true);
+});
+
+test('review buckets distinguish ratings, forgotten and pending, including empty months', () => {
+  const { run } = wallet();
+  run(`
+    const state = createDefaultData(), date = new Date(2026, 11, 22);
+    const p = ensurePeriod(state, date, 20000);
+    function group(answers) {
+      state.transactions = answers.map((a, i) => {
+        const tx = createTransaction(p.id, 100 * (i+1), 'fun', '', date);
+        if (a) tx.satisfaction = a === 'forgotten' ? {status: a} : {status: 'answered', value: a};
+        return tx;
+      });
+      const summary = aggregateReview(state, p.id);
+      const markup = buildReviewSummaryHtml(summary, generateReviewFeedback(state, p.id), state);
+      return JSON.stringify({ ...summary, markup });
+    }
+  `);
+  const group = answers => JSON.parse(run(`group(${JSON.stringify(answers)})`));
+  for (const value of [1, 2, 3]) {
+    const { total } = group(Array(5).fill(value));
+    assert.equal(total.percentages['value' + value], 100);
+    assert.equal(total.evaluated, 5);
+  }
+  for (const answers of [[], [null, null], ['forgotten','forgotten']]) {
+    const { total, markup } = group(answers);
+    assert.equal(total.evaluated, 0);
+    assert.equal(total.percentages.value3, null);
+    assert.equal(total.answered, answers.filter(Boolean).length);
+    assert.doesNotMatch(markup, /NaN|Infinity|review-bar__fill/);
+    if (answers.length) assert.match(markup, /評価データがありません/);
+  }
+  const result = group([3,3,3,3,2,2,1,1,'forgotten',null]);
+  for (const bucket of [result.total, result.categories.find(b => b.id === 'fun')]) {
+    assert.deepEqual([bucket.count,bucket.answered,bucket.evaluated,bucket.satisfaction.pending], [10,9,8,1]);
+    assert.deepEqual([bucket.percentages.value3,bucket.percentages.value2,bucket.percentages.value1], [50,25,25]);
+    assert.equal(bucket.forgottenAmount, 900);
+    assert.equal(bucket.forgottenPercent, 11.1);
+  }
+  assert.match(result.markup, /評価できた8件の内訳/);
+  assert.match(result.markup, /回答済み9件のうち11.1%/);
+  assert.equal(run("generateReviewFeedback(state,p.id).answeredCount"),8);
+});
+
+test('forgotten answers survive JSON, CSV, category changes, reminder sync and subsequent corrections', () => {
+  const { run, context } = wallet();
+  context.window = { addEventListener() {} };
+  vm.runInContext(readFileSync(resolve(root, 'pwa.js'), 'utf8'), context);
+  assert.equal(run(`
+    const now = new Date(2026, 11, 27, 12, 35), tomorrow = new Date(2026,11,28,7);
+    const data = createDefaultData(), period = ensurePeriod(data, now, 1000);
+    const tx = createTransaction(period.id, 900, 'fun', '秘密🍜', now);
+    data.transactions.push(tx);
+    const original = JSON.stringify(data);
+    if (planWalletReminders(data,'20:00',now).length !== 1 ||
+        saveReview(data, tx.id, 'forgotten', () => ({ok:false})).ok ||
+        JSON.stringify(data) !== original) throw Error('rollback');
+    if (!saveReview(data, tx.id, 'forgotten').ok) throw Error('save');
+    const restored = importDataJson(exportDataJson(data));
+    if (!restored.ok || getPendingReviews(restored.data,tomorrow).length ||
+        planWalletReminders(restored.data,'20:00',now).length ||
+        !walletCsv(data,null).includes('"覚えていない","回答済み"')) throw Error('restore');
+    data.categories.find(c => c.id === 'fun').name = '新しい名前';
+    data.categories.find(c => c.id === 'fun').hidden = true;
+    const bucket = () => aggregateReview(data,period.id).categories.find(c => c.id === 'fun');
+    if (bucket().category !== '新しい名前' || bucket().forgottenAmount !== 900) throw Error('category');
+    for (const answer of [3,1,2,'forgotten']) {
+      if (!saveReview(data,tx.id,answer).ok || calcBalance(data,period.id) !== 100) throw Error('balance');
+      if (bucket().satisfaction[answer === 'forgotten' ? answer : 'value' + answer] !== 1) throw Error('count');
+    }
+    const invalid = JSON.parse(JSON.stringify(data));
+    invalid.transactions[0].satisfaction.value = 1;
+    !validateImportData(invalid).ok && getPendingReviews(data,tomorrow).length === 0;
+  `), true);
+});
+
+test('date labels distinguish calendar boundaries, entry time, missing time and edits', () => {
+  const {run} = wallet();
+  assert.equal(run(`
+    const tx = {localDate:'2026-12-31', createdAt:'2026-12-31T14:30:00Z',
+      occurredAt:'2026-12-31T14:30:00Z', updatedAt:'2027-01-01T00:00:00Z', timezoneOffsetMinutes:-540};
+    reviewDate(tx,new Date(2027,0,1)) === '昨日・2026年12月31日（木）' &&
+    reviewDate({localDate:'2026-02-28'},new Date(2026,2,2)) === '2日前・2月28日（土）' &&
+    reviewTime(tx).label === '記録時刻' && reviewTime(tx).time === '23:30:00' &&
+    reviewTime({...tx,occurredAt:'2026-12-31T12:00:00Z'}).label === '支出時刻' &&
+    reviewTime({localDate:tx.localDate,occurredAt:tx.localDate,updatedAt:tx.updatedAt}) === null;
+  `), true);
+});
+
+test('suggestions are bounded, deduplicated and scoped to live data; preserve memo text', () => {
+  const {run} = wallet();
+  const suggestions = JSON.parse(run(`
+    const data = createDefaultData();
+    for (const [memo,cat,day] of [['パン','fun',1],['パン','fun',2],['本','fun',3],
+      ['雑誌','memory',5],['昼食','essential',6],['電車','essential',7],['削除','fun',8]]) {
+      data.transactions.push(createTransaction('id', 20, cat, memo, new Date(2026,11,day)));
+    }
+    data.transactions.at(-1).deletedAt = new Date().toISOString();
+    if (validateTransaction('50','fun','  おやつ  ',100,data).memo !== '  おやつ  ') throw Error('memo modified');
+    JSON.stringify(reviewMemoSuggestions(data, 'fun'));
+  `));
+  assert.deepEqual(suggestions, ['パン','本','電車','昼食']);
 });

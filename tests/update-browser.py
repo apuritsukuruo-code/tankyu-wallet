@@ -16,6 +16,7 @@ PREVIOUS = {
     "1.5.1": "185696126a37e5a723ce8e18cc413d321615bb68",
     "1.5.2": "d03371fa3d6c33adaefe07f08615664563357ff6",
     "1.6.0": "017585bbd6e6cf9eaedcddb8d40c4ef7ffa61b95",
+    "1.7.0": "d2e2f6eafefd26681fb4e154576d836f7b838b4c",
 }
 CURRENT_VERSION = json.loads((ROOT / "releases.json").read_text(encoding="utf-8"))[0]["version"]
 

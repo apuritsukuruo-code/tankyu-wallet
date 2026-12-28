@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-iVg1G+8Zowbqa6Vst1wHFGaFRSLVL3hLFA7UUvt2Y+E=' 'sha256-n+3If2Bo2UMlxJm6I2fK/EmG7iOzm3zZX+twk1cutZo=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-g++keufkpSCpRHoAg5A1RqFNJO6godTWtbIh8YT1ze4=' 'sha256-mIPpc8bBV+tVf1z1ewjY1/O+KO7KU1AujkhEKUl3Lww='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-yQ5zRr2OwxWzK2ytBIwVND8rmuJj66VXNlJIwytVreQ=' 'sha256-/R6NY7Mxur8+vcJ+JeoueS+FqBZan36tC3pnCm86YR0=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-2JTuxS1mjb2753fGYQQxxcAghN6qX0dehKao8p3TPwA=' 'sha256-BaUkX4HLoC6Yq7NeQWiPpFu5k49ilz7kcyVuJjqrTCU='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -89,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 
 /**
  * データ構造のバージョン。
@@ -498,7 +498,7 @@ function validateTransaction(rawAmount, categoryId, rawMemo, balance, data, exis
   }
 
   // メモ長さチェック
-  var memo = (typeof rawMemo === 'string') ? rawMemo.trim() : '';
+  var memo = (typeof rawMemo === 'string') ? rawMemo : '';
   if (memo.length > MEMO_MAX_LENGTH) {
     return {
       ok: false, field: 'memo',
@@ -843,7 +843,9 @@ function createReviewBucket(category) {
     category: category,
     amount: 0,
     count: 0,
+    forgottenAmount: 0,
     satisfaction: {
+      forgotten: 0,
       value3: 0,
       value2: 0,
       value1: 0,
@@ -868,18 +870,25 @@ function addReviewTransaction(bucket, tx, satisfaction) {
     bucket.satisfaction.value2 += 1;
   } else if (satisfaction.status === 'answered' && satisfaction.value === 1) {
     bucket.satisfaction.value1 += 1;
+  } else if (satisfaction.status === 'forgotten') {
+    bucket.satisfaction.forgotten++;
+    bucket.forgottenAmount += tx.amount;
   } else {
     bucket.satisfaction.pending += 1;
   }
 }
 
 function finalizeReviewBucket(bucket) {
-  var denominator = bucket.count;
-  var keys = ['value3', 'value2', 'value1', 'pending'];
+  bucket.evaluated = getAnsweredCount(bucket);
+  bucket.answered = bucket.evaluated + bucket.satisfaction.forgotten;
+  bucket.forgottenPercent = bucket.answered ? reviewPercent(bucket.satisfaction.forgotten, bucket.answered) : null;
+  bucket.percentages.pending = bucket.count ? reviewPercent(bucket.satisfaction.pending, bucket.count) : 0;
+  var denominator = bucket.evaluated;
+  var keys = ['value3', 'value2', 'value1'];
   for (var i = 0; i < keys.length; i++) {
     var key = keys[i];
     bucket.percentages[key] = denominator === 0
-      ? 0
+      ? null
       : Math.round(bucket.satisfaction[key] * 1000 / denominator) / 10;
   }
   return bucket;
@@ -963,19 +972,21 @@ function validateImportData(data) {
     validAmount(tx.amount, prefix + 'amount');
     if (!categoryIds.has(tx.categoryId)) errors.push(prefix + 'categoryIdが不正です。');
     if (typeof tx.memo !== 'string' || tx.memo.length > MEMO_MAX_LENGTH) errors.push(prefix + 'memoが不正です。');
-    validDate(tx.occurredAt, prefix + 'occurredAt');
+    if (tx.occurredAt != null) validDate(tx.occurredAt, prefix + 'occurredAt');
     requiredString(tx.localDate, prefix + 'localDate', 10);
-    if (!Number.isInteger(tx.timezoneOffsetMinutes)) errors.push(prefix + 'timezoneOffsetMinutesが不正です。');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.localDate) || !Number.isFinite(Date.parse(tx.localDate))) errors.push(prefix + 'localDateが不正です。');
+    if (tx.timezoneOffsetMinutes != null && !Number.isInteger(tx.timezoneOffsetMinutes)) errors.push(prefix + 'timezoneOffsetMinutesが不正です。');
     validDate(tx.eligibleAt, prefix + 'eligibleAt');
-    validDate(tx.createdAt, prefix + 'createdAt');
-    validDate(tx.updatedAt, prefix + 'updatedAt');
+    if (tx.createdAt != null) validDate(tx.createdAt, prefix + 'createdAt');
+    if (tx.updatedAt != null) validDate(tx.updatedAt, prefix + 'updatedAt');
     if (tx.deletedAt !== null) validDate(tx.deletedAt, prefix + 'deletedAt');
     var sat = tx.satisfaction;
-    if (!isPlainObject(sat) || ['pending', 'answered'].indexOf(sat.status) === -1) {
+    if (!isPlainObject(sat) || ['pending', 'answered', 'forgotten'].indexOf(sat.status) === -1) {
       errors.push(prefix + 'satisfactionが不正です。');
     } else {
       if (sat.status === 'pending' && sat.value !== null) errors.push(prefix + 'satisfaction.valueが不正です。');
       if (sat.status === 'answered' && [1, 2, 3].indexOf(sat.value) === -1) errors.push(prefix + 'satisfaction.valueが不正です。');
+      if (sat.status === 'forgotten' && (sat.value !== undefined || !sat.answeredAt)) errors.push(prefix + 'satisfactionが不正です。');
       if (sat.answeredAt !== null) validDate(sat.answeredAt, prefix + 'satisfaction.answeredAt');
       if (typeof sat.needsReview !== 'boolean') errors.push(prefix + 'satisfaction.needsReviewが不正です。');
     }
@@ -1858,12 +1869,14 @@ function renderSpendScreen(balance, data = appData) {
           <!-- メモ（任意） -->
           <div class="field">
             <label class="field__label" for="spend-memo-input">
-              メモ <span class="field__optional">（任意・60文字以内）</span>
+              何に使いましたか？<span class="field__optional">（任意・60文字以内）</span>
             </label>
             <input class="field__input" type="text" id="spend-memo-input"
               autocomplete="off" maxlength="80"
-              aria-describedby="spend-memo-error"
-              placeholder="例　おやつ"/>
+              aria-describedby="spend-memo-help spend-memo-error"
+              placeholder="例　昼食のラーメン、参考書、友達とのカフェ"/>
+            <div id="memo-suggestions" role="group" aria-label="過去の入力から選ぶ" hidden></div>
+            <p id="spend-memo-help">翌日の振り返りに表示されます</p>
             <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
           </div>
 
@@ -2012,7 +2025,7 @@ function buildReviewSummaryHtml(summary, feedback, data) {
   }
   const categories = summary.categories.filter(bucket => bucket.count);
   const expenses = data.transactions.filter(tx => tx.deletedAt == null && tx.periodId === summary.periodId)
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+    .sort(compareExpenseDate);
   return `
     <p class="review-total">支出 ${total.count}件 <strong>${formatCurrency(total.amount)} 円</strong></p>
     <section class="review-distribution" aria-labelledby="review-distribution-title">
@@ -2228,7 +2241,7 @@ function buildHistoryHtml(transactions, data) {
 
   // 新しい順にソート
   active.sort(function(a, b) {
-    return b.occurredAt.localeCompare(a.occurredAt);
+    return compareExpenseDate(a, b);
   });
 
   // localDate でグループ化
@@ -2275,12 +2288,10 @@ function buildHistoryHtml(transactions, data) {
  */
 function buildHistoryItemHtml(tx, data) {
   var amountStr = '\u2212' + formatCurrency(tx.amount) + '円'; // −X円
-  var occurredDate = new Date(tx.occurredAt);
-  var timeStr = occurredDate.toLocaleTimeString('ja-JP', {
-    hour: '2-digit', minute: '2-digit'
-  });
+  const stamp = reviewTime(tx);
+  const timeStr = stamp ? stamp.label + ' ' + stamp.time.slice(0, 5) : '';
   const rating = getSatisfactionObj(tx);
-  const status = rating.status === 'answered' ? '回答済み' :
+  const status = rating.status === 'forgotten' ? '覚えていない' : rating.status === 'answered' ? '回答済み' :
     new Date(tx.eligibleAt) <= new Date() ? '未回答' : '翌日から振り返り';
   var txId = escapeWalletHtml(tx.id);
   const actionLabel = escapeWalletHtml(tx.localDate + ' ' + timeStr + '、' + formatCurrency(tx.amount) + '円の支出を');
@@ -2292,7 +2303,7 @@ function buildHistoryItemHtml(tx, data) {
     '<div class="history-item__row">',
     '<div class="history-info"><span class="history-item__category">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
-    '<span class="history-item__time">' + timeStr + ' · ' + status + '</span></div>',
+    '<span class="history-item__time">' + (timeStr ? timeStr + ' · ' : '') + status + '</span></div>',
     '<span class="history-item__amount">' + amountStr + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
@@ -2341,7 +2352,7 @@ function expandEditForm(tx) {
     '</fieldset>',
 
     '<div class="field">',
-    '<label class="field__label" for="edit-memo-' + safeId + '">メモ <span class="field__optional">（任意・60文字以内）</span></label>',
+    '<label class="field__label" for="edit-memo-' + safeId + '">何に使いましたか？<span class="field__optional">（任意・60文字以内）</span></label>',
     '<input class="field__input" type="text" id="edit-memo-' + safeId + '"',
     ' autocomplete="off" maxlength="80"/>',
     '<span class="field__error" id="edit-memo-err-' + safeId + '" role="alert" hidden></span>',
@@ -2586,6 +2597,7 @@ function bindSpendEvents(balance) {
 
   // カテゴリー選択（ローカル変数で保持）
   var selectedCategory = '';
+  bindMemoSuggestions(form, appData, () => selectedCategory);
   var catBtns = document.querySelectorAll('#spend-form .cat-btn');
   catBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -3390,6 +3402,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-review.js" defer></script>
 <script src="./wallet-payment.js" defer></script>
 <script src="./wallet-categories.js" defer></script>
 <script src="./wallet-features.js" defer></script>

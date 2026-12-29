@@ -23,6 +23,7 @@ function wallet() {
   for (const script of scripts) vm.runInContext(script, context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-payment.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-quick.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-review.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-features.js'), 'utf8'), context);
   return { context, values, run: code => vm.runInContext(code, context) };
@@ -524,7 +525,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
+    ['1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`

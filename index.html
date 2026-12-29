@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-QM98FG+rq7ED+BpUlaAYWSnDKHNIsKczt1EnJTOPDAY=' 'sha256-GnzQ7p+/OM1Zacskd+qKBy5JQs7i2a+PUhlpJvueUIk=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-SP7xvqYx3OvwtBaBtfCObcYX1oolRMpcvHMZtQCVjew='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-aDYsxYR81YtiwlyI60YjtlvJRqF9RIS0tayecOkUzCk=' 'sha256-6tHpW2ctI581LPkzVDn0DG5Gy9O52L4NnUjwQGGGRZE=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-sCXAndfWu8VjDx7ZLvoPhTp2y1GWcPurHpZUZKegaHc='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -89,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 
 /**
  * データ構造のバージョン。
@@ -942,6 +942,7 @@ function validateImportData(data) {
   if (typeof data.appVersion !== 'string' || data.appVersion.length > 30) errors.push('appVersionが不正です。');
   if (!isPlainObject(data.settings)) errors.push('settingsが不正です。');
   else {
+    if (!validEntrySettings(data.settings.entry)) errors.push('記録の設定が不正です。');
     if (data.settings.monthlyBudget !== null) validAmount(data.settings.monthlyBudget, 'monthlyBudget');
     if (data.settings.reduceMotion !== undefined && typeof data.settings.reduceMotion !== 'boolean') {
       errors.push('reduceMotionが不正です。');
@@ -2447,12 +2448,12 @@ function showSpendScreen() {
   if (balance <= 0) return;
   beginSpendNavigation();
   renderSpendScreen(balance);
-  bindSpendEvents(balance);
+  bindSpendEvents();
 }
 
 // ---- 支出フォーム -------------------------------------------
 
-function bindSpendEvents(balance) {
+function bindSpendEvents() {
   var form    = document.getElementById('spend-form');
   var backBtn = document.getElementById('spend-back-btn');
   if (!form) return;
@@ -2492,18 +2493,11 @@ function bindSpendEvents(balance) {
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (form.isConnected) handleSpendSubmit(balance, selectedCategory);
+    if (form.isConnected) handleSpendSubmit(selectedCategory);
   });
 }
 
-function handleSpendSubmit(balance, selectedCategory) {
-  if (activeMonth !== getLocalYearMonth()) {
-    showSummary('spend-error-summary', 'spend-error-list', ['月が替わりました。入力内容を確認し、キャンセルして今月の財布を開いてください。']);
-    return;
-  }
-  const now = new Date();
-  const period = getCurrentPeriod(appData, now);
-  if (!period) { showHomeScreen(); return; }
+function handleSpendSubmit(selectedCategory) {
   // 二重登録防止
   if (isSubmitting) return;
   isSubmitting = true;
@@ -2522,7 +2516,7 @@ function handleSpendSubmit(balance, selectedCategory) {
   var rawAmount = (document.getElementById('spend-amount-input') || {}).value || '';
   var rawMemo   = (document.getElementById('spend-memo-input') || {}).value || '';
 
-  var result = validateTransaction(rawAmount, selectedCategory, rawMemo, balance, appData);
+  var result = recordWalletExpense(rawAmount, selectedCategory, rawMemo);
 
   if (!result.ok) {
     if (result.field === 'amount') {
@@ -2543,31 +2537,8 @@ function handleSpendSubmit(balance, selectedCategory) {
     return;
   }
 
-  // データ保存
-  var tx = createTransaction(period.id, result.amount, result.categoryId, result.memo, now);
-  var oldBalance = balance;
-
-  appData.transactions.push(tx);
-  var saveResult = saveData(appData);
-
-  if (!saveResult.ok) {
-    // ロールバック
-    appData.transactions.pop();
-    showSummary('spend-error-summary', 'spend-error-list', [saveResult.error]);
-    isSubmitting = false;
-    if (submitBtn) submitBtn.disabled = false;
-    return;
-  }
-
-  var newBalance = calcBalance(appData);
-
-  // Do not prepare a visual payment until the transaction has been accepted.
-  pendingAnimation = preparePayment(period, oldBalance, result.amount, newBalance);
-
-  showUndoToast('−' + formatCurrency(result.amount) + '円を記録しました', tx.id, 'spend');
-
   isSubmitting = false;
-  closeSpendScreen();
+  completeWalletExpense(result.tx);
 }
 
 // ---- ホーム画面イベント ------------------------------------
@@ -3185,6 +3156,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-quick.js" defer></script>
 <script src="./wallet-review.js" defer></script>
 <script src="./wallet-payment.js" defer></script>
 <script src="./wallet-categories.js" defer></script>

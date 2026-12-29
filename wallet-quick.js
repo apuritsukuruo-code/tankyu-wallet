@@ -204,12 +204,17 @@ function openQuickSheet(item, favorite = false) {
     anchor.insertAdjacentHTML('afterend', quickHomeHtml(data, items));
     bindHomeTemplates(items);
   }
+  function canDiscard() {
+    return !get('form[data-dirty]') || window.confirm('入力中の変更を破棄しますか？');
+  }
   function view(title, html) {
     sheet.innerHTML = `<header class="quick-header">
       <h2 id="quick-title" tabindex="-1">${escapeWalletHtml(title)}</h2>
       <button type="button" id="quick-close">閉じる</button>
       </header>${html}<p role="alert" class="field__error" id="quick-error"></p>`;
-    get('#quick-close').onclick = close;
+    get('#quick-close').onclick = () => {
+      if (canDiscard()) close();
+    };
     sheet.scrollTop = 0;
     get('#quick-title').focus({ preventScroll: true });
   }
@@ -305,19 +310,30 @@ function openQuickSheet(item, favorite = false) {
       </div>`);
     const amount = get('#quick-amount');
     bindEntryAmount(amount, true);
+    const sizePrice = () => amount.style.width = Math.max(3, Math.min(7, amount.value.length)) + 'ch';
+    amount.addEventListener('input', sizePrice);
+    amount.addEventListener('blur', sizePrice);
+    sizePrice();
     if (detail) get('#quick-memo').value = template.memo;
+    get('form').oninput = event => event.currentTarget.setAttribute('data-dirty', '');
     function current() {
       return { categoryId: get('#quick-category')?.value ?? template.categoryId,
         memo: get('#quick-memo')?.value ?? template.memo, amount: amount.value };
     }
     function change(next) {
+      const dirty = !!get('form[data-dirty]');
       const draft = current();
       editor({ ...draft, amount: '' }, next);
-      get('#quick-amount').value = draft.amount;
+      const price = get('#quick-amount');
+      price.value = draft.amount;
+      price.dispatchEvent(new Event('input'));
+      if (dirty) get('form').setAttribute('data-dirty', '');
     }
     get('#quick-edit')?.addEventListener('click', () => change('edit'));
     get('#quick-star')?.addEventListener('click', () => change('favorite'));
-    get('#quick-back')?.addEventListener('click', manage);
+    get('#quick-back')?.addEventListener('click', () => {
+      if (canDiscard()) manage();
+    });
     get('#favorite-remove')?.addEventListener('click', () => {
       if (window.confirm('お気に入りから削除しますか？ 支出履歴は残ります。')) {
         update({ favorites: favorites.filter((_, i) => i !== index) });
@@ -351,6 +367,9 @@ function openQuickSheet(item, favorite = false) {
   resize();
   viewport?.addEventListener('resize', resize);
   viewport?.addEventListener('scroll', resize);
+  sheet.oncancel = event => {
+    if (!canDiscard()) event.preventDefault();
+  };
   sheet.onclose = () => {
     viewport?.removeEventListener('resize', resize);
     viewport?.removeEventListener('scroll', resize);
@@ -402,14 +421,17 @@ function bindEntryShortcuts(form, data) {
       if (!id) continue;
       const shortcut = document.createElement('button');
       shortcut.type = 'button';
+      shortcut.dataset.shortcut = id;
+      shortcut.setAttribute('aria-pressed', 'false');
       shortcut.textContent = buttons.get(id).textContent.trim();
       shortcut.onclick = () => buttons.get(id).click();
       bar.append(shortcut);
     }
     if (bar.childElementCount) {
       picker.addEventListener('click', () => {
+        const selected = picker.querySelector('[aria-pressed="true"]')?.dataset.cat;
         for (const el of bar.children) {
-          el.setAttribute('aria-pressed', String(el.textContent === picker.querySelector('[aria-pressed="true"]')?.textContent.trim()));
+          el.setAttribute('aria-pressed', String(el.dataset.shortcut === selected));
         }
       });
       bar.prepend('最近・よく使う');

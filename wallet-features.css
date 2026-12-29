@@ -605,16 +605,16 @@ button.setting-row::after, .settings-fold > summary::after, .review-summary summ
 .wallet-settings .settings-message:empty { display: none; }
 .wallet-category-row, .wallet-category-list, .wallet-pwa-panel { grid-template-columns: minmax(0, 1fr); }
 .wallet-budget-data { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
-#reduce-motion-toggle {
+:is(#reduce-motion-toggle, [data-entry]) {
   margin-left: auto; width: 44px; height: 26px; flex: none; cursor: pointer; appearance: none;
   border-radius: 14px; background: #75859a; padding: 3px;
 }
-#reduce-motion-toggle::before { content: ""; display: block; background: white; width: 20px; height: 20px; border-radius: 50%; }
-#reduce-motion-toggle:checked { background: var(--color-primary); }
-#reduce-motion-toggle:checked::before { margin-left: auto; }
+:is(#reduce-motion-toggle, [data-entry])::before { content: ""; display: block; background: white; width: 20px; height: 20px; border-radius: 50%; }
+:is(#reduce-motion-toggle, [data-entry]):checked { background: var(--color-primary); }
+:is(#reduce-motion-toggle, [data-entry]):checked::before { margin-left: auto; }
 @media (forced-colors: active) {
-  #reduce-motion-toggle { appearance: auto; }
-  #reduce-motion-toggle::before { display: none; }
+  :is(#reduce-motion-toggle, [data-entry]) { appearance: auto; }
+  :is(#reduce-motion-toggle, [data-entry])::before { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   body:not(:has(.still)) :is(button, .setting-row) { transition: opacity var(--speed), background-color var(--speed); }
@@ -684,6 +684,10 @@ body:has(#quick-sheet[open]) { overflow: hidden; }
 }
 #quick-amount:focus { outline: 2px solid var(--color-primary); }
 .quick-secondary { flex-wrap: wrap; }
+#entry-options .settings-section { padding-block: 0 .5rem; gap: 0; }
+#entry-options .setting-row { padding-left: .5rem; }
+#quick-sheet #quick-error { font-size: var(--small); }
+#quick-sheet summary { min-height: var(--min-touch); }
 .quick-row { display: flex; align-items: center; padding-block: .375rem; border-top: 1px solid var(--color-border); }
 .quick-row > :first-child {
   display: grid; flex: 1; text-align: left; justify-content: start; gap: 0;
@@ -698,6 +702,7 @@ body:has(#quick-sheet[open]) { overflow: hidden; }
 }
 
 
+.amount-keys { flex-wrap: wrap; }
 .amount-keys button { font-variant-numeric: tabular-nums; padding-inline: .125rem; }
 .amount-keys button:last-child { color: var(--color-text-sub); }
 #spend-form:has(.amount-keys) .field:first-child { margin-bottom: .75rem; }
@@ -711,6 +716,6 @@ body:has(#quick-sheet[open]) { overflow: hidden; }
 }
 #spend-form input { scroll-margin-bottom: calc(var(--keyboard, 0px) + 5rem); }
 @media (max-width: 350px) {
-  .amount-keys { flex-wrap: wrap; }
+  .amount-keys { gap: 0; }
   .amount-keys button { font-size: .8125rem; }
 }

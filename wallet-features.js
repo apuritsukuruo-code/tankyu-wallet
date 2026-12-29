@@ -56,6 +56,7 @@ function walletNavigation(current, pending = appData ? getPendingReviews(appData
 
 // 入力済みの値だけを確認する。プログラムで設定した編集前の値は除く。
 function walletHasChanges() {
+  if (document.querySelector('#quick-sheet form[data-dirty]')) return true;
   const fields = document.querySelectorAll('#spend-form input, .edit-form input, .wallet-category-row input, #add-funds-dialog[open] input:not([type="radio"])');
   return [...fields].some(field => field.value !== field.defaultValue) ||
     !!document.querySelector('#spend-form [aria-pressed="true"], .edit-form [aria-pressed="true"]:not([data-original]), #add-funds-dialog[open] input:checked');

@@ -877,3 +877,85 @@ test('suggestions are bounded, deduplicated and scoped to live data; preserve me
   `));
   assert.deepEqual(suggestions, ['パン','本','電車','昼食']);
 });
+
+test('quick choices use actual repeats, favor the last 30 days, rank prices, ignore stale categories and deletions', () => {
+  const { run } = wallet();
+  const result = run(`
+    const data = createDefaultData(), now = new Date(2026,11,28,12);
+    const period = ensurePeriod(data, now, 50000);
+    function add(memo, amount, days, times, cat = 'fun', removed = false) {
+      for (let i=0; i<times; i++) {
+        const tx = createTransaction(period.id, amount, cat, memo, new Date(+now - days * 86400000 - i));
+        if (removed) tx.deletedAt = now.toISOString();
+        data.transactions.push(tx);
+      }
+    }
+    add('初回',1,0,1);
+    if (quickChoices(data,now).automatic.length) throw Error('single');
+    add('古い',200,35,10);
+    add('飲み物',150,3,4);
+    add('飲み物',170,1,3);
+    add('飲み物',150,2,2,'essential');
+    add('昼食',500,1,2);
+    add('非表示',10,2,20,'memory');
+    data.categories.find(c=>c.id==='memory').hidden=true;
+    add('不明',10,1,12,'missing');
+    add('削除',20,2,20,'fun',true);
+    add('',5,7,2);
+    add('',10,6,2);
+    const labels = () => quickChoices(data, now).automatic.map(t=>t.memo+t.amount);
+    const order = labels();
+    data.settings.entry = {favorites: [entryTemplate(data.transactions[11])],
+      hidden: [{memo:'昼食',categoryId:'fun',amount:500}]};
+    JSON.stringify([order, labels(), quickChoices(data,now).favorites.length,
+      reviewMemoSuggestions(data,'essential','飲'),reviewMemoSuggestions(data,'fun','昼食は')])
+  `);
+  assert.deepEqual(JSON.parse(result), [
+    ['飲み物150','昼食500','飲み物150','10','5','古い200'],
+    ['飲み物150','10','5','古い200'], 1, ['飲み物'], []
+  ]);
+});
+
+test('entry preferences round-trip with JSON without writing defaults to older wallets', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const d = createDefaultData();
+    d.appVersion='1.8.0';
+    const original = exportDataJson(d);
+    const old = importDataJson(original);
+    const item = {memo:'<b>お茶</b>🍵',categoryId:'fun',amount:999999};
+    const next = {...entrySettings(d), favorites:[item], hidden:[{...item,amount:100}], amounts:false};
+    if (!old.ok || !entrySettings(old.data).quick || d.settings.entry ||
+        saveEntrySettings(d,next,()=>({ok:false})).ok || d.settings.entry) throw Error('legacy or rollback');
+    if (!saveEntrySettings(d,next).ok) throw Error('save');
+    const copy = importDataJson(exportDataJson(d));
+    if (!copy.ok || JSON.stringify(entrySettings(copy.data)) !== JSON.stringify(next) ||
+        quickHomeHtml(d, [item]).includes('<b>') || d.transactions.length || calcBalance(d)) throw Error('backup');
+    [{quick:'no'}, {favorites:[item,item]}, {favorites:[{...item,amount:0}]},
+     {hidden:[null]}, {hidden:[{...item,memo:'x'.repeat(61)}]}].every(entry =>
+       !validateImportData({...d,settings:{...d.settings,entry}}).ok);
+  `), true);
+});
+
+test('quick records are new pending transactions, undo removes just the selected reminder and totals', () => {
+  const { run, context } = wallet();
+  context.window = { addEventListener() {} };
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  assert.equal(run(`
+    appData=createDefaultData();
+    const now = new Date(), period = ensurePeriod(appData,now,1000);
+    activeMonth=getLocalYearMonth();
+    const baseline=JSON.stringify(appData);
+    if (recordWalletExpense('1,001','fun','').ok || recordWalletExpense('1','missing','').ok ||
+        JSON.stringify(appData)!==baseline) throw Error('invalid');
+    const first=recordWalletExpense('１５０','fun','飲み物').tx;
+    const second=recordWalletExpense('150','fun','飲み物').tx;
+    const reminders=()=>planWalletReminders(appData,'20:00',now);
+    if (first.id===second.id || reminders().length!==1 || calcBalance(appData)!==700 ||
+        second.satisfaction.status!=='pending' || quickChoices(appData).automatic.length!==1) throw Error('repeat');
+    const undo=tx=>saveWalletUndo(appData,{type:'spend',txId:tx.id}).ok;
+    if(!undo(second) || undo(second) || calcBalance(appData)!==850 || reminders().length!==1 ||
+       quickChoices(appData).automatic.length || aggregateReview(appData,period.id).total.count!==1) throw Error('undo');
+    undo(first) && !reminders().length && calcBalance(appData)===1000 && !aggregateReview(appData, period.id).total.count;
+  `), true);
+});

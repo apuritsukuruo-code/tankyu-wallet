@@ -49,10 +49,12 @@ function reviewDate(tx, now) {
   return relative + year + m + '月' + d + '日（' + '日月火水木金土'[date.getDay()] + '）';
 }
 
-function reviewMemoSuggestions(data, category) {
+function reviewMemoSuggestions(data, category, query = '') {
+  const filter = query.normalize('NFKC').toLowerCase();
   const entries = new Map();
   for (const tx of data.transactions) {
     if (tx.deletedAt != null || !tx.memo?.trim() || /[\r\n]/.test(tx.memo)) continue;
+    if (filter && (!tx.memo.normalize('NFKC').toLowerCase().includes(filter) || tx.memo === query)) continue;
     const entry = entries.get(tx.memo) || { memo: tx.memo, same: false, frequency: 0, last: 0 };
     const same = !!category && tx.categoryId === category;
     if (same && !entry.same) {
@@ -72,22 +74,25 @@ function reviewMemoSuggestions(data, category) {
 }
 
 function bindMemoSuggestions(form, data, category) {
+  if (!entrySettings(data).suggestions) return;
   const input = form.querySelector('#spend-memo-input');
   const list = form.querySelector('#memo-suggestions');
   const clear = () => { list.hidden = true; list.replaceChildren(); };
   function refresh() {
     clear();
-    if (input.value || document.activeElement !== input) return;
-    for (const memo of reviewMemoSuggestions(data, category())) {
+    if (document.activeElement !== input) return;
+    const query = input.value;
+    for (const memo of reviewMemoSuggestions(data, category(), query)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = memo;
       button.addEventListener('pointerdown', e => e.preventDefault());
       button.onclick = () => {
-        if (input.value) return;
+        if (input.value !== query || !button.isConnected) return;
         input.value = memo;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.focus();
+        clear();
       };
       list.append(button);
     }
@@ -151,11 +156,11 @@ function buildReviewCardHtml(tx, count, now, data, position = 1) {
 function reviewEndHtml(session) {
   const { answered, deferred, ids } = session;
   const title = !ids.length ? '今は振り返る支出がありません' :
-    deferred ? '今回の振り返りはここまでです' : '振り返りが完了しました';
+    deferred || session.limited ? '今回の振り返りはここまでです' : '振り返りが完了しました';
   return `<section class="review-end" aria-live="polite">
     <h1 tabindex="-1">${title}</h1>
     ${ids.length ? `<p>回答 ${answered}件${deferred ? '　保留 ' + deferred + '件' : ''}</p>` : ''}
-    ${deferred ? '<p>保留した支出は「振り返り」から再開できます。</p>' : ''}
+    ${session.limited ? '<p>残りは「振り返り」から再開できます。</p>' : deferred ? '<p>保留した支出は「振り返り」から再開できます。</p>' : ''}
     <button type="button" class="btn btn--primary" id="review-results">振り返り結果を見る</button>
     <button type="button" class="btn btn--outline" id="review-return">ホームに戻る</button>
   </section>`;
@@ -170,6 +175,7 @@ function showPendingReview(advance = false) {
   renderScreen(`<div class="page pending-page" role="main">
     <header class="app-header">
       <button class="btn-back" id="pending-review-back" type="button">← ホームへ</button>
+      ${session.ids.length > 3 && !session.index ? '<button type="button" id="recent-three">最近の3件を振り返る</button>' : ''}
     </header>
     <div class="container">
       ${tx ? buildReviewCardHtml(tx, session.ids.length, now, appData, session.index + 1) : reviewEndHtml(session)}
@@ -181,6 +187,11 @@ function showPendingReview(advance = false) {
     showHomeScreen();
   };
   document.getElementById('pending-review-back').onclick = exit;
+  document.getElementById('recent-three')?.addEventListener('click', () => {
+    const latest = getPendingReviews(appData, new Date()).sort(compareExpenseDate).slice(0, 3);
+    reviewSession = { ...newReviewSession(latest), limited: true };
+    showPendingReview(true);
+  });
   if (tx) {
     const card = document.getElementById('review-card');
     card.addEventListener('click', handleHomeClick);

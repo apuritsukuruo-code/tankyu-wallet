@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-aDYsxYR81YtiwlyI60YjtlvJRqF9RIS0tayecOkUzCk=' 'sha256-6tHpW2ctI581LPkzVDn0DG5Gy9O52L4NnUjwQGGGRZE=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-kSxRsnRpDQfoncY7ZM5VSkRFFtPMwE6RwKIrVr76Jdw=' 'sha256-sCXAndfWu8VjDx7ZLvoPhTp2y1GWcPurHpZUZKegaHc='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-aDYsxYR81YtiwlyI60YjtlvJRqF9RIS0tayecOkUzCk=' 'sha256-6tHpW2ctI581LPkzVDn0DG5Gy9O52L4NnUjwQGGGRZE=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-+wS/4RMn86F24SxkOSyd6eYJodKPu42um3a29qOJ/gE=' 'sha256-OaIMqkXQVpN+frga/j+eD5IDzoNL80TiJ6eJc4g/imM='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -1919,6 +1919,7 @@ function renderHomeScreen(data, reviewState) {
   const unfunded = !getCurrentPeriod(data);
   const prior = unfunded && previousWalletMonth(data, new Date());
   const cash = walletStock(getCurrentPeriod(data), balance);
+  const shortcuts = homeTemplates(data);
   const historyHtml = buildHistoryHtml(data.transactions, data);
   const reviewHtml = reviewState?.currentReview ?
     buildReviewCardHtml(reviewState.currentReview, reviewState.pendingCount, reviewState.now, data) : '';
@@ -1952,6 +1953,7 @@ function renderHomeScreen(data, reviewState) {
           `}
         </section>
         ${walletFundsDialog(unfunded)}
+        ${quickHomeHtml(data, shortcuts)}
         ${reviewState?.totalPending ? pendingReviewLink(reviewState.totalPending, 'home-pending-review') : ''}
         ${reviewHtml}
 
@@ -1963,6 +1965,7 @@ function renderHomeScreen(data, reviewState) {
   `);
 
   // メモをすべて textContent で安全に設定（ユーザー入力が含まれるため）
+  bindHomeTemplates(shortcuts);
   const historyById = new Map(data.transactions.map(tx => [tx.id, tx]));
   var memoEls = document.querySelectorAll('[data-memo-id]');
   for (var i = 0; i < memoEls.length; i++) {
@@ -2179,7 +2182,8 @@ function buildHistoryItemHtml(tx, data) {
     '<div class="history-item__row">',
     '<div class="history-info"><span class="history-item__category">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
-    '<span class="history-item__time">' + (timeStr ? timeStr + ' · ' : '') + status + '</span></div>',
+    '<span class="history-item__time">' + (timeStr ? timeStr + ' · ' : '') + status + '</span>',
+    '<button type="button" class="repeat-spend" data-action="repeat" data-tx-id="' + txId + '">' + walletIcon('update') + 'もう一度記録</button></div>',
     '<span class="history-item__amount">' + amountStr + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
@@ -2468,6 +2472,7 @@ function bindSpendEvents() {
   // カテゴリー選択（ローカル変数で保持）
   var selectedCategory = '';
   bindMemoSuggestions(form, appData, () => selectedCategory);
+  bindEntryShortcuts(form, appData);
   var catBtns = document.querySelectorAll('#spend-form .cat-btn');
   catBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -2701,6 +2706,10 @@ function handleHistoryAction(event) {
   var txId   = btn.getAttribute('data-tx-id');
   if (!txId) return;
 
+  if (action === 'repeat') {
+    const tx = findTransaction(appData.transactions, txId);
+    if (tx && !tx.deletedAt) openQuickSheet(entryTemplate(tx));
+  }
   if (action === 'edit')   handleEditClick(txId);
   if (action === 'delete') handleDeleteClick(txId);
   if (action === 'edit-save')   handleEditSave(txId);
@@ -2866,8 +2875,9 @@ function showWalletError(message) {
 }
 
 function showUndoToast(message, txId, type) {
-  showWalletNotice(message, '取り消す', handleUndoClick, false);
-  undoState = { txId, type };
+  showWalletNotice(message, '元に戻す', handleUndoClick, false);
+  undoState = { txId, type, stock: type === 'spend' ? pendingAnimation?.stock : null };
+  if (type === 'spend') offerFavorite(walletNotice.toast, txId);
 }
 
 function showWalletNotice(message, action, onClick, error) {
@@ -2883,7 +2893,7 @@ function showWalletNotice(message, action, onClick, error) {
   button.type = 'button';
   button.className = 'undo-toast__btn';
   button.textContent = action;
-  button.addEventListener('click', onClick);
+  button.addEventListener('click', () => { if (walletNotice?.toast === toast) onClick(); });
   toast.append(label, button);
   const observer = new ResizeObserver(() => {
     if (walletNotice?.toast === toast) {
@@ -2931,6 +2941,10 @@ function handleUndoClick() {
   if (!undoState || !confirmWalletDiscard()) return;
   const result = saveWalletUndo(appData, undoState);
   if (!result.ok) return showWalletError(result.error);
+  const period = getCurrentPeriod(appData);
+  if (period && undoState.stock && cashValue(undoState.stock) === calcBalance(appData)) {
+    visualCash.set(period, undoState.stock);
+  }
   clearUndoState();
   showHomeScreen();
 }

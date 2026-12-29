@@ -9,6 +9,9 @@ let loadedPrimary = null;
 
 // Icons use the same 24-unit grid in the tab bar, headings and action rows.
 const walletPaths = {
+  star: 'M12 2.5 15 9l7 .8-5 4.8 1.3 7L12 18l-6.3 3.6 1.3-7-5-4.8L9 9Z',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
   home: 'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-4a2 2 0 0 0 0 4h4',
   review: 'M4 4v16h17M9 15v-4m5 4V5m5 10V8',
   settings: 'M10 2h4l.6 2.4 2.2 1.3 2.4-.7 2 3.5-1.8 1.8v3.4l1.8 1.8-2 3.5-2.4-.7-2.2 1.3L14 22h-4l-.6-2.4-2.2-1.3-2.4.7-2-3.5 1.8-1.8v-3.4L2.8 8.5l2-3.5 2.4.7 2.2-1.3z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0',
@@ -125,7 +128,7 @@ function refreshWalletMonth() {
   if (!activeMonth || activeMonth === month ||
       document.getElementById('import-confirm-btn')) return false;
   // 自動の月切り替えで下書きや入力中のダイアログを破棄しない。
-  if (walletHasChanges() || document.querySelector('#add-funds-dialog[open]')) return true;
+  if (walletHasChanges() || document.querySelector('#quick-sheet[open], #add-funds-dialog[open]')) return true;
   resetWalletSession();
   if (demoMode) startWalletDemo();
   else if (appData) showHomeScreen();
@@ -291,6 +294,15 @@ function showSettingsScreen() {
             <button class="btn btn--outline" type="button" data-category-action="reset">初期カテゴリーに戻す</button>
           </div>
         </details>
+        <details class="settings-fold" id="entry-options">
+          <summary>${walletIcon('pen')}記録の設定</summary>
+          <div class="settings-section">
+            <label class="setting-row">よく使う支出を表示<input type="checkbox" data-entry="quick"></label>
+            <button type="button" class="setting-row" id="entry-manage">お気に入りを管理</button>
+            <label class="setting-row">入力候補を表示<input type="checkbox" data-entry="suggestions"></label>
+            <label class="setting-row">金額の入力補助を表示<input type="checkbox" data-entry="amounts"></label>
+          </div>
+        </details>
         <h2>通知と表示</h2>
         <details class="settings-fold" id="notification-settings">
           <summary>${walletIcon('bell')}振り返り通知<span id="notification-state"></span></summary>
@@ -354,6 +366,7 @@ function showSettingsScreen() {
 }
 
 function bindWalletSettings() {
+  bindEntrySettings();
   document.getElementById('open-budget-setup')?.addEventListener('click', () => {
     if (!confirmWalletDiscard()) return;
     showHomeScreen();
@@ -465,6 +478,11 @@ function createWalletDemo(now) {
   const data = createDefaultData();
   data.settings.monthlyBudget = 10000;
   const period = ensurePeriod(data, now, 10000);
+  data.settings.entry = { favorites: [
+    { memo: '飲み物', categoryId: 'essential', amount: 150 },
+    { memo: '昼食', categoryId: 'essential', amount: 500 },
+    { memo: 'バス代', categoryId: 'essential', amount: 250 },
+  ] };
   const examples = [
     [150, 'essential', 'コンビニで飲み物', null],
     [1500, 'memory', '友達と映画', 3],

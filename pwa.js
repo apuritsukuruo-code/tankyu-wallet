@@ -388,7 +388,7 @@ function enterPendingReview() {
 function hasWalletDraft() {
   return [...document.querySelectorAll('#app form input:not([type="radio"]):not([type="checkbox"]), #app form textarea')]
     .some(input => input.value !== input.defaultValue) ||
-    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #import-confirm-btn, .guide-dialog[open]:not(#wallet-release-dialog), #add-funds-dialog[open]');
+    !!document.querySelector('.edit-form, #spend-form [aria-pressed="true"], #import-confirm-btn, #quick-sheet[open], .guide-dialog[open]:not(#wallet-release-dialog), #add-funds-dialog[open]');
 }
 
 function updateWalletBadge() {

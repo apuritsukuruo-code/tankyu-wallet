@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-VOdo013yhNCT2BA+MAO6EyL1zJnB5WdR2BXI+V03/UA=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-jDXAX1iEQ6fv2+4VxYDxhzzSOylkZI89QFf9kLkWnQk=' 'sha256-riVwqwmBdupA0i4mpefvkQaSxEbxda8zt3E5epYNrGM='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-VOdo013yhNCT2BA+MAO6EyL1zJnB5WdR2BXI+V03/UA=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-Hr4vsSoHVSj0/HJJQickOkeB9vPl9uhID9RhBrTm5jY=' 'sha256-AQB0YHyjHtbgHgmCUAJkkFa7lBs7f88KB6emAakjftE='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -1919,6 +1919,7 @@ function renderHomeScreen(data, reviewState) {
             ${balance === 0 ? '<p class="wallet-start-hint">今月の残高を使い切りました。支出を振り返ってみましょう。</p>' : ''}
           `}
         </section>
+        ${balance <= 0 ? '<button type="button" id="past-spend">過去の支出を記録</button>' : ''}
         ${walletFundsDialog(unfunded)}
         ${quickHomeHtml(data, shortcuts)}
         ${reviewState?.totalPending ? pendingReviewLink(reviewState.totalPending, 'home-pending-review') : ''}
@@ -2093,6 +2094,7 @@ function buildHistoryHtml(transactions, data) {
   // localDate でグループ化
   var groups = Object.create(null);
   var order = [];
+  const weekly = new Map();
   for (var j = 0; j < active.length; j++) {
     var tx = active[j];
     if (!groups[tx.localDate]) {
@@ -2100,6 +2102,8 @@ function buildHistoryHtml(transactions, data) {
       order.push(tx.localDate);
     }
     groups[tx.localDate].push(tx);
+    const week = expenseWeek(tx.localDate);
+    weekly.set(week, (weekly.get(week) || 0) + tx.amount);
   }
 
   var html = '<section class="history-section" aria-label="支出履歴">' +
@@ -2117,8 +2121,9 @@ function buildHistoryHtml(transactions, data) {
     html += '<ul class="history-items">';
 
     var items = groups[date];
+    const totals = { day: items.reduce((sum, t) => sum + t.amount, 0), week: weekly.get(expenseWeek(date)) };
     for (var m = 0; m < items.length; m++) {
-      html += buildHistoryItemHtml(items[m], data);
+      html += buildHistoryItemHtml(items[m], data, totals);
     }
 
     html += '</ul></div>';
@@ -2132,7 +2137,7 @@ function buildHistoryHtml(transactions, data) {
  * 1件の履歴アイテムHTMLを返します。
  * メモはプレースホルダー要素で返し、呼び出し元が textContent で設定します。
  */
-function buildHistoryItemHtml(tx, data) {
+function buildHistoryItemHtml(tx, data, totals) {
   var amountStr = '\u2212' + formatCurrency(tx.amount) + '円'; // −X円
   const stamp = reviewTime(tx);
   const timeStr = stamp ? stamp.label + ' ' + stamp.time.slice(0, 5) : '';
@@ -2150,7 +2155,7 @@ function buildHistoryItemHtml(tx, data) {
     '<div class="history-info"><span class="history-item__category">' + escapeWalletHtml(walletCategoryName(data, tx)) + '</span>',
     '<p class="history-item__memo" data-memo-id="' + txId + '"></p>',
     '<span class="history-item__time">' + (timeStr ? timeStr + ' · ' : '') + status + '</span>',
-    '<button type="button" class="repeat-spend" data-action="repeat" data-tx-id="' + txId + '">' + walletIcon('update') + 'もう一度記録</button></div>',
+    '</div>',
     '<span class="history-item__amount">' + amountStr + '</span>',
     '<div class="history-item__actions">',
     '<button class="btn-action btn-action--edit" type="button"',
@@ -2158,6 +2163,11 @@ function buildHistoryItemHtml(tx, data) {
     '<button class="btn-action btn-action--delete" type="button"',
     ' data-action="delete" data-tx-id="' + txId + '" aria-label="' + actionLabel + '削除">' + walletIcon('bin') + '</button>',
     '</div>',
+    '</div>',
+
+    '<div class="history-tools">',
+    '<button type="button" class="repeat-spend" data-action="repeat" data-tx-id="' + txId + '">' + walletIcon('update') + 'もう一度記録</button>',
+    historyDateDetails(tx, totals),
     '</div>',
 
     // 編集フォーム展開エリア
@@ -2205,7 +2215,7 @@ function expandEditForm(tx) {
     '<span class="field__error" id="edit-memo-err-' + safeId + '" role="alert" hidden></span>',
     '</div>',
 
-    '<div class="edit-form__note">支出日時は変更できません</div>',
+
 
     '<div class="btn-group edit-form__actions">',
     '<button class="btn btn--primary btn--sm" type="submit">保存</button>',
@@ -2225,6 +2235,7 @@ function expandEditForm(tx) {
   var memoInput = document.getElementById('edit-memo-' + tx.id);
   if (memoInput) memoInput.defaultValue = tx.memo;
   area.querySelector('[aria-pressed="true"]')?.setAttribute('data-original', '');
+  bindExpenseWhen(area.querySelector('form'), {}, tx);
 
   area.hidden = false;
   if (amountInput) amountInput.focus();
@@ -2380,6 +2391,7 @@ function showHomeScreen() {
   var now = new Date();
   if (!appData) appData = createDefaultData();
   activeMonth = getLocalYearMonth(now);
+  homeDay = expenseDay(now);
 
   // セッション内で「あとで」除外 → 表示候補を絞り込む
   var allPending = getPendingReviews(appData, now);
@@ -2398,6 +2410,11 @@ function showHomeScreen() {
   renderHomeScreen(appData, reviewState);
   bindHomeEvents();
   bindWalletFunds();
+  document.getElementById('past-spend')?.addEventListener('click', () => {
+    if (!confirmWalletDiscard()) return;
+    clearUndoState();
+    showSpendScreen({ day: dayBefore(new Date()) });
+  });
   document.getElementById('home-tour')?.addEventListener('click', () => walletTour.start());
   document.getElementById('home-pending-review')?.addEventListener('click', () => { if (confirmWalletDiscard()) enterPendingReview(); });
 
@@ -2409,22 +2426,22 @@ function showHomeScreen() {
   }
 }
 
-function showSpendScreen() {
+function showSpendScreen(initial = {}) {
   if (refreshWalletMonth()) return;
-  if (!getCurrentPeriod(appData)) {
+  if (!initial.day && !getCurrentPeriod(appData)) {
     document.getElementById('open-add-funds').click();
     return;
   }
   var balance = calcBalance(appData);
-  if (balance <= 0) return;
+  if (balance <= 0 && !initial.day) return;
   beginSpendNavigation();
   renderSpendScreen(balance);
-  bindSpendEvents();
+  bindSpendEvents(initial);
 }
 
 // ---- 支出フォーム -------------------------------------------
 
-function bindSpendEvents() {
+function bindSpendEvents(initial = {}) {
   var form    = document.getElementById('spend-form');
   var backBtn = document.getElementById('spend-back-btn');
   if (!form) return;
@@ -2439,6 +2456,12 @@ function bindSpendEvents() {
   // カテゴリー選択（ローカル変数で保持）
   var selectedCategory = '';
   bindMemoSuggestions(form, appData, () => selectedCategory);
+  bindExpenseWhen(form, initial);
+  const again = document.createElement('button');
+  again.id = 'spend-continue';
+  again.type = 'submit';
+  again.textContent = '記録して続ける';
+  form.append(again);
   bindEntryShortcuts(form, appData);
   var catBtns = document.querySelectorAll('#spend-form .cat-btn');
   catBtns.forEach(function (btn) {
@@ -2465,11 +2488,11 @@ function bindSpendEvents() {
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (form.isConnected) handleSpendSubmit(selectedCategory);
+    if (form.isConnected) handleSpendSubmit(selectedCategory, form.readWhen(), event.submitter === again);
   });
 }
 
-function handleSpendSubmit(selectedCategory) {
+function handleSpendSubmit(selectedCategory, when, continuing) {
   // 二重登録防止
   if (isSubmitting) return;
   isSubmitting = true;
@@ -2488,7 +2511,7 @@ function handleSpendSubmit(selectedCategory) {
   var rawAmount = (document.getElementById('spend-amount-input') || {}).value || '';
   var rawMemo   = (document.getElementById('spend-memo-input') || {}).value || '';
 
-  var result = recordWalletExpense(rawAmount, selectedCategory, rawMemo);
+  var result = recordWalletExpense(rawAmount, selectedCategory, rawMemo, when, continuing);
 
   if (!result.ok) {
     if (result.field === 'amount') {
@@ -2510,7 +2533,8 @@ function handleSpendSubmit(selectedCategory) {
   }
 
   isSubmitting = false;
-  completeWalletExpense(result.tx);
+  if (continuing) showBatchEntry(result.tx, result.carryChanged);
+  else completeWalletExpense(result.tx, result.carryChanged);
 }
 
 // ---- ホーム画面イベント ------------------------------------
@@ -2752,11 +2776,9 @@ function handleEditSave(txId) {
     if (selected) selectedCat = selected.getAttribute('data-cat');
   }
 
-  // 編集後の残高は: 現在残高 + 元の金額（削除相当）で上限計算
-  var currentBalance = calcBalance(appData, tx.periodId);
-  var maxForEdit = currentBalance + tx.amount; // 元の支出分を戻した仮残高
-
-  var result = validateTransaction(rawAmount, selectedCat, rawMemo, maxForEdit, appData, tx.categoryId);
+  const when = document.getElementById('edit-form-' + txId).readWhen();
+  var result = validateTransaction(rawAmount, selectedCat, rawMemo, AMOUNT_MAX, appData, tx.categoryId);
+  if (result.ok) result.when = when;
 
   // エラー表示リセット
   var amtErr = document.getElementById('edit-amount-err-' + txId);
@@ -2792,7 +2814,7 @@ function handleEditSave(txId) {
     return;
   }
 
-  if (saveResult.satisfactionReset) {
+  if (saveResult.satisfactionReset || when.day !== tx.localDate) {
     // 保存成功後に「あとで」リストから外し、満足度カードを再表示する
     sessionSkipped.delete(txId);
   }
@@ -3079,15 +3101,15 @@ function showStorageUpdateNotice() {
       amount: form.querySelector('#spend-amount-input').value,
       memo: form.querySelector('#spend-memo-input').value,
       category: form.querySelector('.cat-btn[aria-pressed="true"]')?.dataset.cat,
+      when: form.readWhen(),
     };
     const latest = draft && loadData();
-    const restore = draft && latest.status === 'ok' && getCurrentPeriod(latest.data) &&
-      calcBalance(latest.data) > 0 && activeMonth === getLocalYearMonth();
+    const restore = draft && latest.status === 'ok';
     if (!restore && !confirmWalletDiscard()) return;
     resetWalletSession();
     init();
     if (restore && document.querySelector('.home-page')) {
-      showSpendScreen();
+      showSpendScreen(draft.when);
       document.getElementById('spend-amount-input').value = draft.amount;
       document.getElementById('spend-memo-input').value = draft.memo;
       const selected = [...document.querySelectorAll('#spend-form [data-cat]')]

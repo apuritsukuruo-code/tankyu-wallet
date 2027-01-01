@@ -5,10 +5,12 @@ const FEEDBACK_FORM_URL = 'https://forms.gle/z5wSYhWrLRGLJiaX7';
 
 let demoMode = false;
 let activeMonth = '';
+let homeDay = '';
 let loadedPrimary = null;
 
 // Icons use the same 24-unit grid in the tab bar, headings and action rows.
 const walletPaths = {
+  calendar: 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
   star: 'M12 2.5 15 9l7 .8-5 4.8 1.3 7L12 18l-6.3 3.6 1.3-7-5-4.8L9 9Z',
   up: 'M5 15l7-7 7 7',
   down: 'M5 9l7 7 7-7',
@@ -59,7 +61,7 @@ function walletHasChanges() {
   if (document.querySelector('#quick-sheet form[data-dirty]')) return true;
   const fields = document.querySelectorAll('#spend-form input, .edit-form input, .wallet-category-row input, #add-funds-dialog[open] input:not([type="radio"])');
   return [...fields].some(field => field.value !== field.defaultValue) ||
-    !!document.querySelector('#spend-form [aria-pressed="true"], .edit-form [aria-pressed="true"]:not([data-original]), #add-funds-dialog[open] input:checked');
+    !!document.querySelector('.expense-when[data-time-edited], #spend-form [aria-pressed="true"], .edit-form [aria-pressed="true"]:not([data-original]), #add-funds-dialog[open] input:checked');
 }
 
 function confirmWalletDiscard() {
@@ -126,6 +128,12 @@ function resetWalletSession() {
 function refreshWalletMonth() {
   if (walletTour.active) return false;
   const month = getLocalYearMonth();
+  if (activeMonth === month && homeDay && homeDay !== expenseDay() &&
+      document.querySelector('.home-page') && !document.querySelector('dialog[open], .edit-area:not([hidden])') &&
+      !walletHasChanges()) {
+    showHomeScreen();
+    return true;
+  }
   if (!activeMonth || activeMonth === month ||
       document.getElementById('import-confirm-btn')) return false;
   // 自動の月切り替えで下書きや入力中のダイアログを破棄しない。

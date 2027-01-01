@@ -27,7 +27,7 @@ function validateExpenseWhen({ day, time, openedOn }, now) {
   }
   if (!validExpenseDay(day) || day > today) return { ok: false, error: '今日までの正しい支出日を選んでください。' };
   if (time != null && time !== '') {
-    if (!validExpenseTime(time)) return { ok: false, error: '支出時刻を確認してください。' };
+    if (!validExpenseTime(time)) return { ok: false, error: '時と分を両方選ぶか、「時刻不明」を選んでください。' };
     const [hour, minute] = time.split(':').map(Number);
     if (day === today && hour * 60 + minute > now.getHours() * 60 + now.getMinutes()) {
       return { ok: false, error: '未来の支出時刻は指定できません。' };
@@ -164,4 +164,219 @@ function setExpenseDeleted(data, tx, deleted, persist = saveData, approve) {
   const changed = { ...tx, deletedAt: deleted ? now : null, updatedAt: now };
   if (!deleted && tx.localDate < expenseDay()) changed.reviewFrom = now;
   return commitExpense(data, { ...data, transactions: data.transactions.map(t => t === tx ? changed : t) }, persist, approve);
+}
+
+function expenseDayLabel(day) {
+  if (!validExpenseDay(day)) return '';
+  const [y,m,d] = day.split('-').map(Number);
+  return `${y}年${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d,12).getDay()]}）`;
+}
+
+function expenseWeek(day) {
+  const [year,month,date] = day.split('-').map(Number);
+  const monday = new Date(year,month-1,date,12);
+  monday.setDate(date - (monday.getDay()+6)%7);
+  return expenseDay(monday);
+}
+
+function historyDateDetails(tx, totals) {
+  const stamp = recordedStamp(tx);
+  const purchase = expenseTime(tx);
+  return `<details class="expense-details">
+    <summary>日時の詳細</summary>
+    <p>支出日　${expenseDayLabel(tx.localDate)}${purchase ? ' ' + purchase : ''}</p>
+    ${stamp ? `<p>記録日時　${stamp.slice(0,16).replaceAll('-', '/')}</p>` : ''}
+    ${totals ? `<p>この日の支出　${formatCurrency(totals.day)}円</p>
+    <p>この週の支出（月〜日）　${formatCurrency(totals.week)}円</p>` : ''}
+  </details>`;
+}
+
+// The same fields are used in the regular form, quick sheet and history editor.
+// Never store a relative label ("yesterday") in a draft or a template.
+function bindExpenseWhen(form, initial = {}, original = null) {
+  let openedOn = initial.openedOn || expenseDay();
+  let answer = initial.answer ?? null;
+  const numbers = count => Array.from({ length: count }, (_, n) =>
+    `<option>${String(n).padStart(2, '0')}</option>`).join('');
+  const group = document.createElement('fieldset');
+  group.className = 'expense-when';
+  group.innerHTML = `<legend class="field__label">支出日</legend>
+    <div class="day-options">
+      <button type="button" data-day="today">今日</button>
+      <button type="button" data-day="yesterday">昨日</button>
+      <label class="calendar-option">${walletIcon('calendar')}日付を指定
+        <input class="expense-date" type="date" aria-label="支出日を指定">
+      </label>
+    </div>
+    <div class="day-caption">
+      <span class="expense-date-text" aria-live="polite"></span>
+      <button type="button" class="time-open" aria-expanded="false">${walletIcon('update')}時刻を指定</button>
+    </div>
+    <div class="time-row" hidden>
+      <div>支出時刻（任意）
+        <div class="time-selects">
+          <select aria-label="支出時刻の時" class="expense-hour"><option value="">--</option>${numbers(24)}</select>時
+          <select aria-label="支出時刻の分" class="expense-minute"><option value="">--</option>${numbers(60)}</select>分
+        </div>
+      </div>
+      <button class="time-clear" type="button">時刻不明</button>
+    </div>
+    <p class="period-hint" hidden></p>
+    ${original ? '' : `<div class="at-entry" hidden>
+      <p>この支出に、今も満足していますか？ <span>（任意）</span></p>
+      <div class="review-card__answers" role="group" aria-label="満足度">
+        ${reviewChoices.map(([v,label,style]) => `<button type="button" class="review-ans-btn review-ans-btn--${style}"
+          data-rating="${v}" aria-pressed="false">${label}</button>`).join('')}
+      </div>
+      <p class="answer-hint">あとから振り返ることもできます。</p>
+    </div>`}
+    <p class="field__error when-error" role="alert" hidden></p>`;
+  const get = selector => group.querySelector(selector);
+  const day = get('.expense-date');
+  const hours = get('.expense-hour'), minutes = get('.expense-minute');
+  function readTime() {
+    return hours.value || minutes.value ? hours.value + ':' + minutes.value : null;
+  }
+  function setTime(value) {
+    const [hour, minute] = (value || ':').split(':');
+    hours.value = hour;
+    minutes.value = minute;
+  }
+  const timeButton = get('.time-open');
+  const panel = get('.time-row');
+  const hint = get('.period-hint');
+  const rating = get('.at-entry');
+  const quick = !!form.closest('#quick-sheet');
+  const target = form.querySelector('.edit-form__actions, #quick-save, #spend-submit-btn');
+  target.before(group);
+  day.defaultValue = original?.localDate || (initial.batch && initial.day) || expenseDay();
+  day.value = initial.day ?? day.defaultValue;
+  const defaultTime = original ? expenseTime(original) : null;
+  setTime(initial.time ?? defaultTime);
+  panel.hidden = !readTime();
+  const read = () => ({ day: day.value, time: readTime(), openedOn,
+    answer: rating && !rating.hidden ? answer : null });
+  form.readWhen = read;
+  group.addEventListener('input', () => {
+    if (original) document.getElementById('edit-gen-err-' + original.id).hidden = true;
+    else if (quick) document.getElementById('quick-error').textContent = '';
+    else hideSummary('spend-error-summary', 'spend-error-list');
+  });
+  function render() {
+    const now = new Date(), today = expenseDay(now), previous = dayBefore(now);
+    day.max = today;
+    const past = validExpenseDay(day.value) && day.value < today;
+    const custom = day.value !== today && day.value !== previous;
+    get('[data-day=today]').setAttribute('aria-current', String(day.value === today));
+    get('[data-day=yesterday]').setAttribute('aria-current', String(day.value === previous));
+    get('.calendar-option').classList.toggle('selected', custom);
+    get('.expense-date-text').textContent = expenseDayLabel(day.value) || '日付を選んでください';
+    timeButton.setAttribute('aria-expanded', String(!panel.hidden));
+    const selectedTime = readTime();
+    group.toggleAttribute('data-time-edited', selectedTime !== defaultTime);
+    timeButton.lastChild.textContent = panel.hidden ? (selectedTime || '時刻を指定') : '閉じる';
+    const period = expensePeriod(appData, day.value);
+    const funded = period && !period.historyOnly;
+    const available = funded ? calcBalance(appData, period.id) : null;
+    const other = day.value.slice(0,7) !== getLocalYearMonth(now);
+    hint.hidden = !past || !other;
+    hint.textContent = funded ? `${walletMonthLabel(period.yearMonth)}の残高　${formatCurrency(available)}円` :
+      'この月は予算未設定です。履歴と集計だけに記録します。';
+    if (!original && !quick) {
+      form.querySelector('#spend-amount-hint').textContent = !funded || other ? '' : '1〜' + formatCurrency(available) + '円';
+      form.querySelector('#spend-memo-help').textContent = past ? '振り返りに表示されます' : '翌日の振り返りに表示されます';
+      const batch = document.querySelector('.batch-day');
+      if (batch) batch.textContent = expenseDayLabel(day.value);
+    }
+    if (rating) {
+      rating.hidden = !past;
+      if (!past) answer = null;
+      rating.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rating === String(answer))));
+    }
+    const valid = validateExpenseWhen(read(), now);
+    const error = get('.when-error');
+    error.hidden = valid.ok;
+    error.textContent = valid.error || '';
+  }
+  function choose(value) {
+    openedOn = expenseDay();
+    if (value !== day.value || value === openedOn) answer = null;
+    if (value !== day.value) {
+      setTime(null);
+      panel.hidden = true;
+    }
+    day.value = value;
+    render();
+    day.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  get('[data-day=today]').onclick = () => choose(expenseDay());
+  get('[data-day=yesterday]').onclick = () => choose(dayBefore(new Date()));
+  day.onfocus = () => { day.max = expenseDay(); };
+  day.onclick = () => {
+    if (day.showPicker) {
+      try { day.showPicker(); } catch { /* Native control remains usable on Safari. */ }
+    }
+  };
+  day.onchange = () => {
+    openedOn = expenseDay();
+    setTime(null);
+    panel.hidden = true;
+    answer = null;
+    render();
+  };
+  timeButton.onclick = () => {
+    if (!panel.hidden && readTime() && !validExpenseTime(readTime())) return;
+    panel.hidden = !panel.hidden;
+    render();
+    if (!panel.hidden) hours.focus();
+  };
+  hours.onchange = minutes.onchange = render;
+  get('.time-clear').onclick = () => {
+    setTime(null);
+    panel.hidden = true;
+    render();
+    hours.dispatchEvent(new Event('input', { bubbles: true }));
+    timeButton.focus();
+  };
+  rating?.querySelectorAll('button').forEach((button, i) => {
+    button.onclick = () => {
+      const choice = reviewChoices[i][0];
+      answer = choice === answer ? null : choice;
+      render();
+      day.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+  });
+  render();
+}
+
+function showBatchEntry(tx, carryChanged) {
+  renderSpendScreen(calcBalance(appData));
+  const banner = document.createElement('div');
+  banner.className = 'batch-banner';
+  banner.innerHTML = `<strong>連続入力　<span class="batch-day"></span></strong>
+    <p role="status">${formatCurrency(tx.amount)}円を記録しました${carryChanged ? '。繰り越しも更新しました' : ''}</p>`;
+  document.querySelector('.balance-hint').before(banner);
+  document.getElementById('spend-back-btn').textContent = '終了';
+  document.getElementById('spend-back-btn').setAttribute('aria-label', '連続入力を終了してホームへ戻る');
+  window.scrollTo(0, 0);
+  bindSpendEvents({ day: tx.localDate, batch: true });
+}
+
+function showReviewShortcut(tx) {
+  const toast = walletNotice.toast;
+  const button = document.createElement('button');
+  button.className = 'review-now';
+  button.type = 'button';
+  button.textContent = '振り返る';
+  button.onclick = () => {
+    if (undoState?.txId !== tx.id || !confirmWalletDiscard()) return;
+    const pending = getPendingReviews(appData, new Date());
+    const ordered = [...pending.filter(t => t.id === tx.id), ...pending.filter(t => t.id !== tx.id)];
+    clearUndoState();
+    sessionSkipped.clear();
+    if (!demoMode) history.replaceState(history.state, '', reviewRoute);
+    reviewSession = newReviewSession(ordered);
+    showPendingReview(true);
+  };
+  toast.insertBefore(button, toast.lastChild);
 }

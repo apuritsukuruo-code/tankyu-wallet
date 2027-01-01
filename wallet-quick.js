@@ -125,8 +125,13 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
   return { ...saved, tx };
 }
 
-function completeWalletExpense(tx) {
-  showUndoToast(formatCurrency(tx.amount) + '円を記録しました', tx.id, 'spend');
+function completeWalletExpense(tx, carryChanged) {
+  const ready = tx.localDate < expenseDay() && tx.satisfaction.status === 'pending';
+  const feedback = [formatCurrency(tx.amount) + '円を記録しました'];
+  if (carryChanged) feedback.push('繰り越しを更新しました');
+  if (ready) feedback.push('今すぐ振り返れます');
+  showUndoToast(feedback.join('。'), tx.id, 'spend');
+  if (ready) showReviewShortcut(tx);
   closeSpendScreen();
   window.scrollTo(0, 0);
 }
@@ -289,7 +294,7 @@ function openQuickSheet(item, favorite = false) {
       update({ hidden: hidden.filter((_, j) => i !== j) })));
   }
 
-  function editor(template, mode = 'confirm', index = -1) {
+  function editor(template, mode = 'confirm', index = -1, when = {}) {
     const { favorites } = entrySettings(data);
     const editing = mode === 'favorite';
     const detail = mode !== 'confirm' || !walletCategoryAllowed(data, template.categoryId);
@@ -316,6 +321,7 @@ function openQuickSheet(item, favorite = false) {
       ${editing ? '<button id="quick-back">一覧へ</button>' : ''}
       ${editing && index >= 0 ? '<button id="favorite-remove">お気に入りから削除</button>' : ''}
       </div>`);
+    if (!editing) bindExpenseWhen(get('form'), when);
     const amount = get('#quick-amount');
     bindEntryAmount(amount, true);
     const sizePrice = () => amount.style.width = Math.max(3, Math.min(7, amount.value.length)) + 'ch';
@@ -331,7 +337,7 @@ function openQuickSheet(item, favorite = false) {
     function change(next) {
       const dirty = !!get('form[data-dirty]');
       const draft = current();
-      editor({ ...draft, amount: '' }, next);
+      editor({ ...draft, amount: '' }, next, -1, get('form').readWhen());
       const price = get('#quick-amount');
       price.value = draft.amount;
       price.dispatchEvent(new Event('input'));
@@ -360,10 +366,10 @@ function openQuickSheet(item, favorite = false) {
       }
       isSubmitting = true;
       try {
-        const result = recordWalletExpense(draft.amount, draft.categoryId, draft.memo);
+        const result = recordWalletExpense(draft.amount, draft.categoryId, draft.memo, get('form').readWhen());
         if (!result.ok) return error(result.error);
         close();
-        completeWalletExpense(result.tx);
+        completeWalletExpense(result.tx, result.carryChanged);
       } finally {
         isSubmitting = false;
       }

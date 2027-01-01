@@ -169,6 +169,12 @@ function getCarryoverAmount(previous, selection) {
   return Number.isSafeInteger(value) && value > 0 && value <= previous.maximum ? value : null;
 }
 
+function unfundedSpend(data, month) {
+  const archive = data.periods.find(p => p.historyOnly && p.yearMonth === month);
+  return archive ? data.transactions.reduce((sum, tx) =>
+    !tx.deletedAt && tx.periodId === archive.id ? sum + tx.amount : sum, 0) : 0;
+}
+
 function prepareMonthlyBudget(data, date, opening, selection) {
   const month = getLocalYearMonth(date);
   if (getCurrentPeriod(data, date)) return { ok: false, error: 'この月の予算はすでに設定されています。' };
@@ -179,6 +185,10 @@ function prepareMonthlyBudget(data, date, opening, selection) {
   if (carryover === null) return { ok: false, error: '繰り越し方法を選び、一部の場合は残高以内の金額を入力してください。' };
   if (!Number.isSafeInteger(opening + carryover)) {
     return { ok: false, error: '予算と繰り越しの合計金額が大きすぎます。' };
+  }
+  const spent = unfundedSpend(data, month);
+  if (opening + carryover < spent) {
+    return { ok: false, error: '今月の記録済み支出（' + formatCurrency(spent) + '円）を下回る金額は設定できません。' };
   }
   data.settings.monthlyBudget = opening;
   data.appVersion = APP_VERSION;
@@ -191,7 +201,6 @@ function prepareMonthlyBudget(data, date, opening, selection) {
   period.carryover = carryover;
   period.carryMode = carryover ? selection.mode : 'none';
   if (period.carryMode === 'partial') period.carryLimit = carryover;
-  if (archive && calcBalance(data, period.id) < 0) return { ok: false, error: 'この月の支出を下回る金額は設定できません。' };
   return { ok: true };
 }
 
@@ -204,6 +213,12 @@ function readCarryover() {
 
 function bindCarryover(budgetInput) {
   const prior = previousWalletMonth(appData, new Date());
+  const spent = unfundedSpend(appData, getLocalYearMonth());
+  if (spent) {
+    const note = document.createElement('p');
+    note.textContent = '今月の記録済み支出 ' + formatCurrency(spent) + '円を差し引きます。';
+    budgetInput.before(note);
+  }
   if (!prior?.maximum) return;
   const group = document.getElementById('rollover-fields');
   group.innerHTML = `
@@ -217,7 +232,7 @@ function bindCarryover(budgetInput) {
         <label for="carryover-amount" class="field__label">繰り越す金額（円）</label>
         <input class="field__input" id="carryover-amount" type="text" inputmode="numeric" autocomplete="off" disabled>
       </div>
-      <p>確定した金額は、過去の支出を編集しても変わりません。</p>
+      <p>過去の記録で繰り越し額が変わるときは、保存前に確認できます。</p>
       <output id="budget-preview" aria-live="polite"></output>
     </fieldset>`;
   document.getElementById('previous-balance').textContent =
@@ -232,7 +247,7 @@ function bindCarryover(budgetInput) {
     const carryover = getCarryoverAmount(prior, selection);
     const yen = value => value === null ? '—' : formatCurrency(value) + ' 円';
     const total = budget.ok && carryover !== null && Number.isSafeInteger(budget.value + carryover)
-      ? budget.value + carryover : null;
+      ? budget.value + carryover - spent : null;
     document.getElementById('budget-preview').textContent =
       '今月入れる金額 ' + yen(budget.ok ? budget.value : null) +
       '\n繰り越す金額 ' + yen(carryover) + '\n利用できる合計 ' + yen(total);

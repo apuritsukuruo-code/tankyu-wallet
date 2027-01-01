@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-VOdo013yhNCT2BA+MAO6EyL1zJnB5WdR2BXI+V03/UA=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-Hr4vsSoHVSj0/HJJQickOkeB9vPl9uhID9RhBrTm5jY=' 'sha256-AQB0YHyjHtbgHgmCUAJkkFa7lBs7f88KB6emAakjftE='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-z0l+AVteZLBiolQVXeuzAz+GBAtNyXnOFquL9fTtoxU=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-Hr4vsSoHVSj0/HJJQickOkeB9vPl9uhID9RhBrTm5jY=' 'sha256-AQB0YHyjHtbgHgmCUAJkkFa7lBs7f88KB6emAakjftE='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -335,7 +335,7 @@ function computeEligibleAt(localDate) {
  */
 function getLocalYearMonth(date) {
   var target = date || new Date();
-  return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0');
+  return String(target.getFullYear()).padStart(4,'0') + '-' + String(target.getMonth() + 1).padStart(2, '0');
 }
 
 /**
@@ -606,11 +606,11 @@ function formatRelativeDate(localDate, now) {
  * 対象条件:
  *   1. deletedAt が null
  *   2. satisfaction.status が 'pending'
- *   3. eligibleAt が now 以前
+ *   3. 端末の暦で支出日の翌日以降（デモでは体験用の解禁時刻も使用）
  *
  * @param {object}    state - アプリデータ
  * @param {Date}      now   - 現在時刻（テスト時に差し替え可能）
- * @returns {object[]} eligibleAt の昇順（古い順）に並んだ配列
+ * @returns {object[]} 支出日の昇順（古い順）に並んだ配列
  */
 function getPendingReviews(state, now) {
   var result = [];

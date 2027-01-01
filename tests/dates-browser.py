@@ -64,6 +64,21 @@ def check(page, url):
     tap('#review-tab')
     assert '予算未設定' in page.inner_text('#review-month')
     assert '50' in page.inner_text('.review-total')
+    tap('#home-tab')
+    tap('#past-spend')
+    fields('100','水')
+    tap('#spend-submit-btn')
+    assert js('!getCurrentPeriod(appData) && calcBalance(appData)===0')
+    tap('#open-add-funds')
+    assert '記録済み支出 100円' in page.inner_text('#add-funds-dialog')
+    fill('#add-funds-input','80')
+    tap('#confirm-add-funds')
+    page.wait_for_selector('#add-funds-error:visible')
+    assert js('!getCurrentPeriod(appData)')
+    fill('#add-funds-input','500')
+    tap('#confirm-add-funds')
+    page.wait_for_selector('#add-funds-dialog',state='hidden')
+    assert js('calcBalance(appData)===400 && appData.periods.length===2')
     new_wallet()
     tap('#spend-btn')
     assert not page.is_visible('.at-entry')
@@ -91,6 +106,17 @@ def check(page, url):
     fit()
     js('scrollTo(0,0)')
     shot('Yesterday')
+    js('''() => {
+      window.originalWrite = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k,v) {
+        if (k === STORAGE_KEY) throw new DOMException('Test','QuotaExceededError');
+        window.originalWrite.call(this,k,v);
+      };
+    }''')
+    tap('#spend-continue')
+    assert js('appData.transactions.length===1 && calcBalance(appData)===8000 && !activePayment')
+    assert page.input_value('#spend-amount-input')=='900'
+    js('() => { Storage.prototype.setItem = window.originalWrite; }')
     tap('#spend-continue')
     assert js("""appData.transactions.at(-1).satisfaction.value===3 &&
      appData.transactions.at(-1).spentTime==='12:35' && calcBalance(appData)===7100 &&

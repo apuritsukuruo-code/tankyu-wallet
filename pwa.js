@@ -79,7 +79,7 @@ function renderPwaSettings() {
   const reason = walletPushBlock();
   container.innerHTML = `
     <p>通知の許可状況 ${permission}</p>
-    <label for="wallet-notification-time">翌日の通知時刻</label>
+    <label for="wallet-notification-time">通知時刻</label>
     <input class="field__input" type="time" id="wallet-notification-time" ${demoMode ? 'disabled' : ''}>
     <p>過去の支出をあとから記録した場合は、次の通知時刻にまとめます。</p>
     <div class="settings-actions">
@@ -228,7 +228,19 @@ function localReviewDate(date) {
   return getLocalYearMonth(date) + '-' + String(date.getDate()).padStart(2, '0');
 }
 
-function planWalletReminders(data, time, now, counts) {
+// Device-only delivery bookkeeping. Keep calendar slots only, never transaction
+// IDs, amounts, notes, credentials or the subscription. A PUT of uncertain
+// outcome counts as attempted so reconnection cannot repeat it on another day.
+const reminderSlotsKey = walletPushKey + '.slots';
+function readReminderSlots() {
+  try {
+    const value = JSON.parse(localStorage.getItem(reminderSlotsKey));
+    if (Array.isArray(value?.attempted) && value.deferred && typeof value.deferred === 'object') return value;
+  } catch { /* The original schedule is safe if no device metadata is available. */ }
+  return { attempted: [], deferred: {} };
+}
+
+function planWalletReminders(data, time, now, counts, slots = readReminderSlots(), next = null) {
   if (!validNotificationTime(time)) return [];
   const [hour, minute] = time.split(':').map(Number);
   const reminders = new Map();
@@ -244,13 +256,42 @@ function planWalletReminders(data, time, now, counts) {
       due = new Date(from.getFullYear(), from.getMonth(), from.getDate(), hour, minute);
       if (+due <= +from) due.setDate(due.getDate() + 1);
     }
+    const original = localReviewDate(due);
+    const held = slots.deferred[original];
+    const unsubmitted = held === 'offline';
+    if (validExpenseDay(held)) {
+      const [y,m,d] = held.split('-').map(Number);
+      due = new Date(y,m-1,d,hour,minute);
+    } else if (unsubmitted && +due <= +now && !slots.attempted.includes(original)) {
+      due = new Date(now.getFullYear(),now.getMonth(),now.getDate(),hour,minute);
+      if (+due <= +now) due.setDate(due.getDate()+1);
+    }
     const at = +due;
     if (at < +now - walletReminderGrace || at > +now + 3 * 86400000) continue;
     const id = localReviewDate(due);
+    if (next) {
+      if (next.offline && !slots.attempted.includes(original) && !validExpenseDay(held)) {
+        // Never move a pre-existing reservation merely because it is within
+        // its grace interval when the device first goes offline.
+        if (unsubmitted || at > +now) next.deferred[original] = 'offline';
+      } else if (original !== id) next.deferred[original] = id;
+    }
     counts?.set(id, (counts.get(id) || 0) + 1);
     reminders.set(id, Math.max(at, reminders.get(id) || 0));
   }
   return Array.from(reminders, ([id, at]) => ({ id, at })).sort((a, b) => a.at - b.at);
+}
+
+function deviceReminderDays(data, time, now, offline) {
+  const slots = readReminderSlots();
+  const next = { offline, deferred: {} };
+  const days = planWalletReminders(data, time, now, null, slots, next);
+  const attempted = offline ? slots.attempted : days.map(day => day.id);
+  const json = JSON.stringify({ attempted, deferred: next.deferred });
+  try {
+    if (localStorage.getItem(reminderSlotsKey) !== json) localStorage.setItem(reminderSlotsKey, json);
+  } catch { /* Do not block syncing if storage is full. */ }
+  return days;
 }
 
 function subscriptionKey() {
@@ -285,6 +326,7 @@ async function enableWalletPush() {
 async function disableWalletPush() {
   const prefs = readPushPreferences();
   storePushPreferences({ ...prefs, enabled: false, removePending: !!prefs.token });
+  try { localStorage.removeItem(reminderSlotsKey); } catch { /* best effort */ }
   pushedSnapshot = '';
   showWalletPushStatus('通知の解除を同期中です。');
   await syncWalletPush();
@@ -318,6 +360,13 @@ async function syncWalletPushOnce() {
   if ((!prefs.enabled && !prefs.removePending) || !prefs.token) return;
   const reg = await walletWorker;
   if (!reg.active) return;
+  if (navigator.onLine === false && prefs.enabled && !prefs.removePending && Notification.permission === 'granted') {
+    const loaded = loadData();
+    if (loaded.status === 'ok') deviceReminderDays(loaded.data, prefs.time, new Date(), true);
+    pushedSnapshot = '';
+    showWalletPushStatus('通知は未同期です。接続後に再試行します。');
+    return;
+  }
   let subscription = await reg.pushManager.getSubscription();
   if (prefs.removePending || Notification.permission === 'denied') {
     const results = await Promise.allSettled([
@@ -363,7 +412,7 @@ async function syncWalletPushOnce() {
   const loaded = loadData();
   if (loaded.status === 'corrupted' || loaded.status === 'recovered') throw new Error('データを確認してください。');
   const normalData = loaded.data;
-  const days = planWalletReminders(normalData, latestPrefs.time, new Date());
+  const days = deviceReminderDays(normalData, latestPrefs.time, new Date(), false);
   const json = subscription.toJSON();
   const snapshot = { subscription: { endpoint: json.endpoint, keys: json.keys }, days };
   const signature = JSON.stringify([prefs.token, snapshot]);

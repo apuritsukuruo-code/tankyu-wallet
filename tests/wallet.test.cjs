@@ -960,3 +960,226 @@ test('quick records are new pending transactions, undo removes just the selected
     undo(first) && !reminders().length && calcBalance(appData)===1000 && !aggregateReview(appData, period.id).total.count;
   `), true);
 });
+
+test('local purchase days survive travel, leap days, year end and 23/25 hour days', t => {
+  const previous = process.env.TZ;
+  t.after(() => { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; });
+  process.env.TZ = 'Asia/Tokyo';
+  const { run } = wallet();
+  run(`const now = new Date(2027,0,1,0,30);
+    const ok = (day,time,openedOn) => validateExpenseWhen({day,time,openedOn},now).ok;
+    const data = createDefaultData();
+    ensurePeriod(data, now, 1000);
+    function expense(day, time) {
+      const tx = createTransaction('',100,'fun','',now);
+      if (!dateTransaction(data,tx,{day,time},now).ok) throw Error('period');
+      data.transactions.push(tx);
+      return tx;
+    }`);
+  for (const day of ['2026-12-31','2026-12-29','2026-12-25','2026-11-30','2025-03-10','2024-02-29']) {
+    assert.equal(run(`ok('${day}') && expenseReady(expense('${day}'),now)`), true);
+  }
+  assert.equal(run(`['2027-01-02','2026-02-29','2026-11-31','2024-13-01',''].every(d => !ok(d)) &&
+    !ok('2027-01-01','00:31') && !ok('2026-12-31','24:00') && !ok('2026-12-31','17:') &&
+    !ok('2026-12-31',null,'2026-12-31') && ok('2027-01-01','00:30')`), true);
+  assert.equal(run(`const today = expense('2027-01-01','00:20');
+    !expenseReady(today,now) && expenseReady(today,new Date(2027,0,2,0,0)) &&
+    computeEligibleAt('2026-12-31')==='2026-12-31T15:00:00.000Z' &&
+    expenseWeek('2027-01-01')==='2026-12-28' &&
+    data.transactions[0].spentTime===null && reviewTime(data.transactions[0])===null &&
+    !data.transactions[0].occurredAt && calcBalance(data,today.periodId)===900`), true);
+  process.env.TZ='America/New_York';
+  assert.equal(run(`const hours = (start, end) => (Date.parse(computeEligibleAt(end))-Date.parse(computeEligibleAt(start)))/3600000;
+    hours('2026-03-07','2026-03-08')===23 && hours('2026-10-31','2026-11-01')===25 &&
+    recordedStamp(today)==='2027-01-01 00:30:00' && expenseTime(today)==='00:20' &&
+    !expenseReady(today,new Date(2027,0,1,23,59)) && expenseReady(today,new Date(2027,0,2))`),true);
+});
+
+test('new and legacy backups round trip without inferred purchase times, unstable ordering or duplicate months', () => {
+  const { run } = wallet();
+  assert.equal(run(`
+    const data = createDefaultData(), now = new Date(2027,0,8,12);
+    const p = ensurePeriod(data,now,6000);
+    const old = createTransaction(p.id,50,'fun','旧',now);
+    data.transactions.push(old);
+    const prior = exportDataJson(data);
+    const imported = importDataJson(prior);
+    if (!imported.ok || expenseTime(imported.data.transactions[0]) ||
+        JSON.stringify(old)!==JSON.stringify(imported.data.transactions[0])) throw Error('legacy');
+    const dated = [null,'10:00','15:00',null].map((time,i) => {
+      const tx = createTransaction('',100,'fun','',now);
+      tx.id='row'+i;
+      dateTransaction(data,tx,{day:'2024-02-29',time},now);
+      data.transactions.push(tx);
+      return tx;
+    });
+    dated[2].satisfaction = makeReviewAnswer('forgotten',now,'at-entry');
+    const first = importDataJson(exportDataJson(data));
+    if (!first.ok) throw Error(first.error);
+    const second = importDataJson(exportDataJson(first.data));
+    const sorted = [...second.data.transactions].sort(compareExpenseDate);
+    const invalid = JSON.parse(JSON.stringify(data));
+    invalid.transactions[2].spentTime='24:30';
+    second.ok && !validateImportData(invalid).ok && second.data.periods.length===2 &&
+      second.data.periods[1].opening===null && second.data.periods[1].historyOnly &&
+      sorted.slice(1).map(t=>t.id).join()==='row2,row1,row3,row0' &&
+      sorted[1].satisfaction.source==='at-entry' &&
+      getPendingReviews(second.data,now).length===3 &&
+      JSON.stringify(data.transactions)===JSON.stringify(second.data.transactions);
+  `), true);
+});
+
+test('carry preview cascades across gaps, respects caps, added funds and legacy amounts, and commits atomically', () => {
+  const { run }=wallet();
+  run(`
+    const data=createDefaultData();
+    const jan=ensurePeriod(data,new Date(2026,0,1),10000);
+    const purchase = (p,amount,m) => createTransaction(p.id,amount,'fun','',new Date(2026,m,1));
+    data.transactions.push(purchase(jan,7000,0));
+    prepareMonthlyBudget(data,new Date(2026,2,1),700,{mode:'full'});
+    const march=data.periods[0];
+    march.added=300;
+    prepareMonthlyBudget(data,new Date(2026,3,1),800,{mode:'partial',amount:'3500'});
+    const april=data.periods[0];
+    data.periods.push({id:'archive',yearMonth:'2026-02',historyOnly:true,opening:null,added:0,carryover:0});
+    const original=JSON.stringify(data);
+    const extra=purchase(jan,1000,0);
+    const candidate={...data,transactions:[...data.transactions,extra]};
+    const success=()=>({ok:true}), approve=()=>true;
+    const balances=()=>[jan,march,april].map(p=>calcBalance(data,p.id)).join();
+  `);
+  assert.equal(run(`const plan=planCarry(data,candidate);
+    plan.changes.length===2 && plan.changes[0].includes('3,000円 → 2,000円') &&
+    plan.changes[1].includes('3,500円 → 3,000円') &&
+    commitExpense(data,candidate,success,()=>false).cancelled &&
+    !commitExpense(data,candidate,()=>({ok:false}),approve).ok && JSON.stringify(data)===original`),true);
+  assert.equal(run(`commitExpense(data,candidate,success,approve).ok && balances()==='2000,3000,3800' &&
+    data.periods[1].added===300 && setExpenseDeleted(data,extra,true,success,approve).ok &&
+    balances()==='3000,4000,4300' &&
+    setExpenseDeleted(data,data.transactions.at(-1),false,success,approve).ok && balances()==='2000,3000,3800'`),true);
+  assert.equal(run(`delete data.periods[1].carryMode;
+    const removeOriginal={...data,transactions:data.transactions.slice(1)};
+    planCarry(data,removeOriginal).periods[1].carryover===2000 &&
+    !planCarry(data,{...data,transactions:[...data.transactions,purchase(march,2900,2),purchase(jan,500,0)]}).ok &&
+    balances()==='2000,3000,3800'`), true);
+});
+
+test('moving answered dates across midnight preserves creation and requires consent to reopen', () => {
+  const { run }=wallet();
+  assert.equal(run(`
+    const data=createDefaultData(), now=new Date(2027,0,3,20,5);
+    const period=ensurePeriod(data,now,5000);
+    const tx=createTransaction(period.id,500,'fun','',new Date(2027,0,2));
+    tx.satisfaction=makeReviewAnswer('forgotten',new Date(2027,0,3,10),'next-day');
+    data.transactions.push(tx);
+    const original=JSON.stringify(data);
+    const move=(day,allow,save=()=>({ok:true}))=>saveDatedEdit(data,data.transactions[0],
+      {...tx,when:{day}},now,save,()=>allow);
+    move('2027-01-03',false).cancelled &&
+    !move('2027-01-03',true,()=>({ok:false})).ok && JSON.stringify(data)===original &&
+    move('2027-01-03',true).ok && !getPendingReviews(data,now).length &&
+    data.transactions[0].satisfaction.status==='pending' && move('2027-01-01',true).ok &&
+    data.transactions[0].createdAt===tx.createdAt && data.transactions[0].updatedAt===now.toISOString() &&
+    getPendingReviews(data,now).length===1;
+  `),true);
+});
+
+test('backdated reminders choose the next local slot once, coalesce and disappear on answer or deletion', () => {
+  const {context,run}=wallet();
+  context.window={addEventListener(){}};
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  run(`
+    const data=createDefaultData(), now=new Date(2027,0,1,19,59);
+    ensurePeriod(data,now,4000);
+    function add(day,created) {
+      const tx=createTransaction('',1,'fun','',created);
+      dateTransaction(data,tx,{day},created);
+      data.transactions.push(tx);
+      return tx;
+    }
+    const first=add('2026-12-31',now), second=add('2024-02-29',now);
+    const today=add('2027-01-01',now);
+    const at=add('2026-12-30',new Date(2027,0,1,20,0));
+    const after=add('2026-11-01',new Date(2027,0,1,20,1));
+    const counts=new Map();
+    const days=planWalletReminders(data,'20:00',new Date(2027,0,1,20,1),counts);
+  `);
+  assert.equal(run(`days.length===2 && counts.get('2027-01-01')===2 && counts.get('2027-01-02')===3 &&
+    days[0].at===+new Date(2027,0,1,20) && days[1].at===+new Date(2027,0,2,20) &&
+    planWalletReminders(data,'21:30',now)[0].at===+new Date(2027,0,1,21,30)`),true);
+  assert.equal(run(`
+    first.satisfaction=makeReviewAnswer('forgotten',now,'at-entry');
+    second.satisfaction=makeReviewAnswer(2,now,'at-entry');
+    const remaining=planWalletReminders(data,'20:00',now);
+    today.deletedAt=at.deletedAt=after.deletedAt=now.toISOString();
+    remaining.length===1 && remaining[0].id==='2027-01-02' && !planWalletReminders(data,'20:00',now).length;
+  `),true);
+});
+
+test('offline missed slots defer once, without moving active reservations in the retry window', () => {
+  const {context,run}=wallet();
+  context.window={addEventListener(){}};
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  assert.equal(run(`
+    const now=new Date(2027,0,2,19,59), data=createDefaultData();
+    const tx=createTransaction('',100,'fun','',now);
+    dateTransaction(data,tx,{day:'2026-12-14'},now);
+    data.transactions.push(tx);
+    const slots=(date,offline=false)=>deviceReminderDays(data,'20:00',date,offline);
+    const after=new Date(2027,0,2,20,1);
+    slots(now,true)[0].id==='2027-01-02' && slots(after,true)[0].id==='2027-01-03' &&
+      slots(new Date(2027,0,2,23))[0].id==='2027-01-03' &&
+      slots(new Date(2027,0,3,20,12))[0].id==='2027-01-03' &&
+      !slots(new Date(2027,0,4,10)).length &&
+      slots(now)[0].id==='2027-01-02' && slots(now,true)[0].id==='2027-01-02' &&
+      slots(after)[0].id==='2027-01-02'
+  `),true);
+});
+
+test('real sync loop with mocked transport coalesces saves, cancels obsolete reservations and ignores disabled pushes', async () => {
+  const {context,run,values}=wallet();
+  const calls=[];
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  let next;
+  const started=new Promise(resolve=>{next=resolve;});
+  Object.assign(context,{
+    window:{ addEventListener(){} }, navigator:{userAgent:'test',onLine:false}, Notification:{permission:'granted'},
+    atob,AbortSignal,reg:{active:true,pushManager:{getSubscription:async()=>({
+      toJSON:()=>({endpoint:'https://push.example.test/sub',keys:{}})
+    })}},
+    fetch:async(url,request)=>{
+      calls.push(JSON.parse(request.body));
+      next();
+      await gate;
+      return {ok:true};
+    },
+  });
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  const prefs={time:'20:00',token:'f'.repeat(64),enabled:false,removePending:false};
+  const key='visualWallet.push.v1';
+  values.set(key,JSON.stringify(prefs));
+  run(`walletWorker=Promise.resolve(reg);
+    appData=createDefaultData();
+    const now=new Date();
+    ensurePeriod(appData,now,4000);
+    const tx=recordWalletExpense('150','fun','非公開',{day:dayBefore(now)},true).tx;`);
+  await run('syncWalletPush()');
+  values.set(key,JSON.stringify({...prefs,enabled:true}));
+  await run('syncWalletPush()');
+  assert.equal(calls.length,0);
+  context.navigator.onLine=true;
+  const pending=run('syncWalletPush()');
+  await started;
+  run(`for(let i=0;i<10;i++) {
+    recordWalletExpense('10','fun','非公開',{day:dayBefore(now)},true);
+    syncWalletPush();
+  }
+  for(const row of [...appData.transactions]) saveReview(appData,row.id,'forgotten');
+  syncWalletPush();`);
+  release();
+  await pending;
+  assert.deepEqual(calls.map(c=>c.days.length),[1,0]);
+  assert.deepEqual(Object.keys(calls[0].days[0]).sort(),['at','id']);
+  assert.ok(!JSON.stringify(calls).includes('非公開'));
+});

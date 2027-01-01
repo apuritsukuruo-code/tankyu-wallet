@@ -53,10 +53,10 @@ function expensePeriod(data, day) {
 
 function dateTransaction(data, tx, when, now) {
   let period = expensePeriod(data, when.day);
+  if ((!period || period.historyOnly) && when.day === expenseDay(now)) {
+    return { ok: false, error: '今日の支出を記録するには、ホームで財布にお金を入れてください。' };
+  }
   if (!period) {
-    if (when.day.slice(0,7) === getLocalYearMonth(now)) {
-      return { ok: false, error: '今月の支出を記録するには、ホームで財布にお金を入れてください。' };
-    }
     // An archive participates in history, CSV and reporting only. It never
     // supplies a balance or breaks a carry chain across inactive months.
     period = { id: generateId(), yearMonth: when.day.slice(0,7), historyOnly: true,
@@ -139,12 +139,14 @@ function saveDatedEdit(data, original, edit, now, persist, approve = message => 
   const timingChanged = dayChanged || (when && (when.time || null) !== expenseTime(original));
   const sat = getSatisfactionObj(original);
   let reset = (original.amount !== edit.amount || original.categoryId !== edit.categoryId) && sat.status !== 'forgotten';
-  if (timingChanged) {
+  if (when) {
     const valid = validateExpenseWhen(when, now);
     if (!valid.ok) return valid;
+  }
+  if (timingChanged) {
     const dated = dateTransaction(candidate, tx, when, now);
     if (!dated.ok) return dated;
-    if (sat.status !== 'pending' && (!sat.answeredAt || +new Date(computeEligibleAt(when.day)) > Date.parse(sat.answeredAt))) {
+    if (dayChanged && sat.status !== 'pending' && (!sat.answeredAt || +new Date(tx.eligibleAt) > Date.parse(sat.answeredAt))) {
       reset = true;
     }
   }
@@ -279,9 +281,10 @@ function bindExpenseWhen(form, initial = {}, original = null) {
     const funded = period && !period.historyOnly;
     const available = funded ? calcBalance(appData, period.id) : null;
     const other = day.value.slice(0,7) !== getLocalYearMonth(now);
-    hint.hidden = !past || !other;
+    hint.hidden = !past || (!other && funded);
     hint.textContent = funded ? `${walletMonthLabel(period.yearMonth)}の残高　${formatCurrency(available)}円` :
-      'この月は予算未設定です。履歴と集計だけに記録します。';
+      (other ? 'この月は予算未設定です。履歴と集計だけに記録します。' :
+        '今月の予算は未設定です。財布にお金を入れると、この支出も差し引かれます。');
     if (!original && !quick) {
       form.querySelector('#spend-amount-hint').textContent = !funded || other ? '' : '1〜' + formatCurrency(available) + '円';
       form.querySelector('#spend-memo-help').textContent = past ? '振り返りに表示されます' : '翌日の振り返りに表示されます';

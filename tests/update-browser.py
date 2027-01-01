@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = {
+    "1.8.1": "4a70fb2d5e1c9b2cafdde1eb43c3c696e2036993",
     "1.8.0": "aa411232ab1c36df4206baade97be7d0d95ef704",
     "1.5.0": "c0bbed77cf3171b90e48fa98db7bd82f4c139676",
     "1.5.1": "185696126a37e5a723ce8e18cc413d321615bb68",

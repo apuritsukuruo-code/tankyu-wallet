@@ -13,21 +13,40 @@ function saveReview(data, id, choice, save = saveData) {
   if (!tx || tx.deletedAt != null || !reviewChoices.some(([value]) => choice === value)) {
     return { ok: false, error: '支出と回答を確認してください。' };
   }
-  const answer = choice === 'forgotten' ? { status: 'forgotten' } : { status: 'answered', value: choice };
-  const changed = { ...tx, satisfaction: { ...answer, answeredAt: new Date().toISOString(), needsReview: false } };
+  const now = new Date();
+  const source = getSatisfactionObj(tx).status !== 'pending' ? 'correction' :
+    tx.localDate === dayBefore(now) ? 'next-day' : 'later';
+  const changed = { ...tx, satisfaction: makeReviewAnswer(choice, now, source) };
   const transactions = data.transactions.map(item => item === tx ? changed : item);
   const result = save({ ...data, transactions });
   if (result.ok) data.transactions = transactions;
   return result;
 }
 
-function compareExpenseDate(a, b) {
-  return (b.occurredAt || b.localDate).localeCompare(a.occurredAt || a.localDate);
+function expenseSortKey(tx) {
+  return [tx.localDate, expenseTime(tx) || '--:--', tx.createdAt || '', tx.id].join('|');
 }
 
-// In this app a new entry sets occurredAt and createdAt to the same instant.
-// Only distinct, explicit occurrence times can identify an earlier purchase.
+function compareExpenseDate(a, b) {
+  const first = expenseSortKey(a), second = expenseSortKey(b);
+  return first === second ? 0 : first < second ? 1 : -1;
+}
+
+function recordedStamp(tx) {
+  if (typeof tx.createdAt !== 'string' || !tx.createdAt.includes('T')) return '';
+  const date = new Date(tx.createdAt);
+  const offset = Number.isInteger(tx.timezoneOffsetMinutes) ? tx.timezoneOffsetMinutes : date.getTimezoneOffset();
+  const local = new Date(+date - offset * 60000);
+  return Number.isFinite(+local) ? local.toISOString().slice(0,19).replace('T', ' ') : '';
+}
+
 function reviewTime(tx) {
+  if ('spentTime' in tx) {
+    if (validExpenseTime(tx.spentTime)) return { label: '支出時刻', time: tx.spentTime };
+    const recorded = recordedStamp(tx);
+    return recorded && recorded.slice(0,10) === tx.localDate ? { label: '記録時刻', time: recorded.slice(11) } : null;
+  }
+  // Legacy entries often copied the recording time to occurredAt.
   const hasTime = value => typeof value === 'string' && /T\d\d:\d\d/.test(value) && Number.isFinite(Date.parse(value));
   const occurred = hasTime(tx.occurredAt);
   const created = hasTime(tx.createdAt);

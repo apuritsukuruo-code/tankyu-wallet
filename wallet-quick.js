@@ -98,23 +98,31 @@ function quickHomeHtml(data, items) {
 }
 
 // Only the standard ledger path creates and persists transactions.
-function recordWalletExpense(rawAmount, categoryId, memo) {
+function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing = false) {
   const now = new Date();
-  if (activeMonth !== getLocalYearMonth(now)) {
-    return { ok: false, error: '月が替わりました。ホームで今月の財布を確認してください。' };
-  }
-  const period = getCurrentPeriod(appData, now);
-  if (!period) return { ok: false, error: 'ホームで今月の財布にお金を入れてください。' };
-  const before = calcBalance(appData, period.id);
-  const result = validateTransaction(rawAmount, categoryId, memo, before, appData);
+  const today = expenseDay(now);
+  const selection = { day: today, ...when };
+  const valid = validateExpenseWhen(selection, now);
+  if (!valid.ok) return valid;
+  const period = expensePeriod(appData, selection.day);
+  const current = getCurrentPeriod(appData, now);
+  const before = calcBalance(appData, current?.id);
+  const available = !period || period.historyOnly ? AMOUNT_MAX : calcBalance(appData, period.id);
+  const result = validateTransaction(rawAmount, categoryId, memo, available, appData);
   if (!result.ok) return result;
-  const tx = createTransaction(period.id, result.amount, result.categoryId, result.memo, now);
-  const transactions = [...appData.transactions, tx];
-  const saved = saveData({ ...appData, transactions });
+  const tx = createTransaction(period?.id, result.amount, result.categoryId, result.memo, now);
+  const candidate = { ...appData, transactions: [...appData.transactions, tx] };
+  const dated = dateTransaction(candidate, tx, selection, now);
+  if (!dated.ok) return dated;
+  if (selection.day < today && selection.answer != null) {
+    if (!reviewChoices.some(([v]) => selection.answer === v)) return { ok: false, error: '回答を確認してください。' };
+    tx.satisfaction = makeReviewAnswer(selection.answer, now, 'at-entry');
+  }
+  const saved = commitExpense(appData, candidate);
   if (!saved.ok) return saved;
-  appData.transactions = transactions;
-  pendingAnimation = preparePayment(period, before, tx.amount, calcBalance(appData, period.id));
-  return { ok: true, tx };
+  pendingAnimation = !continuing && current && period === current ?
+    preparePayment(current, before, tx.amount, calcBalance(appData)) : null;
+  return { ...saved, tx };
 }
 
 function completeWalletExpense(tx) {

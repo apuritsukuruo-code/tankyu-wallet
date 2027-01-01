@@ -81,7 +81,7 @@ function renderPwaSettings() {
     <p>通知の許可状況 ${permission}</p>
     <label for="wallet-notification-time">翌日の通知時刻</label>
     <input class="field__input" type="time" id="wallet-notification-time" ${demoMode ? 'disabled' : ''}>
-    <p>振り返りに回答できる翌日6時より前を選んだ場合は、6時に通知します。</p>
+    <p>過去の支出をあとから記録した場合は、次の通知時刻にまとめます。</p>
     <div class="settings-actions">
       <button class="btn btn--outline" type="button" id="wallet-toggle-push">${prefs.enabled ? '通知をオフにする' : '通知を有効にする'}</button>
       <button class="btn btn--outline" type="button" id="wallet-test-push">テスト通知</button>
@@ -236,9 +236,15 @@ function planWalletReminders(data, time, now, counts) {
     if (tx.deletedAt != null || getSatisfactionObj(tx).status !== 'pending' ||
         typeof tx.localDate !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(tx.localDate)) continue;
     const [year, month, day] = tx.localDate.split('-').map(Number);
-    const due = new Date(year, month - 1, day + 1, hour, minute);
-    const earliest = new Date(year, month - 1, day + 1, 6);
-    const at = Math.max(+due, +earliest, Date.parse(tx.eligibleAt) || 0);
+    let due = new Date(year, month - 1, day + 1, hour, minute);
+    // Anchor late entries to registration (or the correction that reopened
+    // review), not each sync. A resync never creates daily repeat reminders.
+    const from = new Date(tx.reviewFrom || tx.createdAt);
+    if (Number.isFinite(+from) && tx.localDate < localReviewDate(from)) {
+      due = new Date(from.getFullYear(), from.getMonth(), from.getDate(), hour, minute);
+      if (+due <= +from) due.setDate(due.getDate() + 1);
+    }
+    const at = +due;
     if (at < +now - walletReminderGrace || at > +now + 3 * 86400000) continue;
     const id = localReviewDate(due);
     counts?.set(id, (counts.get(id) || 0) + 1);

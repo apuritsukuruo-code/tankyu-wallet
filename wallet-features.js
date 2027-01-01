@@ -140,7 +140,7 @@ function refreshWalletMonth() {
 function previousWalletMonth(data, date) {
   const month = getLocalYearMonth(date);
   const prior = (data?.periods || []).reduce((latest, period) => {
-    if (period.yearMonth >= month || (latest && period.yearMonth <= latest.yearMonth)) return latest;
+    if (period.historyOnly || period.yearMonth >= month || (latest && period.yearMonth <= latest.yearMonth)) return latest;
     return period;
   }, null);
   if (!prior) return null;
@@ -164,7 +164,7 @@ function getCarryoverAmount(previous, selection) {
 function prepareMonthlyBudget(data, date, opening, selection) {
   const month = getLocalYearMonth(date);
   if (getCurrentPeriod(data, date)) return { ok: false, error: 'この月の予算はすでに設定されています。' };
-  if (data.periods.some(period => period.yearMonth > month)) {
+  if (data.periods.some(period => !period.historyOnly && period.yearMonth > month)) {
     return { ok: false, error: 'この月より新しい予算が保存されています。端末の日付を確認してください。' };
   }
   const carryover = getCarryoverAmount(previousWalletMonth(data, date), selection);
@@ -174,7 +174,16 @@ function prepareMonthlyBudget(data, date, opening, selection) {
   }
   data.settings.monthlyBudget = opening;
   data.appVersion = APP_VERSION;
-  ensurePeriod(data, date, opening).carryover = carryover;
+  const archive = data.periods.find(p => p.historyOnly && p.yearMonth === month);
+  if (archive) {
+    archive.opening = opening;
+    delete archive.historyOnly;
+  }
+  const period = ensurePeriod(data, date, opening);
+  period.carryover = carryover;
+  period.carryMode = carryover ? selection.mode : 'none';
+  if (period.carryMode === 'partial') period.carryLimit = carryover;
+  if (archive && calcBalance(data, period.id) < 0) return { ok: false, error: 'この月の支出を下回る金額は設定できません。' };
   return { ok: true };
 }
 
@@ -237,7 +246,7 @@ function walletMonthLabel(month) {
 
 function fillWalletMonths(select, selected) {
   const periods = [...(appData?.periods || [])].sort((a, b) => b.yearMonth.localeCompare(a.yearMonth));
-  select.replaceChildren(...periods.map(period => new Option(walletMonthLabel(period.yearMonth), period.id)));
+  select.replaceChildren(...periods.map(period => new Option(walletMonthLabel(period.yearMonth) + (period.historyOnly ? '（予算未設定）' : ''), period.id)));
   if (selected) select.value = selected;
 }
 
@@ -442,7 +451,7 @@ function csvField(value) {
 function walletCsv(data, periodIds) {
   const periods = new Map(data.periods.map(period => [period.id, period.yearMonth]));
   const labels = { 1: '満足していない', 2: 'どちらともいえない', 3: '満足している' };
-  const rows = [['支出日', '支出・記録時刻', '支出金額', 'カテゴリー', 'メモ', '満足度', '満足度の回答状況', '満足度の回答日時', '対象年月']];
+  const rows = [['支出日', '支出・記録時刻', '支出金額', 'カテゴリー', 'メモ', '満足度', '満足度の回答状況', '満足度の回答日時', '対象年月', '時刻の種類', '記録日時']];
   data.transactions.forEach(tx => {
     if (tx.deletedAt != null || (periodIds && !periodIds.has(tx.periodId))) return;
     const time = reviewTime(tx)?.time || '';
@@ -450,7 +459,7 @@ function walletCsv(data, periodIds) {
     const answered = sat.status === 'forgotten' || (sat.status === 'answered' && Object.hasOwn(labels, sat.value));
     rows.push([tx.localDate, time, tx.amount, walletCategoryName(data, tx), tx.memo,
       sat.status === 'forgotten' ? '覚えていない' : answered ? labels[sat.value] : '', answered ? '回答済み' : '未回答',
-      answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7)]);
+      answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7), reviewTime(tx)?.label || '', tx.createdAt || '']);
   });
   return '\uFEFF' + rows.map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n';
 }

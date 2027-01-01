@@ -23,6 +23,7 @@ function wallet() {
   for (const script of scripts) vm.runInContext(script, context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-payment.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-dates.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-quick.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-review.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-features.js'), 'utf8'), context);
@@ -183,7 +184,7 @@ test('notification plans use local dates and send only one time per day', () => 
     const expected = hour => [{ id: '2026-12-11', at: +new Date(2026, 11, 11, hour) }];
     const matches = (time, hour) =>
       JSON.stringify(planWalletReminders(data, time, now)) === JSON.stringify(expected(hour));
-    const all = matches('20:00', 20) && matches('21:00', 21) && matches('01:00', 6);
+    const all = matches('20:00', 20) && matches('21:00', 21) && matches('01:00', 1);
     data.transactions[2].deletedAt = now.toISOString();
     data.transactions[3].satisfaction = { status: 'answered', value: 1 };
     JSON.stringify([all, planWalletReminders(data, '20:00', now), planWalletReminders(null, '20:00', now)]);
@@ -525,7 +526,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
+    ['1.9.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`
@@ -573,7 +574,7 @@ test('a waiting worker serves its own release notes and rejects mixed release fi
   assert.equal(deleted.length, 1);
 });
 
-test('JST reservations survive 10–15 minute resync, including year rollover and the 6am floor', t => {
+test('JST reservations survive 10–15 minute resync, including year rollover and configured early hours', t => {
   const previous = process.env.TZ;
   process.env.TZ = 'Asia/Tokyo';
   t.after(() => { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; });
@@ -599,8 +600,8 @@ test('JST reservations survive 10–15 minute resync, including year rollover an
       [[{ id: '2026-12-15', at: due }], [2]]);
   }
   assert.deepEqual(plan(date, '20:00', due + 900001), [[], []]);
-  assert.deepEqual(plan('2026-12-31T14:59:00Z', '00:01', '2026-12-31T16:00:00Z'),
-    [[{ id: '2027-01-01', at: Date.parse('2026-12-31T21:00:00Z') }], [2]]);
+  assert.deepEqual(plan('2026-12-31T14:59:00Z', '00:01', '2026-12-31T15:00:00Z'),
+    [[{ id: '2027-01-01', at: Date.parse('2026-12-31T15:01:00Z') }], [2]]);
   assert.deepEqual(plan(date, '23:55', '2026-12-15T15:08:00Z'),
     [[{ id: '2026-12-15', at: Date.parse('2026-12-15T14:55:00Z') }], [2]]);
 });

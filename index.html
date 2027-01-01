@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-aDYsxYR81YtiwlyI60YjtlvJRqF9RIS0tayecOkUzCk=' 'sha256-6tHpW2ctI581LPkzVDn0DG5Gy9O52L4NnUjwQGGGRZE=' 'sha256-EBxF84zywSX7WIcbOLeuFmU9LbI/zZnbveBrSXhHWSA=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-af2qEiYH6b6W+sz8uTN77SrVnfo0BitqNhmmBghXNK0=' 'sha256-3iKs3peE3TCzKktwRFAQikeTQvy8T06tO5yVqdsCDdY='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-VOdo013yhNCT2BA+MAO6EyL1zJnB5WdR2BXI+V03/UA=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-jDXAX1iEQ6fv2+4VxYDxhzzSOylkZI89QFf9kLkWnQk=' 'sha256-riVwqwmBdupA0i4mpefvkQaSxEbxda8zt3E5epYNrGM='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -89,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.9.0';
 
 /**
  * データ構造のバージョン。
@@ -311,7 +311,7 @@ function generateId() {
 // ---- eligibleAt 計算 -------------------------------------------------
 
 /**
- * 支出ローカル日の翌暦日 6:00（ローカル時刻）を ISO 文字列で返します。
+ * 支出ローカル日の翌暦日 0:00（ローカル時刻）を ISO 文字列で返します。
  *
  * @param {string} localDate - 'YYYY-MM-DD' 形式のローカル日付
  * @returns {string} ISO 8601 文字列
@@ -322,7 +322,7 @@ function computeEligibleAt(localDate) {
   var month = parseInt(parts[1], 10) - 1; // Date は 0-indexed
   var day   = parseInt(parts[2], 10);
   // new Date(y, m, d, h) はローカルタイムで生成 → toISOString() で UTC 変換
-  return new Date(year, month, day + 1, 6, 0, 0, 0).toISOString();
+  return new Date(year, month, day + 1, 0, 0, 0, 0).toISOString();
 }
 
 // ---- 月ごとの期間 ----------------------------------------------------
@@ -349,7 +349,7 @@ function getCurrentPeriod(data, date) {
   if (!data.periods) return null;
   var yearMonth = getLocalYearMonth(date);
   for (var i = 0; i < data.periods.length; i++) {
-    if (data.periods[i].yearMonth === yearMonth) return data.periods[i];
+    if (!data.periods[i].historyOnly && data.periods[i].yearMonth === yearMonth) return data.periods[i];
   }
   return null;
 }
@@ -424,7 +424,7 @@ function calcBalance(data, periodId) {
       period = getCurrentPeriod(data);
     }
   }
-  if (!period) return 0;
+  if (!period || period.historyOnly) return 0;
 
   var spent = 0;
   if (data.transactions) {
@@ -613,7 +613,6 @@ function formatRelativeDate(localDate, now) {
  * @returns {object[]} eligibleAt の昇順（古い順）に並んだ配列
  */
 function getPendingReviews(state, now) {
-  var nowMs = now.getTime();
   var result = [];
   var txs = state.transactions || [];
 
@@ -627,16 +626,13 @@ function getPendingReviews(state, now) {
     var sat = getSatisfactionObj(tx);
     if (sat.status !== 'pending') continue;
 
-    // eligibleAt が now より未来なら除外
-    var eligMs = new Date(tx.eligibleAt).getTime();
-    if (eligMs > nowMs) continue;
-
+    if (!expenseReady(tx, now)) continue;
     result.push(tx);
   }
 
-  // 古い順（eligibleAt 昇順）
+  // 支出日の古い順。同日は従来どおり登録順。
   result.sort(function (a, b) {
-    return new Date(a.eligibleAt).getTime() - new Date(b.eligibleAt).getTime();
+    return a.localDate.localeCompare(b.localDate);
   });
 
   return result;
@@ -795,7 +791,7 @@ function getAnsweredTransactions(state, periodId) {
     if (satisfaction.status !== 'answered' || [1, 2, 3].indexOf(satisfaction.value) === -1) continue;
     answered.push({
       id: typeof tx.id === 'string' ? tx.id : '',
-      occurredAt: tx.occurredAt || tx.localDate,
+      occurredAt: expenseSortKey(tx),
       value: satisfaction.value,
     });
   }
@@ -957,7 +953,12 @@ function validateImportData(data) {
         !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(period.yearMonth)) {
       errors.push('periods[' + index + '].yearMonthが不正です。');
     }
+    if (period.historyOnly !== undefined && (period.historyOnly !== true || period.opening !== null ||
+        period.carryover !== 0 || period.added !== 0)) errors.push('予算未設定の期間が不正です。');
+    if (period.carryMode !== undefined && !['full','partial','none'].includes(period.carryMode)) errors.push('繰り越し方法が不正です。');
+    if (period.carryLimit !== undefined && (!Number.isSafeInteger(period.carryLimit) || period.carryLimit < period.carryover)) errors.push('繰り越し上限が不正です。');
     ['opening', 'carryover', 'added'].forEach(function (key) {
+      if (period.historyOnly && key === 'opening') return;
       if (!Number.isInteger(period[key]) || period[key] < 0 || period[key] > Number.MAX_SAFE_INTEGER) {
         errors.push('periods[' + index + '].' + key + 'が不正です。');
       }
@@ -975,7 +976,9 @@ function validateImportData(data) {
     if (typeof tx.memo !== 'string' || tx.memo.length > MEMO_MAX_LENGTH) errors.push(prefix + 'memoが不正です。');
     if (tx.occurredAt != null) validDate(tx.occurredAt, prefix + 'occurredAt');
     requiredString(tx.localDate, prefix + 'localDate', 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tx.localDate) || !Number.isFinite(Date.parse(tx.localDate))) errors.push(prefix + 'localDateが不正です。');
+    if (!validExpenseDay(tx.localDate)) errors.push(prefix + 'localDateが不正です。');
+    if (tx.spentTime != null && !validExpenseTime(tx.spentTime)) errors.push(prefix + '支出時刻が不正です。');
+    if (tx.reviewFrom != null) validDate(tx.reviewFrom, prefix + 'reviewFrom');
     if (tx.timezoneOffsetMinutes != null && !Number.isInteger(tx.timezoneOffsetMinutes)) errors.push(prefix + 'timezoneOffsetMinutesが不正です。');
     validDate(tx.eligibleAt, prefix + 'eligibleAt');
     if (tx.createdAt != null) validDate(tx.createdAt, prefix + 'createdAt');
@@ -1164,45 +1167,9 @@ function saveData(data) {
  * @returns {object}
  */
 function saveTransactionEdit(data, txId, edit, updatedAt, saveFn) {
-  var txIndex = data.transactions.findIndex(function (item) {
-    return item.id === txId;
-  });
-  if (txIndex === -1) return { ok: false, error: '編集対象が見つかりません。' };
-
-  var originalTx = data.transactions[txIndex];
-  var amountChanged = originalTx.amount !== edit.amount;
-  var categoryChanged = originalTx.categoryId !== edit.categoryId;
-  // A corrected amount/category can invalidate a rating. A forgotten answer is
-  // intentionally final until changed in review history; don't re-arm its reminder.
-  var satisfactionReset = (amountChanged || categoryChanged) &&
-    getSatisfactionObj(originalTx).status !== 'forgotten';
-  var editedTx = Object.assign({}, originalTx, {
-    amount: edit.amount,
-    categoryId: edit.categoryId,
-    memo: edit.memo,
-    updatedAt: updatedAt,
-  });
-
-  if (satisfactionReset) {
-    editedTx.satisfaction = {
-      status: 'pending',
-      value: null,
-      answeredAt: null,
-      needsReview: true,
-    };
-  }
-
-  var candidateData = Object.assign({}, data, {
-    transactions: data.transactions.slice(),
-  });
-  candidateData.transactions[txIndex] = editedTx;
-
-  var persist = saveFn || saveData;
-  var saveResult = persist(candidateData);
-  if (!saveResult.ok) return saveResult;
-
-  data.transactions[txIndex] = editedTx;
-  return { ok: true, satisfactionReset: satisfactionReset };
+  const tx = findTransaction(data.transactions, txId);
+  if (!tx || tx.deletedAt) return { ok: false, error: '編集対象が見つかりません。' };
+  return saveDatedEdit(data, tx, edit, new Date(updatedAt), saveFn);
 }
 
 // ---- アプリキーの削除（リセット）-------------------------------
@@ -2171,7 +2138,7 @@ function buildHistoryItemHtml(tx, data) {
   const timeStr = stamp ? stamp.label + ' ' + stamp.time.slice(0, 5) : '';
   const rating = getSatisfactionObj(tx);
   const status = rating.status === 'forgotten' ? '覚えていない' : rating.status === 'answered' ? '回答済み' :
-    new Date(tx.eligibleAt) <= new Date() ? '未回答' : '翌日から振り返り';
+    expenseReady(tx, new Date()) ? '未回答' : '翌日から振り返り';
   var txId = escapeWalletHtml(tx.id);
   const actionLabel = escapeWalletHtml(tx.localDate + ' ' + timeStr + '、' + formatCurrency(tx.amount) + '円の支出を');
 
@@ -2848,16 +2815,9 @@ function handleDeleteClick(txId) {
 
   var displayAmount = '\u2212' + formatCurrency(tx.amount) + '円';
 
-  // ソフト削除
-  tx.deletedAt = new Date().toISOString();
-
-  var saveResult = saveData(appData);
-  if (!saveResult.ok) {
-    // ロールバック
-    tx.deletedAt = null;
-    showWalletError('削除できませんでした。' + saveResult.error);
-    return;
-  }
+  const result = setExpenseDeleted(appData, tx, true);
+  if (result.cancelled) return;
+  if (!result.ok) return showWalletError('削除できませんでした。' + result.error);
 
   showUndoToast(displayAmount + ' を削除しました', txId, 'delete');
 
@@ -2926,20 +2886,13 @@ function saveWalletUndo(data, action, persist = saveData) {
   if (!tx || !['delete', 'spend'].includes(action.type) || restore !== (tx.deletedAt !== null)) {
     return { ok: false, error: '取り消せる支出が見つかりません。' };
   }
-  const now = new Date().toISOString();
-  const changed = { ...tx, deletedAt: restore ? null : now, updatedAt: now };
-  const next = { ...data, transactions: data.transactions.map(item => item === tx ? changed : item) };
-  if (restore && calcBalance(next, tx.periodId) < 0) {
-    return { ok: false, error: '残高が不足しているため、削除した支出を元に戻せません。' };
-  }
-  const result = persist(next);
-  if (result.ok) data.transactions = next.transactions;
-  return result;
+  return setExpenseDeleted(data, tx, !restore, persist);
 }
 
 function handleUndoClick() {
   if (!undoState || !confirmWalletDiscard()) return;
   const result = saveWalletUndo(appData, undoState);
+  if (result.cancelled) return;
   if (!result.ok) return showWalletError(result.error);
   const period = getCurrentPeriod(appData);
   if (period && undoState.stock && cashValue(undoState.stock) === calcBalance(appData)) {
@@ -3170,6 +3123,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-dates.js" defer></script>
 <script src="./wallet-quick.js" defer></script>
 <script src="./wallet-review.js" defer></script>
 <script src="./wallet-payment.js" defer></script>

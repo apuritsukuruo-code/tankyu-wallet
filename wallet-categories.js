@@ -42,7 +42,7 @@ function validWalletCategories(categories) {
   const names = new Set();
   let active = false;
   for (const category of categories) {
-    if (!category || typeof category.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(category.id) ||
+    if (!category || (category.reviewDays !== undefined && !isInterval(category.reviewDays)) || typeof category.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(category.id) ||
         typeof category.name !== 'string' || !category.name || category.name !== category.name.trim() ||
         typeof category.hidden !== 'boolean' || ids.has(category.id) || names.has(category.name)) return false;
     ids.add(category.id);
@@ -98,6 +98,11 @@ function changeWalletCategories(data, change) {
     }
     if (category) category.name = name;
     else categories.push({ id: 'custom-' + crypto.randomUUID(), name, hidden: false });
+    if ('days' in change) {
+      const target = category || categories.at(-1);
+      if (isInterval(change.days)) target.reviewDays = change.days;
+      else delete target.reviewDays;
+    }
   } else if (category && change.action === 'restore') {
     category.hidden = false;
   } else if (category && (change.action === 'hide' || change.action === 'delete')) {
@@ -138,8 +143,9 @@ function bindWalletCategorySettings() {
           <div class="wallet-category-name">
             <input type="text" class="field__input" id="category-name-${escapeWalletHtml(category.id)}"
               maxlength="${Math.max(CATEGORY_NAME_LIMIT, category.name.length)}" value="${escapeWalletHtml(category.name)}">
-            ${button('rename', '名前を保存')}
+            ${button('rename', '保存')}
           </div>
+          ${intervalPicker(category.reviewDays,"全体設定に従う")}
           <div class="settings-actions">
             ${category.hidden ? button('restore', '再表示') : [
               button('up', '上へ', index === 0), button('down', '下へ', index === visible.length - 1),
@@ -155,8 +161,8 @@ function bindWalletCategorySettings() {
   function apply(change, source) {
     if (!source.isConnected) return;
     // 並べ替えや他の行の保存で、入力中のカテゴリー名を消さない。
-    const drafts = [...list.querySelectorAll('input')].filter(input =>
-      input.value !== input.defaultValue &&
+    const drafts = [...list.querySelectorAll('input,select')].filter(input =>
+      (input.matches('select') ? input.hasAttribute('data-interval-edited') : input.value !== input.defaultValue) &&
       !(change.action === 'rename' && input.form.dataset.categoryId === change.id));
     const dropsDraft = drafts.some(input => change.action === 'reset' ||
       (change.action === 'delete' && input.form.dataset.categoryId === change.id));
@@ -168,14 +174,22 @@ function bindWalletCategorySettings() {
     const saved = saveData(candidate);
     if (!saved.ok) { status.textContent = saved.error; return; }
     appData = candidate;
-    if (change.action === 'add') newName.value = '';
+    if (change.action === 'add') {
+      newName.value = '';
+      newName.form.querySelector('select').value = '';
+      newName.form.querySelector('select').removeAttribute('data-interval-edited');
+    }
     status.textContent = change.action === 'delete' && appData.categories.some(category => category.id === change.id)
       ? '使用履歴があるため非表示にしました。' : 'カテゴリー設定を保存しました。';
     render();
     if (change.action !== 'reset') {
       for (const input of drafts) {
-        const field = document.getElementById(input.id);
-        if (field) field.value = input.value;
+        const field = input.id ? document.getElementById(input.id) :
+          [...list.querySelectorAll('select')].find(f=>f.form.dataset.categoryId===input.form.dataset.categoryId);
+        if (field) {
+          field.value = input.value;
+          if (field.matches('select')) field.setAttribute('data-interval-edited','');
+        }
       }
     }
     if (change.id) {
@@ -185,11 +199,16 @@ function bindWalletCategorySettings() {
     }
   }
 
+  panel.addEventListener('change', event=>{
+    if (event.target.matches('select')) event.target.setAttribute('data-interval-edited','');
+  });
   panel.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    if (form.id === 'wallet-category-add') apply({ action: 'add', name: newName.value }, form);
-    else apply({ action: 'rename', id: form.dataset.categoryId, name: form.querySelector('input').value }, form);
+    const interval = form.querySelector('select').value;
+    const days = interval === '' ? null : Number(interval);
+    if (form.id === 'wallet-category-add') apply({ action: 'add', days, name: newName.value }, form);
+    else apply({ action: 'rename', days, id: form.dataset.categoryId, name: form.querySelector('input').value }, form);
   });
   panel.addEventListener('click', event => {
     const button = event.target.closest('button[data-category-action]');

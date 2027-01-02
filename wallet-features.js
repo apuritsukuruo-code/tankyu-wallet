@@ -58,7 +58,7 @@ function walletNavigation(current, pending = appData ? getPendingReviews(appData
 
 // 入力済みの値だけを確認する。プログラムで設定した編集前の値は除く。
 function walletHasChanges() {
-  if (document.querySelector('#quick-sheet form[data-dirty]')) return true;
+  if (document.querySelector('#quick-sheet form[data-dirty], [data-interval-edited], [data-photo-edited]')) return true;
   const fields = document.querySelectorAll('#spend-form input, .edit-form input, .wallet-category-row input, #add-funds-dialog[open] input:not([type="radio"])');
   return [...fields].some(field => field.value !== field.defaultValue) ||
     !!document.querySelector('.expense-when[data-time-edited], #spend-form [aria-pressed="true"], .edit-form [aria-pressed="true"]:not([data-original]), #add-funds-dialog[open] input:checked');
@@ -321,6 +321,7 @@ function showSettingsScreen() {
                 <input class="field__input" type="text" id="wallet-category-name" maxlength="80" autocomplete="off">
                 <button class="btn btn--outline" type="submit">追加</button>
               </div>
+              ${intervalPicker(null,"全体設定に従う")}
             </form>
             <p id="wallet-category-status" class="settings-message" role="status"></p>
             <ul id="wallet-category-list" class="wallet-category-list"></ul>
@@ -336,7 +337,8 @@ function showSettingsScreen() {
             <label class="setting-row">金額の入力補助を表示<input type="checkbox" data-entry="amounts"></label>
           </div>
         </details>
-        <h2>通知と表示</h2>
+        <h2>振り返り・通知と表示</h2>
+        ${timingSettings()}
         <details class="settings-fold" id="notification-settings">
           <summary>${walletIcon('bell')}振り返り通知<span id="notification-state"></span></summary>
           <div class="settings-section wallet-pwa-panel" id="wallet-pwa-settings"></div>
@@ -356,7 +358,7 @@ function showSettingsScreen() {
           <details class="settings-fold">
             <summary id="data-settings-title">${walletIcon('data')}データ管理</summary>
             <div class="settings-section">
-              <p>JSONはバックアップ・復元用です。CSVはExcelやGoogleスプレッドシートでの閲覧・分析用です。</p>
+              <p>JSONはバックアップ用、CSVは集計用です。写真はこの端末だけに保存され、どちらにも含まれません。</p><p id="photo-usage"></p>
               <div class="settings-actions">
                 <button class="btn btn--outline" type="button" id="export-json-btn" ${appData ? '' : 'disabled'}>JSONを書き出す</button>
                 <button class="btn btn--outline" type="button" id="import-json-btn">JSONを読み込む</button>
@@ -378,7 +380,7 @@ function showSettingsScreen() {
                 </form>
                 <button class="btn btn--danger" type="button" id="reset-step1-btn">全データを削除</button>
                 <div class="confirm-box" id="confirm-box" role="group" aria-label="全データの削除を確認" hidden>
-                  <p class="confirm-box__text">保存した全月の予算、支出履歴、満足度が消えます。この操作は元に戻せません。必要なデータは先にJSONでバックアップしてください。</p>
+                  <p class="confirm-box__text">保存した全月の予算、支出履歴、写真、振り返りが消えます。この操作は元に戻せません。必要なデータは先にJSONでバックアップしてください。</p>
                   <p class="field__error" role="alert" id="reset-error" hidden></p>
                   <div class="btn-group">
                     <button class="btn btn--outline" type="button" id="reset-cancel-btn">キャンセル</button>
@@ -399,6 +401,8 @@ function showSettingsScreen() {
 }
 
 function bindWalletSettings() {
+  bindTimingSettings();
+  photoUsage();
   bindEntrySettings();
   document.getElementById('open-budget-setup')?.addEventListener('click', () => {
     if (!confirmWalletDiscard()) return;
@@ -509,27 +513,33 @@ function bindCsvExport() {
 
 function createWalletDemo(now) {
   const data = createDefaultData();
-  data.settings.monthlyBudget = 10000;
-  const period = ensurePeriod(data, now, 10000);
+  data.settings.monthlyBudget = 11750;
+  const period = ensurePeriod(data, now, 11750);
   data.settings.entry = { favorites: [
     { memo: '飲み物', categoryId: 'essential', amount: 150 },
     { memo: '昼食', categoryId: 'essential', amount: 500 },
     { memo: 'バス代', categoryId: 'essential', amount: 250 },
   ] };
   const examples = [
-    [150, 'essential', 'コンビニで飲み物', null],
-    [1500, 'memory', '友達と映画', 3],
-    [1200, 'invest', '英語の参考書', 3],
-    [500, 'fun', '', null],
+    [150,'essential','コンビニで飲み物'],
+    [1200,'memory','友達との食事',3,'same'],
+    [450,'fun','コンビニのスイーツ',3,'skip'],
+    [1500,'invest','英語の参考書',2,'unsure'],
+    [800,'fun','雑貨',1,'skip'],
+    [500,'essential','交通費',1,'same'],
+    [500,'fun',''],
   ];
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const sampleTime = Math.max(monthStart.getTime(), now.getTime() - 36 * 60 * 60 * 1000);
-  data.transactions = examples.map(([amount, categoryId, memo, rating], index) => {
+  const sampleTime = Math.max(monthStart.getTime(), now.getTime() - 4 * 86400000);
+  data.transactions = examples.map(([amount, categoryId, memo, rating, decision], index) => {
     const occurred = new Date(Math.min(now.getTime(), sampleTime + index * 3600000));
     const tx = createTransaction(period.id, amount, categoryId, memo, occurred);
     tx.practiceReady = true;
     tx.eligibleAt = now.toISOString();
-    if (rating !== null) tx.satisfaction = { status: 'answered', value: rating, answeredAt: now.toISOString(), needsReview: false };
+    if (decision) {
+      const next = decision === 'unsure' ? calendarPlus(expenseDay(now),7) : null;
+      return withDecision(tx,{value:decision,rating,next,source:'demo'},now);
+    }
     return tx;
   });
   return data;
@@ -542,6 +552,7 @@ function startWalletDemo() {
 }
 
 function enterWalletDemo(data) {
+  demoPhotos.clear();
   clearPendingReviewRoute();
   resetWalletSession();
   demoMode = true;
@@ -556,6 +567,7 @@ function addDemoBanner() {
   banner.querySelector('button').addEventListener('click', () => {
     if (!confirmWalletDiscard()) return;
     resetWalletSession();
+    demoPhotos.clear();
     demoMode = false;
     init();
   });

@@ -778,3 +778,51 @@ body:has(#quick-sheet[open]) { overflow: hidden; }
   .day-options .wallet-icon { display: none; }
   .expense-date-text, .day-caption button { font-size: .8125rem; }
 }
+
+/* Review timing and purchase decisions */
+.interval-setting, .retry-choice label { display: grid; gap: .375rem; font-size: var(--small); }
+.interval-setting select, .retry-choice :is(select,input) { width: 100%; min-width: 0; font-size: max(16px,1rem); }
+.entry-timing, .review-reasons, .decision-analysis { border-block-start: 1px solid var(--color-border); }
+.entry-timing summary, .practice-extra summary, .entry-satisfaction summary, .review-reasons summary,
+.previous-response, .pair-empty {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .25rem;
+  justify-content: space-between; min-height: var(--min-touch); font-size: var(--small);
+  color: var(--color-primary-dk); cursor: pointer; font-weight: var(--medium);
+}
+.entry-timing summary span:first-child { color: var(--color-text-sub); }
+.entry-timing[open] { padding-bottom: .75rem; }
+.entry-timing summary::-webkit-details-marker { display: none; }
+.decision-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:.25rem; margin-block:.5rem; }
+.decision-tabs button {
+  padding: .625rem .125rem; border-bottom: 3px solid var(--color-border);
+  font-size: var(--small); font-variant-numeric: tabular-nums; color: var(--color-text-sub);
+}
+.decision-tabs strong { display:block; font-size:1.125rem; }
+.decision-tabs [aria-pressed=true] { border-color:currentColor; color:var(--color-primary-dk); }
+.past-wallet .wallet-face { text-align:center; background: transparent; padding:.5rem 0; }
+.past-wallet .balance-card__amount { font-size:1.8rem; }
+.past-wallet #spend-tray-slot { display:none; }
+.past-wallet .wallet-visual { max-width: 288px; --lip: 85px; --edge: 168px; height:225px; }
+.decision-summary, .decision-analysis { margin-block:var(--section); }
+.decision-analysis { padding-top:var(--gap); }
+.decision-analysis h4 { margin-top: 1rem; }
+.pair-empty, .retry-caption, .day-breakdown p { color:var(--color-text-sub); font-size: var(--small); cursor:default; }
+.retry-choice, .optional-score, .review-reasons { margin-top: 1rem; }
+.review-reasons label { display:flex; gap:.625rem; align-items:center; min-height:44px; font-size: .9375rem; }
+.review-reasons label:last-child { display:grid; margin-top:.75rem; }
+.review-reasons input { width:20px; height:20px; accent-color:var(--color-primary); flex:none; }
+.review-reasons textarea { height:auto; font:inherit; font-size: max(1rem,16px); }
+.review-editor .btn-group { position:sticky; bottom:0; padding-block: .5rem; background:white; }
+.review-editor .review-identity { padding-block: .5rem; }
+.practice-extra button { width:100%; }
+.practice-extra button[aria-pressed=true] { outline:2px solid var(--color-primary); }
+
+.photo-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; }
+.photo-actions button, .photo-view { color:var(--color-primary-dk); font-size:var(--small); font-weight:var(--medium); min-height:44px; min-width:44px; }
+.photo-actions .photo-remove { color:var(--color-error,#a82424); }
+.photo-view { display:block; max-width:100%; margin-block:.5rem; }
+.photo-view img { display:block; max-width:100%; max-height:min(11rem,21dvh); border-radius:var(--radius); }
+.photo-viewer { width:min(94vw,54rem); max-height:94dvh; border:0; padding:.75rem; margin:auto; border-radius:var(--radius); }
+.photo-viewer::backdrop { background:#10213dd6; }
+.photo-viewer img { max-width:100%; max-height:74dvh; display:block; margin:auto auto .75rem; }
+.photo-viewer button { width:100%; }

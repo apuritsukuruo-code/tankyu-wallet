@@ -136,6 +136,10 @@ function commitExpense(data, candidate, persist = saveData, approve = message =>
 
 function saveDatedEdit(data, original, edit, now, persist, approve = message => window.confirm(message)) {
   const tx = { ...original, amount: edit.amount, categoryId: edit.categoryId, memo: edit.memo, updatedAt: now.toISOString() };
+  if (edit.when && 'photoId' in edit.when) {
+    if (edit.when.photoId) tx.photoId=edit.when.photoId;
+    else delete tx.photoId;
+  }
   const candidate = { ...data, transactions: data.transactions.map(t => t === original ? tx : t) };
   const when = edit.when;
   const dayChanged = when && when.day !== original.localDate;
@@ -192,7 +196,7 @@ function historyDateDetails(tx, totals) {
   const stamp = recordedStamp(tx);
   const purchase = expenseTime(tx);
   return `<details class="expense-details">
-    <summary>日時の詳細</summary>
+    <summary>${tx.photoId ? '写真・日時' : '日時の詳細'}</summary>${photoButton(tx)}
     <p>支出日　${expenseDayLabel(tx.localDate)}${purchase ? ' ' + purchase : ''}</p>
     ${stamp ? `<p>記録日時　${stamp.slice(0,16).replaceAll('-', '/')}</p>` : ''}
     ${totals ? `<p>この日の支出　${formatCurrency(totals.day)}円</p>
@@ -202,9 +206,10 @@ function historyDateDetails(tx, totals) {
 
 // The same fields are used in the regular form, quick sheet and history editor.
 // Never store a relative label ("yesterday") in a draft or a template.
-function bindExpenseWhen(form, initial = {}, original = null) {
+function bindExpenseWhen(form, initial = {}, original = null, templateCategory = '') {
   let openedOn = initial.openedOn || expenseDay();
   let answer = initial.answer ?? null;
+  let choice = initial.choice ?? null;
   const numbers = count => Array.from({ length: count }, (_, n) =>
     `<option>${String(n).padStart(2, '0')}</option>`).join('');
   const group = document.createElement('fieldset');
@@ -231,12 +236,22 @@ function bindExpenseWhen(form, initial = {}, original = null) {
       <button class="time-clear" type="button">時刻不明</button>
     </div>
     <p class="period-hint" hidden></p>
+    <details class="entry-timing">
+      <summary><span class="timing-summary"></span><span>変更</span></summary>
+      ${intervalPicker(original ? original.reviewDays ?? 1 : initial.override, original ? '' : 'カテゴリー・全体設定に従う')}
+    </details>
     ${original ? '' : `<div class="at-entry" hidden>
-      <p>この支出に、今も満足していますか？ <span>（任意）</span></p>
-      <div class="review-card__answers" role="group" aria-label="満足度">
-        ${reviewChoices.map(([v,label,style]) => `<button type="button" class="review-ans-btn review-ans-btn--${style}"
-          data-rating="${v}" aria-pressed="false">${label}</button>`).join('')}
+      <p>${decisionQuestion} <span>（任意）</span></p>
+      <div class="review-card__answers" role="group" aria-label="購入判断">
+        ${decisionChoices.map(([v,label]) => `<button type="button" class="review-ans-btn"
+          data-choice="${v}" aria-pressed="false">${label}</button>`).join('')}
       </div>
+      ${retryPicker(initial.next)}
+      <details class="entry-satisfaction"><summary>満足度を追加（任意）</summary>
+        <div class="review-card__answers" role="group" aria-label="この支出に満足していますか？">
+          ${reviewChoices.slice(0,3).map(([v,label]) => `<button type="button" class="review-ans-btn"
+            data-rating="${v}" aria-pressed="false">${label}</button>`).join('')}
+        </div></details>
       <p class="answer-hint">あとから振り返ることもできます。</p>
     </div>`}
     <p class="field__error when-error" role="alert" hidden></p>`;
@@ -258,12 +273,23 @@ function bindExpenseWhen(form, initial = {}, original = null) {
   const quick = !!form.closest('#quick-sheet');
   const target = form.querySelector('.edit-form__actions, #quick-save, #spend-submit-btn');
   target.before(group);
+  if(!quick) bindPhotoEntry(form,get('.entry-timing'),original);
   day.defaultValue = original?.localDate || (initial.batch && initial.day) || expenseDay();
   day.value = initial.day ?? day.defaultValue;
   const defaultTime = original ? expenseTime(original) : null;
   setTime(initial.time ?? defaultTime);
   panel.hidden = !readTime();
-  const read = () => ({ day: day.value, time: readTime(), openedOn,
+  const interval = get('.review-interval');
+  const retry = rating && bindRetry(group);
+  const override = () => interval.value === '' ? null : Number(interval.value);
+  const currentDays = () => reviewInterval(appData,form.querySelector('[data-cat][aria-pressed=true]')?.dataset.cat ||
+    form.querySelector('#quick-category')?.value || templateCategory,override());
+  interval.onchange = render;
+  form.addEventListener('click',event=>{ if (event.target.closest('[data-cat]')) render(); });
+  form.querySelector('#quick-category')?.addEventListener('change',render);
+  const read = () => ({ day: day.value, time: readTime(), openedOn, days: currentDays(),override:override(),
+    choice: rating && !rating.hidden ? choice : null,
+    next: choice === 'unsure' ? retry() : null,
     answer: rating && !rating.hidden ? answer : null });
   form.readWhen = read;
   group.addEventListener('input', () => {
@@ -294,14 +320,22 @@ function bindExpenseWhen(form, initial = {}, original = null) {
         '今月の予算は未設定です。財布にお金を入れると、この支出も差し引かれます。');
     if (!original && !quick) {
       form.querySelector('#spend-amount-hint').textContent = !funded || other ? '' : '1〜' + formatCurrency(available) + '円';
-      form.querySelector('#spend-memo-help').textContent = past ? '振り返りに表示されます' : '翌日の振り返りに表示されます';
+
       const batch = document.querySelector('.batch-day');
       if (batch) batch.textContent = expenseDayLabel(day.value);
     }
+    const days = currentDays();
+    const due = days && validExpenseDay(day.value) ? calendarPlus(day.value,days) : null;
+    get('.timing-summary').textContent = due ? '振り返り　' + intervalLabel(days) + '（' + Number(due.slice(5,7)) + '月' + Number(due.slice(8)) + '日）' : days ? '振り返り' : '振り返り対象外';
+    interval.toggleAttribute('data-interval-edited',override() !== (original ? original.reviewDays ?? 1 : null));
     if (rating) {
-      rating.hidden = !past;
-      if (!past) answer = null;
-      rating.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rating === String(answer))));
+      rating.hidden = !due || due > today;
+      if (rating.hidden) answer = choice = null;
+      rating.querySelectorAll('[data-rating]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rating === String(answer))));
+      rating.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.choice === choice)));
+      get('.retry-choice').hidden = choice !== 'unsure';
+      get('.entry-satisfaction').hidden = choice === 'forgotten';
+      if (choice === 'forgotten') answer = null;
     }
     const valid = validateExpenseWhen(read(), now);
     const error = get('.when-error');
@@ -310,7 +344,7 @@ function bindExpenseWhen(form, initial = {}, original = null) {
   }
   function choose(value) {
     openedOn = expenseDay();
-    if (value !== day.value || value === openedOn) answer = null;
+    if (value !== day.value || value === openedOn) answer = choice = null;
     if (value !== day.value) {
       setTime(null);
       panel.hidden = true;
@@ -331,7 +365,7 @@ function bindExpenseWhen(form, initial = {}, original = null) {
     openedOn = expenseDay();
     setTime(null);
     panel.hidden = true;
-    answer = null;
+    answer = choice = null;
     render();
   };
   timeButton.onclick = () => {
@@ -348,7 +382,14 @@ function bindExpenseWhen(form, initial = {}, original = null) {
     hours.dispatchEvent(new Event('input', { bubbles: true }));
     timeButton.focus();
   };
-  rating?.querySelectorAll('button').forEach((button, i) => {
+  rating?.querySelectorAll('[data-choice]').forEach(button=>{
+    button.onclick=()=>{
+      choice = choice === button.dataset.choice ? null : button.dataset.choice;
+      render();
+      day.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+  });
+  rating?.querySelectorAll('[data-rating]').forEach((button, i) => {
     button.onclick = () => {
       const choice = reviewChoices[i][0];
       answer = choice === answer ? null : choice;

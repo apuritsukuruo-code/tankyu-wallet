@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-B7uA9T7lmbfcMpHAAXoOq2mkZsmqmYUX1FnU/GF9GR0=' 'sha256-QIZOxkvv8NIKqmv5/4eco0xp6mEeh3DseHONz0QI638=' 'sha256-REug1n+KTt9ILaUdfa6X7FG5jT6ItegUVs5LKxXImsw=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-HkOuu3F6JCWYj91xqhosssQaCVFMTDukPs0fG/n3MVY=' 'sha256-AQB0YHyjHtbgHgmCUAJkkFa7lBs7f88KB6emAakjftE='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-Ck0wxcEkJAQrD+SoTZyoJhqUOTxwM7w//cyI383ZHNE=' 'sha256-sdh3Nrw79XJhskNKvAuFNwVE5L9PPote11/2uuuiCR8=' 'sha256-7/igu5CWJcsO0iTo6fmf426cvaKEWRqFrkK1CQxpElI=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-AdsQeJYECisber4qYig10h67ZfMyjebp6JBLMT/Esas=' 'sha256-1s6C5/sykkVpvThow3LzQSiXMyJfgvudZ7RzEwNemuQ='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data: blob:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -89,7 +89,7 @@
 // ---- バージョン情報 --------------------------------------------------
 
 /** アプリのバージョン（バグ修正のたびに末尾の数字を上げます） */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 
 /**
  * データ構造のバージョン。
@@ -838,6 +838,7 @@ function createReviewBucket(category) {
     amount: 0,
     count: 0,
     forgottenAmount: 0,
+    decisions: decisionCounts(),
     satisfaction: {
       forgotten: 0,
       value3: 0,
@@ -857,6 +858,14 @@ function createReviewBucket(category) {
 function addReviewTransaction(bucket, tx, satisfaction) {
   bucket.amount += typeof tx.amount === 'number' ? tx.amount : 0;
   bucket.count += 1;
+  const state = decisionState(tx);
+  bucket.decisions[state].count++;
+  bucket.decisions[state].amount += tx.amount;
+  if (state === 'forgotten') {
+    bucket.satisfaction.forgotten++;
+    bucket.forgottenAmount += tx.amount;
+  }
+  if (state === 'pending') bucket.satisfaction.pending++;
 
   if (satisfaction.status === 'answered' && satisfaction.value === 3) {
     bucket.satisfaction.value3 += 1;
@@ -864,17 +873,12 @@ function addReviewTransaction(bucket, tx, satisfaction) {
     bucket.satisfaction.value2 += 1;
   } else if (satisfaction.status === 'answered' && satisfaction.value === 1) {
     bucket.satisfaction.value1 += 1;
-  } else if (satisfaction.status === 'forgotten') {
-    bucket.satisfaction.forgotten++;
-    bucket.forgottenAmount += tx.amount;
-  } else {
-    bucket.satisfaction.pending += 1;
   }
 }
 
 function finalizeReviewBucket(bucket) {
   bucket.evaluated = getEvaluatedCount(bucket);
-  bucket.answered = bucket.evaluated + bucket.satisfaction.forgotten;
+  bucket.answered = bucket.count - bucket.decisions.pending.count - bucket.decisions.excluded.count;
   bucket.forgottenPercent = bucket.answered ? reviewPercent(bucket.satisfaction.forgotten, bucket.answered) : null;
   bucket.percentages.pending = bucket.count ? reviewPercent(bucket.satisfaction.pending, bucket.count) : 0;
   var denominator = bucket.evaluated;
@@ -980,6 +984,7 @@ function validateImportData(data) {
     if (tx.reviewFrom != null) validDate(tx.reviewFrom, prefix + 'reviewFrom');
     if (tx.timezoneOffsetMinutes != null && !Number.isInteger(tx.timezoneOffsetMinutes)) errors.push(prefix + 'timezoneOffsetMinutesが不正です。');
     if (tx.reviewDays !== 0) validDate(tx.eligibleAt, prefix + 'eligibleAt');
+    if (tx.photoId !== undefined && (typeof tx.photoId !== 'string' || !/^\d{12,16}-[\da-f-]{36}$/.test(tx.photoId))) errors.push(prefix + '写真情報が不正です。');
     if (!validDecision(tx)) errors.push(prefix + '振り返り情報が不正です。');
     if (tx.createdAt != null) validDate(tx.createdAt, prefix + 'createdAt');
     if (tx.updatedAt != null) validDate(tx.updatedAt, prefix + 'updatedAt');
@@ -1189,6 +1194,9 @@ function deleteAppKeys() {
     localStorage.removeItem(STORAGE_KEY_TMP);
     localStorage.removeItem(STORAGE_KEY_PREV);
     loadedPrimary = null;
+    if (typeof photoTransaction === 'function' && typeof indexedDB !== 'undefined') {
+      photoTransaction('readwrite',store=>{store.clear();}).catch(()=>showWalletError('写真の削除に失敗しました。'));
+    }
     document.dispatchEvent(new Event('wallet-data-saved'));
     return { ok: true };
   } catch (_) {
@@ -1744,6 +1752,7 @@ function getAppRoot() {
 function renderScreen(html) {
   finishPayment();
   getAppRoot().innerHTML = html;
+  bindPhotoViews(getAppRoot());
   getAppRoot().classList.toggle('still', !!appData?.settings?.reduceMotion);
   if (demoMode && !walletTour.active) addDemoBanner();
 }
@@ -1826,6 +1835,20 @@ function renderSpendScreen(balance, data = appData) {
             <span class="field__error" id="spend-amount-error" role="alert" hidden></span>
           </div>
 
+          <!-- メモ（任意） -->
+          <div class="field">
+            <label class="field__label" for="spend-memo-input">
+              何に使いましたか？<span class="field__optional">（任意・60文字以内）</span>
+            </label>
+            <input class="field__input" type="text" id="spend-memo-input"
+              autocomplete="off" maxlength="${MEMO_MAX_LENGTH}"
+              aria-describedby="spend-memo-help spend-memo-error"
+              placeholder="例　友達とラーメン、英語の参考書"/>
+            <div id="memo-suggestions" role="group" aria-label="過去の入力から選ぶ" hidden></div>
+            <p id="spend-memo-help">内容を残すと、あとから思い出しやすくなります</p>
+            <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
+          </div>
+
           <!-- カテゴリー -->
           <fieldset class="field category-field">
             <legend class="field__label" id="cat-legend">
@@ -1836,20 +1859,6 @@ function renderSpendScreen(balance, data = appData) {
             </div>
             <span class="field__error" id="spend-cat-error" role="alert" hidden></span>
           </fieldset>
-
-          <!-- メモ（任意） -->
-          <div class="field">
-            <label class="field__label" for="spend-memo-input">
-              何に使いましたか？<span class="field__optional">（任意・60文字以内）</span>
-            </label>
-            <input class="field__input" type="text" id="spend-memo-input"
-              autocomplete="off" maxlength="${MEMO_MAX_LENGTH}"
-              aria-describedby="spend-memo-help spend-memo-error"
-              placeholder="例　昼食のラーメン、参考書"/>
-            <div id="memo-suggestions" role="group" aria-label="過去の入力から選ぶ" hidden></div>
-            <p id="spend-memo-help">翌日の振り返りに表示されます</p>
-            <span class="field__error" id="spend-memo-error" role="alert" hidden></span>
-          </div>
 
           <button class="btn btn--primary" type="submit" id="spend-submit-btn">
             記録する
@@ -1998,9 +2007,10 @@ function buildReviewSummaryHtml(summary, feedback, data) {
     .sort(compareExpenseDate);
   return `
     <p class="review-total">支出 ${total.count}件 <strong>${formatCurrency(total.amount)} 円</strong></p>
+    ${decisionSummary(data,expenses,total,walletMonthLabel(data.periods.find(p=>p.id===summary.periodId).yearMonth))}
     <section class="review-distribution" aria-labelledby="review-distribution-title">
       <h3 id="review-distribution-title">満足度の内訳</h3>
-      <p>全${total.count}件のうち${answered}件に回答　未回答 ${total.satisfaction.pending}件</p>
+      <p>全${total.count}件のうち${answered}件に回答（満足度は任意）</p>
       ${buildDistributionHtml(total)}
     </section>
     ${ratedSpending(data, expenses, 3, '満足した支出')}
@@ -2065,6 +2075,7 @@ function buildCategorySummaryHtml(bucket) {
       <span>${bucket.count}件　${formatCurrency(bucket.amount)}円</span>
     </summary>
     <p class="category-counts">未回答 ${bucket.satisfaction.pending}件　覚えていない ${bucket.satisfaction.forgotten}件（${formatCurrency(bucket.forgottenAmount)}円）</p>
+    ${categoryDecisions(bucket)}
     ${buildDistributionHtml(bucket)}
   </details>`;
 }
@@ -2486,7 +2497,8 @@ function bindSpendEvents(initial = {}) {
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (form.isConnected) handleSpendSubmit(selectedCategory, form.readWhen(), event.submitter === again);
+    if (form.isConnected) form.withPhoto(photoId=>
+      handleSpendSubmit(selectedCategory, {...form.readWhen(),photoId}, event.submitter === again));
   });
 }
 
@@ -2595,7 +2607,7 @@ function showImportPreview(imported) {
     '<dt>期間</dt><dd>' + imported.periods.length + '件</dd>',
     '<dt>支出</dt><dd>' + imported.transactions.length + '件</dd>',
     '</dl>',
-    '<p class="modal-warning">現在のデータはバックアップされません。先にJSONを書き出してください。</p>',
+    '<p class="modal-warning">現在のデータを置き換えます。写真はJSONに含まれません。復元先にない支出の写真も削除されます。</p>',
     '<div class="modal-actions">',
     '<button class="btn btn--danger" type="button" id="import-confirm-btn">データを上書き</button>',
     '<button class="btn btn--outline" type="button" id="import-cancel-btn">キャンセル</button>',
@@ -2630,6 +2642,8 @@ function showImportPreview(imported) {
       showSettingsMessage('保存に失敗しました。既存データは保持されています。', true);
       return;
     }
+    const keptPhotos=new Set(imported.transactions.filter(t=>!t.deletedAt).map(t=>t.photoId));
+    for (const t of previousData?.transactions || []) if(t.photoId && !keptPhotos.has(t.photoId)) removePhoto(t.photoId,false);
     close();
     reviewSession = null;
     sessionSkipped.clear();
@@ -2741,7 +2755,7 @@ function handleEditClick(txId) {
   if (form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      handleEditSave(txId);
+      form.withPhoto(photoId=>handleEditSave(txId,photoId));
     });
   }
 
@@ -2753,7 +2767,7 @@ function handleEditClick(txId) {
   }
 }
 
-function handleEditSave(txId) {
+function handleEditSave(txId,photoId) {
   if (isSubmitting) return;
 
   var tx = findTransaction(appData.transactions, txId);
@@ -2776,7 +2790,7 @@ function handleEditSave(txId) {
 
   const when = document.getElementById('edit-form-' + txId).readWhen();
   var result = validateTransaction(rawAmount, selectedCat, rawMemo, AMOUNT_MAX, appData, tx.categoryId);
-  if (result.ok) result.when = when;
+  if (result.ok) result.when = {...when,photoId};
 
   // エラー表示リセット
   var amtErr = document.getElementById('edit-amount-err-' + txId);
@@ -2858,6 +2872,10 @@ function showUndoToast(message, txId, type) {
   showWalletNotice(message, '元に戻す', handleUndoClick, false);
   undoState = { txId, type, stock: type === 'spend' ? pendingAnimation?.stock : null };
   if (type === 'spend') offerFavorite(walletNotice.toast, txId);
+  if (type === 'delete') {
+    const photoId=findTransaction(appData.transactions,txId)?.photoId;
+    if (photoId) walletNotice.deletedPhoto={photoId,demo:demoMode,txId};
+  }
 }
 
 function showWalletNotice(message, action, onClick, error) {
@@ -2891,7 +2909,12 @@ function showWalletNotice(message, action, onClick, error) {
 function clearUndoState() {
   undoState = null;
   if (!walletNotice) return;
-  const { toast, observer, timer } = walletNotice;
+  const { toast, observer, timer, deletedPhoto } = walletNotice;
+  if (deletedPhoto) {
+    const {photoId,demo,txId}=deletedPhoto;
+    const state=demo ? appData : loadData().data;
+    if (state && findTransaction(state.transactions,txId)?.deletedAt) removePhoto(photoId,demo);
+  }
   walletNotice = null;
   clearTimeout(timer);
   observer.disconnect();
@@ -2914,6 +2937,7 @@ function handleUndoClick() {
   const result = saveWalletUndo(appData, undoState);
   if (result.cancelled) return;
   if (!result.ok) return showWalletError(result.error);
+  if (undoState.type==='spend') removePhoto(findTransaction(appData.transactions,undoState.txId)?.photoId,demoMode);
   const period = getCurrentPeriod(appData);
   if (period && undoState.stock && cashValue(undoState.stock) === calcBalance(appData)) {
     visualCash.set(period, undoState.stock);
@@ -3058,6 +3082,7 @@ document.addEventListener('DOMContentLoaded', function (event) {
     return;
   }
   init();
+  cleanPhotos();
   window.addEventListener('popstate', onSpendHistoryChange);
   window.addEventListener('beforeunload', event => {
     if (walletTour.active || !walletHasChanges()) return;
@@ -3143,6 +3168,7 @@ function showStorageUpdateNotice() {
     </footer>
   </div>
 </dialog>
+<script src="./wallet-photos.js" defer></script>
 <script src="./wallet-decisions.js" defer></script>
 <script src="./wallet-dates.js" defer></script>
 <script src="./wallet-quick.js" defer></script>

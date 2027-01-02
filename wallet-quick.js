@@ -111,6 +111,7 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
   const result = validateTransaction(rawAmount, categoryId, memo, available, appData);
   if (!result.ok) return result;
   const tx = createTransaction(period?.id, result.amount, result.categoryId, result.memo, now);
+  if (selection.photoId) tx.photoId = selection.photoId;
   const candidate = { ...appData, transactions: [...appData.transactions, tx] };
   selection.days = reviewInterval(appData, categoryId, selection.days);
   const dated = dateTransaction(candidate, tx, selection, now);
@@ -118,6 +119,11 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
   if (expenseReady(tx,now) && selection.answer != null) {
     if (!reviewChoices.some(([v]) => selection.answer === v)) return { ok: false, error: '回答を確認してください。' };
     tx.satisfaction = makeReviewAnswer(selection.answer, now, 'at-entry');
+  }
+  if (expenseReady(tx,now) && selection.choice) {
+    const row = withDecision(tx,{value:selection.choice,next:selection.next,source:'at-entry'},now);
+    if (!row) return {ok:false,error:'再評価する日を選んでください。'};
+    Object.assign(tx,row);
   }
   const saved = commitExpense(appData, candidate);
   if (!saved.ok) return saved;
@@ -322,7 +328,7 @@ function openQuickSheet(item, favorite = false) {
       ${editing ? '<button id="quick-back">一覧へ</button>' : ''}
       ${editing && index >= 0 ? '<button id="favorite-remove">お気に入りから削除</button>' : ''}
       </div>`);
-    if (!editing) bindExpenseWhen(get('form'), when);
+    if (!editing) bindExpenseWhen(get('form'), when, null, template.categoryId);
     const amount = get('#quick-amount');
     bindEntryAmount(amount, true);
     const sizePrice = () => amount.style.width = Math.max(3, Math.min(7, amount.value.length)) + 'ch';

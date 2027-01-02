@@ -40,6 +40,10 @@ def check(page, url):
         assert js("""() => [...document.querySelectorAll('.review-ans-btn,#memo-suggestions button,.edit-rating')]
           .filter(b => b.getClientRects().length).every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)""")
 
+    def score(n):
+        tap('.previous-response')
+        tap(f'.review-editor [data-score="{n}"]')
+        tap('#rating-save')
     def answer(value):
         tap('.review-ans-btn--later' if value == 'later' else f'[data-value="{value}"]')
         page.wait_for_timeout(255)
@@ -68,13 +72,14 @@ def check(page, url):
     assert '昨日・2026年12月31日' in page.inner_text('.review-when')
     assert '1 / 5' in page.inner_text('.review-progress')
     js("""() => {
-      const old = document.querySelector('[data-value="3"]');
+      const old = document.querySelector('[data-value="same"]');
       old.click(); old.click();
-      document.querySelector('[data-value="1"]').click();
+      document.querySelector('[data-value="skip"]').click();
     }""")
     assert js("getPendingReviews(appData,new Date()).length === 4")
     assert page.inner_text('#review-card-memo') == '昼食のラーメン🍜'
     assert '記録時刻 12:36' in page.inner_text('.review-when')
+    score(3)
     assert '2 / 5' in page.inner_text('.review-progress')
     answer('later')
     assert '3 / 5' in page.inner_text('.review-progress')
@@ -91,10 +96,12 @@ def check(page, url):
     answer('forgotten')
     assert '4 / 5' in page.inner_text('.review-progress')
     assert '12:38' in page.inner_text('.review-when')
-    answer(1)
+    answer('skip')
+    score(1)
     assert '5 / 5' in page.inner_text('.review-progress')
     assert '12:39' in page.inner_text('.review-when')
-    answer(2)
+    answer('other')
+    score(2)
     assert '保留 1件' in page.inner_text('.review-end')
     assert '完了' not in page.inner_text('.review-end')
     tap('#review-results')
@@ -114,10 +121,15 @@ def check(page, url):
     before = js('JSON.stringify(appData.periods)')
     target = js('appData.transactions[2].id')
     for choice in (3, 2, 'forgotten'):
-        tap(f'.rated-list[open] .edit-rating[data-tx-id="{target}"]')
-        assert '<img' in page.inner_text('.review-editor #review-card-memo')
+        page.locator(f'.rated-list[open] .edit-rating[data-tx-id="{target}"]').first.tap()
+        assert '<img' in page.inner_text('.review-editor .edit-purchase')
         fit()
-        tap(f'.review-editor [data-value="{choice}"]')
+        if choice=='forgotten':
+            tap('.review-editor [data-value="forgotten"]')
+            tap('.review-editor [data-score="2"]')
+        else:
+            tap('.review-editor [data-value="other"]')
+            tap(f'.review-editor [data-score="{choice}"]')
         tap('#rating-save')
         assert js('JSON.stringify(appData.periods)') == before
         assert js('calcBalance(appData)') == 5000
@@ -136,7 +148,7 @@ def check(page, url):
     page.reload()
     assert '昼食のラーメン' in page.inner_text('#review-card-memo')
     page.context.set_offline(True)
-    answer(3)
+    answer('same')
     assert '振り返りが完了' in page.inner_text('.review-end')
     tap('#review-return')
     page.reload()

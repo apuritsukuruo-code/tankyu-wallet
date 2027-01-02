@@ -140,6 +140,7 @@ function reviewIdentity(tx, now, data) {
   const memo = tx.memo?.trim() ? escapeWalletHtml(tx.memo) : '';
   return `<div class="review-identity">
     <p class="review-when">${reviewDate(tx, now)}${stamp ? `<span>${stamp.label} ${stamp.time.slice(0, 5)}</span>` : ''}</p>
+    ${photoButton(tx)}
     <h2 tabindex="-1" id="review-card-memo" dir="auto">${memo || category}</h2>
     <p class="review-price">${formatCurrency(tx.amount)}<span>円</span></p>
     ${memo ? `<p class="review-category">${category}</p>` : ''}
@@ -147,12 +148,11 @@ function reviewIdentity(tx, now, data) {
 }
 
 function reviewButtons(tx, edit = false) {
-  const sat = getSatisfactionObj(tx);
-  const current = sat.status === 'forgotten' ? 'forgotten' : sat.value;
+  const current = decisionState(tx);
   const id = escapeWalletHtml(tx.id);
   return `<div class="review-card__answers" role="group" aria-labelledby="review-card-q">
-    ${reviewChoices.map(([value, label, style]) => `
-      <button type="button" class="review-ans-btn review-ans-btn--${style}"
+    ${decisionChoices.map(([value, label]) => `
+      <button type="button" class="review-ans-btn review-ans-btn--${value}"
         data-review-action="answer" data-value="${value}" data-tx-id="${id}"
         ${edit ? `aria-pressed="${current === value}"` : ''}>${label}</button>`).join('')}
     ${edit ? '' : `<button type="button" class="review-ans-btn review-ans-btn--later"
@@ -167,7 +167,7 @@ function buildReviewCardHtml(tx, count, now, data, position = 1) {
       ${count > 1 ? `<span aria-label="${count}件中${position}件目">${position} / ${count}</span>` : ''}
     </div>
     ${reviewIdentity(tx, now, data)}
-    <p class="review-card__question" id="review-card-q">この支出に、今も満足していますか？</p>
+    <p class="review-card__question" id="review-card-q">${decisionQuestion}</p>
     ${reviewButtons(tx)}
   </section>`;
 }
@@ -197,9 +197,14 @@ function showPendingReview(advance = false) {
       ${session.ids.length > 3 && !session.index ? '<button type="button" id="recent-three">最近の3件を振り返る</button>' : ''}
     </header>
     <div class="container">
+      ${session.last ? '<button class="previous-response" type="button">直前の回答に満足度・理由を追加</button>' : ''}
       ${tx ? buildReviewCardHtml(tx, session.ids.length, now, appData, session.index + 1) : reviewEndHtml(session)}
     </div>
   </div>`);
+  const previous = document.querySelector('.previous-response');
+  if (previous) previous.onclick = () => openDecisionEditor(findTransaction(appData.transactions,session.last), () => {
+    previous.textContent = '直前の回答を編集';
+  });
   const exit = () => {
     reviewSession = null;
     clearPendingReviewRoute();
@@ -233,10 +238,29 @@ function showPendingReview(advance = false) {
   window.scrollTo(0, 0);
 }
 
-function handleSatisfactionAnswer(txId, value) {
-  const result = saveReview(appData, txId, value);
-  if (!result.ok) showWalletError('回答を保存できませんでした。' + result.error);
-  return result.ok;
+function askRetry(save) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wallet-funds-dialog modal';
+  dialog.setAttribute('aria-label','再評価の予定');
+  dialog.innerHTML = `<h2>いつ、もう一度振り返りますか？</h2>${retryPicker()}
+    <p role="alert" class="field__error"></p><div class="btn-group">
+    <button class="btn btn--outline">キャンセル</button><button class="btn btn--primary">決定</button></div>`;
+  document.body.append(dialog);
+  const read = bindRetry(dialog);
+  dialog.querySelector('.retry-choice').hidden=false;
+  dialog.querySelector('.btn--outline').onclick=()=>dialog.close();
+  dialog.querySelector('.btn--primary').onclick=()=>{
+    if (!dialog.open) return;
+    const next=read();
+    if(next===false) {
+      dialog.querySelector('[role=alert]').textContent='再評価の予定を選んでください。';
+      return;
+    }
+    dialog.close();
+    save(next);
+  };
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
 }
 
 function handleReviewAction(button) {
@@ -246,18 +270,27 @@ function handleReviewAction(button) {
   const session = inline ? newReviewSession(getPendingReviews(appData, new Date())
     .filter(tx => !sessionSkipped.has(tx.id))) : reviewSession;
   if (!session || session.ids[session.index] !== txId) return;
-  if (reviewAction === 'later') {
-    sessionSkipped.add(txId);
-    session.deferred++;
-  } else {
-    if (!handleSatisfactionAnswer(txId, value === 'forgotten' ? value : Number(value))) return;
-    session.answered++;
+  function advance(next) {
+    if (!button.isConnected) return;
+    if (reviewAction === 'later') {
+      sessionSkipped.add(txId);
+      session.deferred++;
+      session.last = null;
+    } else {
+      const tx = findTransaction(appData.transactions,txId);
+      const result = saveDecision(appData,txId,{value,next,source:tx.decision ? 'retry' : 'review'});
+      if (!result.ok) return showWalletError('回答を保存できませんでした。' + result.error);
+      session.last = txId;
+      session.answered++;
+    }
+    clearUndoState();
+    if (inline && !demoMode) history.replaceState(history.state, '', reviewRoute);
+    reviewSession = session;
+    session.index++;
+    showPendingReview(true);
   }
-  clearUndoState();
-  if (inline && !demoMode) history.replaceState(history.state, '', reviewRoute);
-  reviewSession = session;
-  session.index++;
-  showPendingReview(true);
+  if (value === 'unsure') askRetry(advance);
+  else advance(null);
 }
 
 // The collapsible response lists double as editable review history.
@@ -265,10 +298,18 @@ function ratedSpending(data, expenses, value, label, total) {
   const forgotten = value === 'forgotten';
   const list = expenses.filter(tx => {
     const answer = getSatisfactionObj(tx);
-    return forgotten ? answer.status === 'forgotten' : answer.status === 'answered' && answer.value === value;
+    return forgotten ? decisionState(tx) === 'forgotten' : answer.status === 'answered' && answer.value === value;
   });
   if (!list.length) return '';
-  const rows = list.map(tx => {
+  const rows = decisionRows(data,list);
+  return `<details class="rated-list${forgotten ? ' forgotten-list' : ''}">
+    <summary>${label}<span>${list.length}件${forgotten ? '　' + formatCurrency(total.forgottenAmount) + '円' : ''}</span></summary>
+    ${forgotten ? `<p class="forgotten-share">回答済み${total.answered}件のうち${total.forgottenPercent}%</p>` : ''}
+    <ul>${rows}</ul></details>`;
+}
+
+function decisionRows(data,list) {
+  return list.map(tx => {
     const stamp = reviewTime(tx);
     const date = tx.localDate.slice(5).replace('-', '/') + (stamp ? ' ' + stamp.label + ' ' + stamp.time.slice(0, 5) : '');
     const category = escapeWalletHtml(walletCategoryName(data, tx));
@@ -278,62 +319,99 @@ function ratedSpending(data, expenses, value, label, total) {
         <small>${escapeWalletHtml(date)}${memo ? '　' + category : ''}</small>
       </div>
       <div><strong>${formatCurrency(tx.amount)}円</strong>
-        <button type="button" class="edit-rating" data-tx-id="${escapeWalletHtml(tx.id)}">回答を変更</button>
+        <button type="button" class="edit-rating" data-tx-id="${escapeWalletHtml(tx.id)}">${tx.decision ? "回答を編集" : "回答を追加・変更"}</button>
       </div>
     </li>`;
   }).join('');
-  return `<details class="rated-list${forgotten ? ' forgotten-list' : ''}">
-    <summary>${label}<span>${list.length}件${forgotten ? '　' + formatCurrency(total.forgottenAmount) + '円' : ''}</span></summary>
-    ${forgotten ? `<p class="forgotten-share">回答済み${total.answered}件のうち${total.forgottenPercent}%</p>` : ''}
-    <ul>${rows}</ul></details>`;
+}
+
+function openDecisionEditor(tx, done) {
+  if (!tx || document.querySelector('.review-editor[open]')) return;
+  let value = decisionState(tx);
+  let rating = tx.satisfaction.value ?? null;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wallet-funds-dialog modal review-editor';
+  dialog.setAttribute('aria-label','振り返りを編集');
+  dialog.innerHTML = `<h2>振り返りを編集</h2>
+    ${reviewIdentity(tx,new Date(),appData).replace('id="review-card-memo"','class="edit-purchase"')}
+    <p id="editor-q">${decisionQuestion}</p>
+    ${reviewButtons(tx,true).replace('aria-labelledby="review-card-q"','aria-labelledby="editor-q"')}
+    ${retryPicker(tx.decision?.next)}
+    <section class="optional-score">
+      <p>この支出に満足していますか？（任意）</p>
+      <div class="review-card__answers">
+      ${reviewChoices.slice(0,3).map(([n,label])=>`<button class="review-ans-btn" data-score="${n}" aria-pressed="${rating===n}">${label}</button>`).join('')}
+      </div>
+    </section>
+    <details class="review-reasons" ${tx.decision?.note || tx.decision?.reasons.length?'open':''}>
+      <summary>理由・未来の自分へのメモ（任意）</summary>
+      ${reasons.map((r,i)=>`<label><input type="checkbox" value="${i}" ${tx.decision?.reasons.includes(r)?'checked':''}>${r}</label>`).join('')}
+      <label>未来の自分にメモを残す<textarea class="field__input" rows="3" maxlength="300"
+        placeholder="例　家に似たものがあったので、次は確認してから買う"></textarea></label>
+    </details>
+    <p role="alert" class="field__error"></p>
+    <div class="btn-group"><button class="btn btn--outline" id="rating-cancel">キャンセル</button>
+      <button class="btn btn--primary" id="rating-save">変更を保存</button></div>`;
+  document.body.append(dialog);
+  bindPhotoViews(dialog);
+  const get = s=>dialog.querySelector(s);
+  get('textarea').value=tx.decision?.note || '';
+  const read = bindRetry(dialog);
+  function render() {
+    for (const b of dialog.querySelectorAll('[data-value]')) b.setAttribute('aria-pressed',String(b.dataset.value===value));
+    for (const b of dialog.querySelectorAll('[data-score]')) b.setAttribute('aria-pressed',String(+b.dataset.score===rating));
+    get('.retry-choice').hidden = value!=='unsure';
+    get('.optional-score').hidden = value==='forgotten' && !tx.satisfaction.value;
+  }
+  for (const b of dialog.querySelectorAll('[data-value]')) b.onclick=()=>{
+    value=b.dataset.value;
+    if(value==='forgotten' && !tx.satisfaction.value) rating=null;
+    render();
+  };
+  for (const b of dialog.querySelectorAll('[data-score]')) b.onclick=()=>{
+    rating=rating===+b.dataset.score ? null : +b.dataset.score;
+    render();
+  };
+  render();
+  get('#rating-cancel').onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  get('#rating-save').onclick=()=>{
+    if (!dialog.open) return;
+    const items=[...dialog.querySelectorAll('input:checked')].map(el=>reasons[+el.value]);
+    const note=get('textarea').value;
+    const fail=msg=>{ get('[role=alert]').textContent=msg; };
+    if (value==='legacy' && (items.length || note || !rating)) return fail('購入判断を選ぶと、理由やメモも保存できます。');
+    const result = value==='legacy' ? saveReview(appData,tx.id,rating) :
+      saveDecision(appData,tx.id,{value, rating, next:value==='unsure'?read():null, reasons:items,note,source:'correction'});
+    if (!result.ok) return fail(result.error);
+    dialog.close();
+    done();
+  };
+  dialog.showModal();
 }
 
 function bindReviewHistory(periodId) {
   const summary = document.querySelector('.review-summary');
   summary.addEventListener('click', event => {
-    const source = event.target.closest('.edit-rating');
-    if (!source || summary.querySelector('dialog[open]')) return;
-    const tx = findTransaction(appData.transactions, source.dataset.txId);
-    if (!tx || tx.deletedAt != null || tx.periodId !== periodId) return;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'wallet-funds-dialog modal review-editor';
-    dialog.setAttribute('aria-labelledby', 'review-card-q');
-    dialog.innerHTML = `<h2 id="review-card-q">回答を変更</h2>
-      ${reviewIdentity(tx, new Date(), appData)}
-      ${reviewButtons(tx, true)}
-      <p class="field__error" role="alert"></p>
-      <div class="btn-group">
-        <button class="btn btn--outline" type="button" id="rating-cancel">キャンセル</button>
-        <button class="btn btn--primary" type="button" id="rating-save" disabled>変更を保存</button>
-      </div>`;
-    summary.append(dialog);
-    const save = dialog.querySelector('#rating-save');
-    const buttons = dialog.querySelectorAll('[data-value]');
-    const original = dialog.querySelector('[aria-pressed="true"]')?.dataset.value;
-    let choice = original;
-    for (const button of buttons) button.onclick = () => {
-      choice = button.dataset.value;
-      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      save.disabled = choice === original;
-    };
-    dialog.onclose = () => dialog.remove();
-    dialog.querySelector('#rating-cancel').onclick = () => dialog.close();
-    save.onclick = () => {
-      if (!dialog.open || choice === original) return;
-      const result = saveReview(appData, tx.id, choice === 'forgotten' ? choice : Number(choice));
-      if (!result.ok) {
-        dialog.querySelector('[role="alert"]').textContent = '変更を保存できませんでした。' + result.error;
-        return;
-      }
-      dialog.close();
+    const tab=event.target.closest('[data-wallet-choice]');
+    if(tab) {
+      for(const b of summary.querySelectorAll('[data-wallet-choice]')) b.setAttribute('aria-pressed',String(b===tab));
+      const rows=appData.transactions.filter(t=>!t.deletedAt && t.periodId===periodId).sort(compareExpenseDate);
+      summary.querySelector('.past-wallet').innerHTML=decisionWallet(appData,rows,aggregateReview(appData,periodId).total,tab.dataset.walletChoice);
+      return;
+    }
+    const source=event.target.closest('.edit-rating');
+    if (!source) return;
+    const tx=findTransaction(appData.transactions,source.dataset.txId);
+    if (!tx || tx.deletedAt || tx.periodId!==periodId) return;
+    openDecisionEditor(tx,()=>{
       showReviewScreen(periodId);
-      const updated = [...document.querySelectorAll('.edit-rating')].find(el => el.dataset.txId === tx.id);
-      if (updated) {
-        updated.closest('details').open = true;
-        updated.focus();
-        updated.scrollIntoView({ block: 'center' });
+      const row=[...document.querySelectorAll('.rated-list .edit-rating')].find(el=>el.dataset.txId===tx.id);
+      if (row) {
+        for (let parent=row.closest('details'); parent; parent=parent.parentElement.closest('details')) parent.open=true;
+        row.focus();
+        row.scrollIntoView({block:'center'});
       }
-    };
-    dialog.showModal();
+    });
   });
 }

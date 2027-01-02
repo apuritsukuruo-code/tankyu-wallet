@@ -101,14 +101,14 @@ def check(page, url):
     tap('.edit-form .btn--outline')
     print('PASS validation, back navigation, two-tab refresh, edit protection')
 
-    page.clock.set_fixed_time('2026-01-26T06:00:00Z')
+    page.clock.set_fixed_time('2026-01-28T06:00:00Z')
     page.reload()
     assert page.is_visible('#home-pending-review')
     assert page.locator('#spend-btn').bounding_box()['y'] < 400
     assert page.locator('#wallet-anim-wrapper').bounding_box()['y'] < 500
     js("""() => { Storage.prototype.setItem = () => { throw new DOMException('full','QuotaExceededError'); }; }""")
     previous = js('JSON.stringify(appData)')
-    tap('.review-ans-btn--positive')
+    tap('.review-ans-btn--same')
     assert '回答を保存できません' in page.inner_text('#undo-toast')
     assert previous == js('JSON.stringify(appData)')
     page.locator('.btn-action--delete').first.tap()
@@ -117,9 +117,9 @@ def check(page, url):
     assert previous == js('JSON.stringify(appData)')
     page.reload()
     tap('#home-pending-review')
-    tap('.review-ans-btn--positive')
+    tap('.review-ans-btn--same')
     tap('#pending-review-back')
-    assert js("appData.transactions.some(t=>t.satisfaction.status==='answered')")
+    assert js("appData.transactions.some(t=>t.decision?.value==='same')")
     print('PASS pending review, quota failure, rollback and retry')
 
     tap('#settings-tab')

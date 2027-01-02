@@ -23,6 +23,7 @@ function wallet() {
   for (const script of scripts) vm.runInContext(script, context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-payment.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-photos.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-decisions.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-dates.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-quick.js'), 'utf8'), context);
@@ -527,7 +528,7 @@ test('release notes match APP_VERSION and include each skipped version in descen
   vm.runInContext(readFileSync(resolve(root, 'wallet-releases.js'), 'utf8'), context);
   assert.equal(run('validWalletReleaseHistory(history) && history[0].version === APP_VERSION'), true);
   assert.deepEqual(JSON.parse(run("JSON.stringify(walletReleasesSince(history, '1.1.0').map(item => item.version))")),
-    ['1.9.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
+    ['1.10.0', '1.9.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.2', '1.5.1', '1.5.0', '1.4.2', '1.4.1', '1.4.0', '1.3.1', '1.3.0', '1.2.0']);
   assert.equal(run("walletReleasesSince(history, '1.10.0').length"), 0);
   assert.equal(run('validWalletReleaseHistory([...history].reverse())'), false);
   assert.equal(run(`
@@ -1208,5 +1209,99 @@ test('decision dates: local intervals, precedence, legacy and immutable schedule
     plans.length===6 && plans[1].at===+new Date(2027,0,4,20) &&
       plans[5].id==='2027-01-31' && getPendingReviews(data,new Date(2027,0,4)).length===3 &&
       calendarPlus('2026-12-30',3)==='2027-01-02' && calendarPlus('2024-02-28',1)==='2024-02-29'
+  `));
+});
+
+test('all nine pairs, independent optional scores and legacy status survive backups and corrections',()=>{
+  const {run}=wallet();
+  assert.ok(run(`
+    const data=createDefaultData(),now=new Date(2027,0,10,10);
+    const p=ensurePeriod(data,now,10000);
+    const add=()=>{
+      const t=createTransaction(p.id,100,'fun','商品',new Date(2027,0,7,9));
+      dateTransaction(data,t,{day:'2027-01-07',days:3},now);
+      return t;
+    };
+    for(const rating of [3,2,1]) for(const value of definite) {
+      data.transactions.push(withDecision(add(),{rating,value,reasons:[reasons[0],reasons[1]],note:'補足'},now));
+    }
+    const analysis=decisionAnalysis(data.transactions);
+    if(analysis.paired!==9 || Object.values(analysis.pairs).some(x=>x.count!==1||x.amount!==100)) throw Error('pairs');
+    const first=data.transactions[0];
+    if(analysis.byDay.get(3).count!==9||first.memo!=='商品'||first.decision.note!=='補足') throw Error('notes');
+    const legacy=add();
+    legacy.satisfaction=makeReviewAnswer(1,now,'next-day');
+    const excluded=add();
+    dateTransaction(data,excluded,{day:'2027-01-01',days:0},now);
+    data.transactions.push(legacy,excluded,withDecision(add(),{value:'skip'},now),
+      withDecision(add(),{value:'unsure'},now),withDecision(add(),{value:'forgotten'},now),add());
+    const backup=importDataJson(exportDataJson(data));
+    if(!backup.ok) throw Error(backup.error);
+    const loaded=importDataJson(exportDataJson(backup.data)).data;
+    const total=aggregateReview(loaded,p.id).total;
+    if(total.count!==15 || total.evaluated!==10 || total.answered!==13 ||
+       total.decisions.pending.count!==1 || total.decisions.legacy.count!==1 ||
+       total.decisions.skip.amount!==400 || total.decisions.excluded.count!==1 ||
+       total.decisions.forgotten.amount!==100 || total.decisions.unsure.count!==1 ||
+       getPendingReviews(loaded,now).length!==1) throw Error('mixed totals');
+    const id=first.id, corrected=new Date(2027,0,14);
+    if(!saveDecision(loaded,id,{value:'skip',source:'correction'},corrected).ok) throw Error('correction');
+    const pairs=decisionAnalysis(loaded.transactions).pairs;
+    pairs['3skip'].count===2 && pairs['3same'].count===0 &&
+    loaded.transactions[0].decision.history.length===2 && loaded.transactions[0].decision.history[0].value==='same' &&
+    decisionAnalysis(loaded.transactions).byDay.get(3).same===3 &&
+    calcBalance(loaded,p.id)===8500 && decisionState(legacy)==='legacy' &&
+    !scheduledReview(excluded) && !scheduledReview(legacy)
+  `));
+});
+
+test('defer, reschedule, opt out and early manual review preserve history and protect a failed save',()=>{
+  const {context,run}=wallet();
+  context.window={addEventListener(){}};
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  assert.ok(run(`
+    const data=createDefaultData();
+    const p=ensurePeriod(data,new Date(2027,0,1),4000);
+    const tx=createTransaction(p.id,150,'essential','',new Date(2027,0,1));
+    dateTransaction(data,tx,{day:'2027-01-01',days:3},new Date(2027,0,1));
+    data.transactions.push(tx);
+    const jan4=new Date(2027,0,4,12);
+    const until=recheckDate('7','',jan4);
+    const plan=now=>planWalletReminders(data,'20:00',now);
+    const answer=(next,time)=>saveDecision(data,tx.id,{value:'unsure',next,source:'retry'},time).ok;
+    if(plan(jan4)[0].id!=='2027-01-04'||until!=='2027-01-11'||
+      !answer(until,jan4)||getPendingReviews(data,jan4).length||plan(jan4)[0].at!==+new Date(2027,0,11,20)||
+      getPendingReviews(data,new Date(2027,0,11)).length!==1) throw Error('postpone');
+    if(!answer('2027-01-25',new Date(2027,0,11)) || plan(new Date(2027,0,11))[0].id!=='2027-01-25') throw Error('repeat');
+    const before=JSON.stringify(data);
+    if(saveDecision(data,tx.id,{value:'same'},jan4,()=>({ok:false})).ok || JSON.stringify(data)!==before) throw Error('rollback');
+    answer(null,new Date(2027,0,12)) && !plan(new Date(2027,0,12)).length &&
+    !getPendingReviews(data,new Date(2027,1,1)).length &&
+    saveDecision(data,tx.id,{value:'same',rating:1},new Date(2027,0,13)).ok &&
+    data.transactions[0].decision.postponements===2 && data.transactions[0].decision.history.length===4 &&
+    data.transactions[0].decision.history[0].next===until && !plan(new Date(2027,0,13)).length &&
+    recheckDate('custom','2027-01-04',jan4)===false && recheckDate('custom','2027-02-02',jan4)==='2027-02-02'
+  `));
+});
+
+test('elapsed analysis uses initial local day, counts nondecisions once and never invents scores',()=>{
+  const {run}=wallet();
+  assert.ok(run(`
+    const data=createDefaultData(),jan=new Date(2027,0,1),p=ensurePeriod(data,jan,10000);
+    const empty=aggregateReview(data,p.id).total;
+    if(empty.evaluated || decisionAnalysis([]).paired || empty.percentages.value3!==null) throw Error('empty');
+    for(const value of ['unsure','forgotten','pending']) {
+      data.transactions=[1,3,5,7,14,30].map(day=>{
+        const t=createTransaction(p.id,200,'fun','昼食',jan);
+        dateTransaction(data,t,{day:'2027-01-01',days:1},jan);
+        return value==='pending' ? t : withDecision(t,{value},new Date(2027,0,1+day));
+      });
+      const result=decisionAnalysis(data.transactions),summary=aggregateReview(data,p.id);
+      if(result.paired || summary.total.evaluated || summary.total.decisions[value].count!==6 ||
+        summary.categories.find(c=>c.id==='fun').decisions[value].amount!==1200) throw Error(value);
+      if(value!=='pending' && (result.byDay.get(14)[value]!==2 || result.byDay.get(3).intervals.get(1)!==1 ||
+        result.byDay.size!==5 || result.byDay.get(7).memos!==1)) throw Error('elapsed');
+    }
+    true;
   `));
 });

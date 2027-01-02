@@ -267,7 +267,7 @@ const walletTour = (() => {
       <div class="tour-conclusion" hidden>
         <p>${formatCurrency(tx.amount)}円使って、残りは${formatCurrency(remaining)}円です。</p>
         <div class="welcome-actions">
-          <button type="button" id="tour-review" class="btn btn--primary">翌日の振り返りを試す</button>
+          <button type="button" id="tour-review" class="btn btn--primary">3日後の振り返りを試す</button>
           <button type="button" id="tour-finish" class="tour-link">案内をスキップ</button>
         </div>
       </div>`;
@@ -294,14 +294,17 @@ const walletTour = (() => {
     const tx = s.data.transactions[0];
     infoPage(s, 'review', `
       <section class="tour-info-card">
-        <h1 tabindex="-1">翌日、支出を振り返る</h1>
+        <h1 tabindex="-1">3日後、もう一度考える</h1>
         <p class="tour-purchase">${escapeWalletHtml(tx.memo)}　${formatCurrency(tx.amount)}円</p>
-        <p>この支出に、今も満足していますか？</p>
-        <div class="tour-ratings" role="group" aria-label="満足度を選ぶ練習">
-          ${reviewChoices.map(([, label]) =>
+        <p>${decisionQuestion}</p>
+        <div class="tour-ratings" role="group" aria-label="購入判断を選ぶ練習">
+          ${decisionChoices.map(([, label]) =>
             `<button type="button" class="cat-btn" aria-pressed="false">${label}</button>`).join('')}
         </div>
-        <p role="status" id="tour-response">何に使ったかを残すと、翌日に思い出しやすくなります。</p>
+        <details class="practice-extra" hidden><summary>満足度も選ぶ（任意）</summary>
+          ${reviewChoices.slice(0,3).map(([,label])=>`<button class="cat-btn" type="button" aria-pressed="false">${label}</button>`).join('')}
+        </details>
+        <p role="status" id="tour-response">数日後に、自分の選択を振り返れます。</p>
       </section>
       <div class="welcome-actions">
         <button type="button" id="tour-more" class="btn btn--primary">次へ</button>
@@ -310,8 +313,11 @@ const walletTour = (() => {
     const buttons = s.page.querySelectorAll('.tour-ratings button');
     for (const button of buttons) button.onclick = () => {
       for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-      byId('tour-response').textContent = '体験中の回答は保存されません。';
+      s.page.querySelector('.practice-extra').hidden = button === buttons[4];
+      byId('tour-response').textContent = '満足していても、次の選択は自由です。体験中の回答は保存されません。';
     };
+    const scores = s.page.querySelectorAll('.practice-extra button');
+    for (const b of scores) b.onclick=()=>scores.forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
     byId('tour-more').onclick = () => advice(s, s.standalone ? 7 : 6);
     byId('tour-finish').onclick = () => finish(s);
   }
@@ -341,7 +347,7 @@ const walletTour = (() => {
       <section class="tour-info-card">
         <h1 tabindex="-1">${install ? 'ホーム画面に追加しよう' : 'あなたの意見を聞かせてください'}</h1>
         <p>${install
-          ? 'すぐに開けて、翌日の振り返り通知も設定できます。'
+          ? 'すぐに開けて、振り返り通知も設定できます。'
           : '使いにくいところや、ほしい機能を教えてください。'}</p>
         ${install ? installSummary() : feedbackSummary()}
       </section>

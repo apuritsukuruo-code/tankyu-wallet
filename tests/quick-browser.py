@@ -195,7 +195,7 @@ def check(page, url):
     tap('#home-pending-review')
     tap('#recent-three')
     assert js('reviewSession.ids.length===3 && reviewSession.ids[0]===appData.transactions.at(-1).id')
-    for choice in ['3','later','forgotten']:
+    for choice in ['same','later','forgotten']:
         tap('.review-ans-btn--later' if choice=='later' else f'[data-value="{choice}"]')
     assert page.is_visible('.review-end')
     assert js('getPendingReviews(appData,new Date()).length===34')

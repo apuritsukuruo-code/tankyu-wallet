@@ -46,6 +46,7 @@ def check(page, url):
         js("""() => {
           clearUndoState();
           appData = createDefaultData();
+          appData.settings.reviewDays=1;
           const p=ensurePeriod(appData,new Date(2026,11,1),10000);
           const tx=createTransaction(p.id,7000,'invest','冬期講習',new Date(2026,11,8));
           tx.satisfaction={status:'answered',value:3,answeredAt:new Date(2026,11,10).toISOString(),needsReview:false};
@@ -90,10 +91,11 @@ def check(page, url):
     tap('.time-clear')
     tap('[data-day=yesterday]')
     assert page.is_visible('.at-entry')
+    tap('.entry-satisfaction summary')
     tap('[data-rating="3"]')
     tap('[data-rating="3"]')
     assert js("document.querySelector('#spend-form').readWhen().answer===null")
-    tap('[data-rating="forgotten"]')
+    tap('[data-choice="forgotten"]')
     tap('[data-day=today]')
     assert js("document.querySelector('#spend-form').readWhen().answer===null")
     js('scrollTo(0,0)')
@@ -126,7 +128,7 @@ def check(page, url):
         assert not page.input_value(field)
     assert not page.locator('[aria-pressed=true]').count()
     fields('150','飲み物')
-    tap('[data-rating="forgotten"]')
+    tap('[data-choice="forgotten"]')
     tap('#spend-continue')
     assert js("appData.transactions.at(-1).satisfaction.status==='forgotten'")
     fields('250','バス代')
@@ -134,7 +136,7 @@ def check(page, url):
     tap('.review-now')
     assert 'バス代' in page.inner_text('#review-card-memo')
     assert '昨日' in page.inner_text('.review-when') and '記録時刻' not in page.inner_text('.review-when')
-    tap('.review-ans-btn--neutral')
+    tap('.review-ans-btn--other')
     tap('#review-return')
     tap('#spend-btn')
     assert page.input_value('.expense-date')=='2027-01-05'
@@ -172,6 +174,7 @@ def check(page, url):
     tap('#spend-btn')
     fields('1000','年末の食事')
     fill('.expense-date','2026-12-31')
+    tap('.entry-satisfaction summary')
     tap('[data-rating="3"]')
     page.once('dialog',lambda d:d.accept())
     tap('#spend-submit-btn')

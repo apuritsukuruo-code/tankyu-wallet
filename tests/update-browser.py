@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = {
+    "1.9.0": "d99073b999dd692e86820bc1c7cebddc71bbd0c5",
     "1.8.1": "4a70fb2d5e1c9b2cafdde1eb43c3c696e2036993",
     "1.8.0": "aa411232ab1c36df4206baade97be7d0d95ef704",
     "1.5.0": "c0bbed77cf3171b90e48fa98db7bd82f4c139676",
@@ -149,7 +150,7 @@ def check(ctx, server, current, standalone, previous_version):
     page.click("#home-tab")
     assert page.evaluate(data) == before
     assert page.evaluate("pushReport.test.at") == reserved
-    page.evaluate("handleSatisfactionAnswer(appData.transactions[1].id, 'forgotten')")
+    page.evaluate("saveDecision(appData,appData.transactions[1].id,{value:'forgotten'})")
     wait(page, "pushReport?.days.length === 0")
     assert page.evaluate("pushReport.test.at") == reserved
     page.evaluate("""() => {

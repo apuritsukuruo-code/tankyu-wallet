@@ -43,8 +43,9 @@ function expenseTime(tx) {
 }
 
 function expenseReady(tx, now) {
-  // The demo may intentionally unlock practice examples on the first of a month.
-  return tx.localDate < expenseDay(now) || (demoMode && Date.parse(tx.eligibleAt) <= +now);
+  const due = scheduledReview(tx);
+  return !!due && (due <= expenseDay(now) ||
+    (demoMode && tx.practiceReady && !tx.decision && Date.parse(tx.eligibleAt) <= +now));
 }
 
 function expensePeriod(data, day) {
@@ -67,7 +68,9 @@ function dateTransaction(data, tx, when, now) {
   tx.localDate = when.day;
   tx.spentTime = when.time || null;
   delete tx.occurredAt;
-  tx.eligibleAt = computeEligibleAt(when.day);
+  tx.reviewDays = when.days ?? tx.reviewDays ?? 1;
+  tx.firstDue = tx.reviewDays ? calendarPlus(when.day,tx.reviewDays) : null;
+  tx.eligibleAt = computeEligibleAt(when.day,tx.reviewDays);
   return { ok: true };
 }
 
@@ -136,7 +139,8 @@ function saveDatedEdit(data, original, edit, now, persist, approve = message => 
   const candidate = { ...data, transactions: data.transactions.map(t => t === original ? tx : t) };
   const when = edit.when;
   const dayChanged = when && when.day !== original.localDate;
-  const timingChanged = dayChanged || (when && (when.time || null) !== expenseTime(original));
+  const intervalChanged = when && isInterval(when.days) && when.days !== (original.reviewDays ?? 1);
+  const timingChanged = intervalChanged || dayChanged || (when && (when.time || null) !== expenseTime(original));
   const sat = getSatisfactionObj(original);
   let reset = (original.amount !== edit.amount || original.categoryId !== edit.categoryId) && sat.status !== 'forgotten';
   if (when) {
@@ -146,17 +150,20 @@ function saveDatedEdit(data, original, edit, now, persist, approve = message => 
   if (timingChanged) {
     const dated = dateTransaction(candidate, tx, when, now);
     if (!dated.ok) return dated;
-    if (dayChanged && sat.status !== 'pending' && (!sat.answeredAt || +new Date(tx.eligibleAt) > Date.parse(sat.answeredAt))) {
+    const first = original.decision?.history[0];
+    if ((dayChanged || intervalChanged) && (first || sat.status !== 'pending') &&
+        (!tx.firstDue || (first ? tx.firstDue > first.day : !sat.answeredAt || +new Date(tx.eligibleAt) > Date.parse(sat.answeredAt)))) {
       reset = true;
     }
   }
   if (reset) {
-    if (timingChanged && sat.status !== 'pending' && !approve('この変更を保存すると、以前の振り返り回答を取り消します。もう一度振り返りますか？')) {
+    if ((timingChanged || original.decision) && (sat.status !== 'pending' || original.decision) && !approve('この変更を保存すると、以前の振り返り回答を取り消します。もう一度振り返りますか？')) {
       return { ok: false, cancelled: true, error: '変更をキャンセルしました。' };
     }
+    delete tx.decision;
     tx.satisfaction = { status: 'pending', value: null, answeredAt: null, needsReview: true };
   }
-  if (dayChanged || (reset && sat.status !== 'pending')) tx.reviewFrom = tx.updatedAt;
+  if (dayChanged || intervalChanged || (reset && (original.decision || sat.status !== 'pending'))) tx.reviewFrom = tx.updatedAt;
   const result = commitExpense(data, candidate, persist, approve);
   return { ...result, satisfactionReset: reset };
 }

@@ -23,6 +23,7 @@ function wallet() {
   for (const script of scripts) vm.runInContext(script, context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-categories.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-payment.js'), 'utf8'), context);
+  vm.runInContext(readFileSync(resolve(root, 'wallet-decisions.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-dates.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-quick.js'), 'utf8'), context);
   vm.runInContext(readFileSync(resolve(root, 'wallet-review.js'), 'utf8'), context);
@@ -1182,4 +1183,30 @@ test('real sync loop with mocked transport coalesces saves, cancels obsolete res
   assert.deepEqual(calls.map(c=>c.days.length),[1,0]);
   assert.deepEqual(Object.keys(calls[0].days[0]).sort(),['at','id']);
   assert.ok(!JSON.stringify(calls).includes('非公開'));
+});
+
+test('decision dates: local intervals, precedence, legacy and immutable schedules',()=>{
+  const {run,context}=wallet();
+  context.window={addEventListener(){}};
+  vm.runInContext(readFileSync(resolve(root,'pwa.js'),'utf8'),context);
+  assert.ok(run(`
+    const data=createDefaultData(), now=new Date(2027,0,1,12);
+    const p=ensurePeriod(data,now,10000), cat=data.categories[0];
+    if(reviewInterval(data,cat.id)!==3) throw Error('new default');
+    delete data.settings.reviewDays;
+    if(reviewInterval(data,cat.id)!==1) throw Error('legacy');
+    cat.reviewDays=7;
+    if(reviewInterval(data,cat.id)!==7||reviewInterval(data,cat.id,0)!==0) throw Error('override');
+    for (const days of [1,3,5,7,14,30,0,3]) {
+      const tx=createTransaction(p.id,100,cat.id,'',now);
+      dateTransaction(data,tx,{day:'2027-01-01',days},now);
+      data.transactions.push(tx);
+    }
+    cat.reviewDays=0;
+    data.settings.reviewDays=5;
+    const plans=planWalletReminders(data,'20:00',now);
+    plans.length===6 && plans[1].at===+new Date(2027,0,4,20) &&
+      plans[5].id==='2027-01-31' && getPendingReviews(data,new Date(2027,0,4)).length===3 &&
+      calendarPlus('2026-12-30',3)==='2027-01-02' && calendarPlus('2024-02-28',1)==='2024-02-29'
+  `));
 });

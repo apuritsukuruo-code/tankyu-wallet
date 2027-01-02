@@ -392,3 +392,25 @@ test('scheduled Apple rejection survives resync as a safe HTTP result without re
   await device.alarm();
   assert.equal(requests.mock.callCount(), 1);
 });
+
+test('v3 permits grouped long schedules, v2 keeps short limits and cannot erase distant jobs', async () => {
+  const now=Date.now();
+  const days=[1,3,5,7,14,30,89].map(d=>reminder(now+d*86400000));
+  assert.equal(validateSnapshot({subscription,days},now),null);
+  assert.ok(validateSnapshot({subscription,days},now,true));
+  assert.equal(validateSnapshot({subscription,days:[reminder(now+91*86400000)]},now,true),null);
+  let state,alarm;
+  const storage={ get:async()=>structuredClone(state),put:async(_,v)=>{state=structuredClone(v);},
+    setAlarm:async at=>{alarm=at;}, getAlarm:async()=>alarm };
+  const device=new ReviewDevice({storage,blockConcurrencyWhile:fn=>fn()},{});
+  const send=(v,days)=>device.fetch(new Request('https://device.invalid/device?v='+v,
+    {method:'PUT',body:JSON.stringify({subscription,days})}));
+  await send(3,days);
+  assert.equal(alarm,days[0].at);
+  await send(2,[]);
+  assert.equal(alarm,days[2].at);
+  await send(3,[days[5]]);
+  assert.equal(alarm,days[5].at);
+  await send(3,[]);
+  assert.deepEqual(state.days,[]);
+});

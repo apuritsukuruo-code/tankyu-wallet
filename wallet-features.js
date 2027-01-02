@@ -527,6 +527,7 @@ function createWalletDemo(now) {
   data.transactions = examples.map(([amount, categoryId, memo, rating], index) => {
     const occurred = new Date(Math.min(now.getTime(), sampleTime + index * 3600000));
     const tx = createTransaction(period.id, amount, categoryId, memo, occurred);
+    tx.practiceReady = true;
     tx.eligibleAt = now.toISOString();
     if (rating !== null) tx.satisfaction = { status: 'answered', value: rating, answeredAt: now.toISOString(), needsReview: false };
     return tx;

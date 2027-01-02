@@ -112,9 +112,10 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
   if (!result.ok) return result;
   const tx = createTransaction(period?.id, result.amount, result.categoryId, result.memo, now);
   const candidate = { ...appData, transactions: [...appData.transactions, tx] };
+  selection.days = reviewInterval(appData, categoryId, selection.days);
   const dated = dateTransaction(candidate, tx, selection, now);
   if (!dated.ok) return dated;
-  if (selection.day < today && selection.answer != null) {
+  if (expenseReady(tx,now) && selection.answer != null) {
     if (!reviewChoices.some(([v]) => selection.answer === v)) return { ok: false, error: '回答を確認してください。' };
     tx.satisfaction = makeReviewAnswer(selection.answer, now, 'at-entry');
   }
@@ -126,7 +127,7 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
 }
 
 function completeWalletExpense(tx, carryChanged) {
-  const ready = tx.localDate < expenseDay() && tx.satisfaction.status === 'pending';
+  const ready = expenseReady(tx,new Date());
   const feedback = [formatCurrency(tx.amount) + '円を記録しました'];
   if (carryChanged) feedback.push('繰り越しを更新しました');
   if (ready) feedback.push('今すぐ振り返れます');

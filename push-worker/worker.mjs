@@ -35,8 +35,8 @@ function validEndpoint(value) {
   }
 }
 
-export function validateSnapshot(value, now) {
-  if (!exactKeys(value, ['subscription', 'days']) || !Array.isArray(value.days) || value.days.length > 4) return null;
+export function validateSnapshot(value, now, extended = false) {
+  if (!exactKeys(value, ['subscription', 'days']) || !Array.isArray(value.days) || value.days.length > (extended ? 92 : 4)) return null;
   const { subscription, days } = value;
   if (!exactKeys(subscription, ['endpoint', 'keys']) || !validEndpoint(subscription.endpoint) ||
       !exactKeys(subscription.keys, ['auth', 'p256dh']) ||
@@ -46,7 +46,7 @@ export function validateSnapshot(value, now) {
   for (const day of days) {
     if (!exactKeys(day, ['id', 'at']) || typeof day.id !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(day.id) || !Number.isSafeInteger(day.at) ||
-        day.at < now - MAX_LATE || day.at > now + 3 * DAY || seen.has(day.id)) return null;
+        day.at < now - MAX_LATE || day.at > now + (extended ? 90 : 3) * DAY || seen.has(day.id)) return null;
     const date = Date.parse(day.id + 'T00:00:00Z');
     if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== day.id ||
         day.at < date - 14 * 3600000 || day.at >= date + 36 * 3600000) return null;
@@ -101,9 +101,10 @@ export default {
     if (!(await env.IP_LIMIT.limit({ key: ip })).success) return respond(429);
     if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) return respond(503);
     const id = env.DEVICES.idFromName(auth[1]);
+    const v = new URL(request.url).searchParams.get('v');
     const body = method === 'PUT' ? JSON.stringify(await readSnapshot(request)) : undefined;
-    if (method === 'PUT' && !validateSnapshot(JSON.parse(body), Date.now())) return respond(400);
-    const version = new URL(request.url).searchParams.get('v') === '2' ? '?v=2' : '';
+    if (method === 'PUT' && !validateSnapshot(JSON.parse(body), Date.now(), v === '3')) return respond(400);
+    const version = ['2','3'].includes(v) ? '?v=' + v : '';
     const forwarded = await env.DEVICES.get(id).fetch('https://device.internal' + path + version, { method, body });
     if (forwarded.headers.has('Content-Type') && forwarded.ok) {
       headers.set('Content-Type', 'application/json');
@@ -294,7 +295,8 @@ export class ReviewDevice {
 
   async fetch(request) {
     const url = new URL(request.url);
-    const modern = url.searchParams.get('v') === '2';
+    const version = url.searchParams.get('v');
+    const modern = ['2','3'].includes(version);
     const snapshot = request.method === 'PUT' ? await request.json() : null;
     const result = await this.context.blockConcurrencyWhile(async () => {
       const now = Date.now();
@@ -306,7 +308,16 @@ export class ReviewDevice {
       }
       if (request.method === 'PUT') {
         state.subscription = snapshot.subscription;
-        syncDays(state, snapshot.days, now, modern);
+        // An older client cannot represent long schedules. Do not erase
+        // those reservations on a background sync from an older tab.
+        const days = snapshot.days;
+        if (version !== '3') {
+          const ids = new Set(days.map(day => day.id));
+          for (const job of state.days) {
+            if (job.at > now + 3 * DAY && !ids.has(job.id)) days.push(job);
+          }
+        }
+        syncDays(state, days, now, modern);
         state.expires = now + 90 * DAY;
         state.syncedAt = now;
         await this.put(state, now);

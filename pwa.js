@@ -81,7 +81,7 @@ function renderPwaSettings() {
     <p>通知の許可状況 ${permission}</p>
     <label for="wallet-notification-time">通知時刻</label>
     <input class="field__input" type="time" id="wallet-notification-time" ${demoMode ? 'disabled' : ''}>
-    <p>過去の支出をあとから記録した場合は、次の通知時刻にまとめます。</p>
+    <p>予定日が同じ支出はまとめて通知します。</p>
     <div class="settings-actions">
       <button class="btn btn--outline" type="button" id="wallet-toggle-push">${prefs.enabled ? '通知をオフにする' : '通知を有効にする'}</button>
       <button class="btn btn--outline" type="button" id="wallet-test-push">テスト通知</button>
@@ -245,14 +245,15 @@ function planWalletReminders(data, time, now, counts, slots = readReminderSlots(
   const [hour, minute] = time.split(':').map(Number);
   const reminders = new Map();
   for (const tx of data?.transactions || []) {
-    if (tx.deletedAt != null || getSatisfactionObj(tx).status !== 'pending' ||
-        typeof tx.localDate !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(tx.localDate)) continue;
-    const [year, month, day] = tx.localDate.split('-').map(Number);
-    let due = new Date(year, month - 1, day + 1, hour, minute);
+    if (tx.deletedAt != null || !validExpenseDay(tx.localDate)) continue;
+    const scheduled = scheduledReview(tx);
+    if (!scheduled) continue;
+    const [year, month, day] = scheduled.split('-').map(Number);
+    let due = new Date(year, month - 1, day, hour, minute);
     // Anchor late entries to registration (or the correction that reopened
     // review), not each sync. A resync never creates daily repeat reminders.
     const from = new Date(tx.reviewFrom || tx.createdAt);
-    if (Number.isFinite(+from) && tx.localDate < localReviewDate(from)) {
+    if (Number.isFinite(+from) && scheduled <= localReviewDate(from)) {
       due = new Date(from.getFullYear(), from.getMonth(), from.getDate(), hour, minute);
       if (+due <= +from) due.setDate(due.getDate() + 1);
     }
@@ -267,7 +268,7 @@ function planWalletReminders(data, time, now, counts, slots = readReminderSlots(
       if (+due <= +now) due.setDate(due.getDate()+1);
     }
     const at = +due;
-    if (at < +now - walletReminderGrace || at > +now + 3 * 86400000) continue;
+    if (at < +now - walletReminderGrace || at > +now + 90 * 86400000) continue;
     const id = localReviewDate(due);
     if (next) {
       if (next.offline && !slots.attempted.includes(original) && !validExpenseDay(held)) {
@@ -418,7 +419,7 @@ async function syncWalletPushOnce() {
   const signature = JSON.stringify([prefs.token, snapshot]);
   if (signature !== pushedSnapshot) {
     showWalletPushStatus('通知を同期中です。');
-    pushReport = await walletPushRequest('device?v=2', 'PUT', prefs.token, snapshot);
+    pushReport = await walletPushRequest('device?v=3', 'PUT', prefs.token, snapshot);
     pushedSnapshot = signature;
   } else if (!document.hidden && document.getElementById('wallet-delivery') && !demoMode) {
     // 状態の照会だけでは予約を書き換えない。旧 Worker は照会 API 非対応。

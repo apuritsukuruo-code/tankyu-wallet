@@ -36,6 +36,7 @@ async function removePhoto(id,demo) {
 }
 function cleanPhotos() {
   if (demoMode || !window.indexedDB) return;
+  let recentOrphan=false;
   photoTransaction('readwrite',store=>{
     const request=store.openKeyCursor();
     request.onsuccess=()=>{
@@ -43,12 +44,19 @@ function cleanPhotos() {
       if (!cursor) return;
       const key=cursor.key;
       // Leave recent writes alone in case a different tab is submitting.
-      if (Number(key.split('-')[0]) < Date.now()-30000 && !ids.has(key)) store.delete(key);
+      if (typeof key==='string' && !ids.has(key)) {
+        const age=Date.now()-Number(key.split('-')[0]);
+        if (age>=30000) store.delete(key);
+        else if (age>=0) recentOrphan=true;
+      }
       cursor.continue();
     };
     const loaded=loadData();
     if (!['ok','empty'].includes(loaded.status)) { request.onsuccess=null; return; }
     const ids=new Set((loaded.data?.transactions||[]).filter(t=>!t.deletedAt).map(t=>t.photoId));
+  }).then(()=>{
+    // A reload during the undo window should not retain a deleted photo.
+    if (recentOrphan) setTimeout(cleanPhotos,31000);
   }).catch(()=>{ /* Unavailable storage must not prevent text-only use. */ });
 }
 function photoUsage() {
@@ -137,7 +145,7 @@ function bindPhotoViews(root) {
   }
 }
 
-function bindPhotoEntry(form,target,original) {
+function bindPhotoEntry(form,target,original,draft) {
   const group=document.createElement('div');
   group.className='photo-entry';
   group.innerHTML=`<button class="photo-view" type="button" aria-label="写真を拡大" hidden></button>
@@ -153,7 +161,10 @@ function bindPhotoEntry(form,target,original) {
   const get=s=>group.querySelector(s);
   const inputs=group.querySelectorAll('input');
   const preview=get('.photo-view'), error=get('[role=alert]');
-  let blob, pending=false, saving=false, revision=0;
+  let blob=draft, pending=false, saving=false, revision=0;
+  // Keep an unsaved image in memory if a different tab refreshes the balance.
+  form.photoDraft=()=>({blob,busy:pending || saving});
+  if (blob) showThumbnail(preview,blob);
   function refresh() {
     const hasPhoto=blob===undefined ? !!original?.photoId : !!blob;
     get('.photo-select').textContent=pending?'写真を処理中…':hasPhoto?'写真を変更':'＋ 写真を追加（任意）';
@@ -226,4 +237,3 @@ function bindPhotoEntry(form,target,original) {
     } finally { saving=false; form.inert=false; }
   };
 }
-

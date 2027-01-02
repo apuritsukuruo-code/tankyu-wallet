@@ -15,7 +15,7 @@
     <link rel="apple-touch-icon" href="./assets/icons/wallet-180.png">
     <link rel="stylesheet" href="./pwa.css">
     <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-Ck0wxcEkJAQrD+SoTZyoJhqUOTxwM7w//cyI383ZHNE=' 'sha256-sdh3Nrw79XJhskNKvAuFNwVE5L9PPote11/2uuuiCR8=' 'sha256-7/igu5CWJcsO0iTo6fmf426cvaKEWRqFrkK1CQxpElI=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-AdsQeJYECisber4qYig10h67ZfMyjebp6JBLMT/Esas=' 'sha256-1s6C5/sykkVpvThow3LzQSiXMyJfgvudZ7RzEwNemuQ='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data: blob:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
+      content="default-src 'self'; script-src 'self' 'sha256-Ck0wxcEkJAQrD+SoTZyoJhqUOTxwM7w//cyI383ZHNE=' 'sha256-QzZF0G8MLVbGVmlOPu9pyUeb+OUh8+S/lxLO9lLMoEo=' 'sha256-7/igu5CWJcsO0iTo6fmf426cvaKEWRqFrkK1CQxpElI=' 'sha256-70AjEeXL13OouTMf4H/gRDQpfZXMfNXJZO4YQD9p99Q=' 'sha256-wzVW1R3JuUs83k4R2es7+KAxqZkj8vQ/jDmtRXB1chA=' 'sha256-K4kzQLIBjqjR7IRAGGmzO/xiewm5luqDX/mNND9sLZo='; style-src 'self' 'sha256-LhjYhB2tqGfiJWNSDB0nNhG4IKYdvZ9KyzPTlkTZ7wE='; img-src 'self' data: blob:; connect-src 'self' https://tankyu-wallet.apuritsukuruo.workers.dev; object-src 'none'; base-uri 'none'; form-action 'self';">
     <!-- ファビコンをインラインで指定（外部ファイル不要・404エラー防止） -->
     <link rel="icon" href="data:,">
 
@@ -312,7 +312,7 @@ function generateId() {
 // ---- eligibleAt 計算 -------------------------------------------------
 
 /**
- * 支出ローカル日の翌暦日 0:00（ローカル時刻）を ISO 文字列で返します。
+ * 支出ローカル日から指定日数後の 0:00（ローカル時刻）を ISO 文字列で返します。
  *
  * @param {string} localDate - 'YYYY-MM-DD' 形式のローカル日付
  * @returns {string} ISO 8601 文字列
@@ -600,15 +600,15 @@ function formatRelativeDate(localDate, now) {
   return diffDays + '日前';
 }
 
-// ---- 未回答満足度の取得 --------------------------------------------
+// ---- 未回答・再評価対象の取得 --------------------------------------------
 
 /**
  * 回答を待っているトランザクションを返します（副作用のない純粋関数）。
  *
  * 対象条件:
  *   1. deletedAt が null
- *   2. satisfaction.status が 'pending'
- *   3. 端末の暦で支出日の翌日以降（デモでは体験用の解禁時刻も使用）
+ *   2. 初回の未回答か、再評価の予定がある
+ *   3. 端末の暦で予定日以降（デモでは体験用の解禁時刻も使用）
  *
  * @param {object}    state - アプリデータ
  * @param {Date}      now   - 現在時刻（テスト時に差し替え可能）
@@ -641,8 +641,7 @@ function getPendingReviews(state, now) {
 /**
  * 指定期間の支出と満足度をカテゴリー別に集計します（副作用なし）。
  *
- * 割合の分母は、その期間の削除されていない支出件数です。
- * そのため未回答も含めて各状態の割合を理解できます。
+ * 満足度の割合は数値回答、購入判断の割合は確定した3種類を母数とします。
  *
  * @param {object} state    - アプリデータ
  * @param {string} periodId - 集計対象の期間 ID
@@ -673,7 +672,7 @@ function aggregateReview(state, periodId) {
 // ---- 振り返りフィードバック ------------------------------------------
 
 /**
- * 保存済みの支出と翌日の満足度から、利用者向けフィードバックを生成します。
+ * 保存済みの支出と回答済みの満足度から、利用者向けフィードバックを生成します。
  * DOM・localStorage・現在時刻には触れない純粋関数です。
  *
  * 判定ルール:
@@ -1999,7 +1998,7 @@ function buildReviewSummaryHtml(summary, feedback, data) {
   const answered = total.answered;
   if (!total.count) {
     return '<div class="card review-empty"><p role="status">この月の支出はまだありません。</p>' +
-      '<p>支出を記録すると、翌日から使ったお金を振り返れます。</p>' +
+      '<p>支出を記録すると、設定した日数が経ってから振り返れます。</p>' +
       '<button type="button" class="btn btn--primary" id="review-home">ホームに戻る</button></div>';
   }
   const categories = summary.categories.filter(bucket => bucket.count);
@@ -3120,6 +3119,8 @@ function showStorageUpdateNotice() {
     if (walletTour.active) return;
     // 使用可能な残高で再検証するため、旧フォームごと使い回さない。
     const form = document.getElementById('spend-form');
+    const photo = form?.photoDraft?.();
+    if (photo?.busy) return showWalletError('写真の処理が終わってから、もう一度お試しください。');
     const draft = form && {
       amount: form.querySelector('#spend-amount-input').value,
       memo: form.querySelector('#spend-memo-input').value,
@@ -3132,7 +3133,7 @@ function showStorageUpdateNotice() {
     resetWalletSession();
     init();
     if (restore && document.querySelector('.home-page')) {
-      showSpendScreen(draft.when);
+      showSpendScreen({...draft.when,photoDraft:photo?.blob,draftCategory:draft.category});
       document.getElementById('spend-amount-input').value = draft.amount;
       document.getElementById('spend-memo-input').value = draft.memo;
       const selected = [...document.querySelectorAll('#spend-form [data-cat]')]
@@ -3181,8 +3182,8 @@ function showStorageUpdateNotice() {
 <dialog id="wallet-notification-guide" class="guide-dialog" aria-labelledby="guide-notification-title">
   <div class="guide-notification-body">
     <span class="guide-notification-icon"></span>
-    <h2 id="guide-notification-title">翌日の振り返り通知を受け取りますか？</h2>
-    <p>支出を記録した翌日に通知を受け取ることで、その買い物が自分にとって価値のあるものだったか振り返ることができます。</p>
+    <h2 id="guide-notification-title">振り返り通知を受け取りますか？</h2>
+    <p>振り返りの予定日にお知らせします。日数や通知時刻は設定で変更できます。</p>
     <p>通知を受け取る時刻はあとから変更できます。通知は任意で、いつでも停止できます。</p>
     <details>
       <summary>Safari版のデータを引き継ぐ</summary>

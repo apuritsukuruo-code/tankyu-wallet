@@ -53,16 +53,23 @@ function recheckDate(choice,custom,now) {
   return validExpenseDay(result) && result > today && result <= calendarPlus(today,89) ? result : false;
 }
 function validDecision(tx) {
+  if (!validExpenseDay(tx.localDate)) return false;
+  if (tx.reviewDays === undefined && tx.firstDue !== undefined) return false;
   if (tx.reviewDays !== undefined && (!isInterval(tx.reviewDays) ||
       tx.firstDue !== (tx.reviewDays ? calendarPlus(tx.localDate,tx.reviewDays) : null))) return false;
   const d = tx.decision;
   if (d === undefined) return true;
+  if (tx.reviewDays === 0) return false;
   const validEvent = item => item && decisionChoices.some(([key])=>item.value === key) &&
-    Number.isFinite(Date.parse(item.at)) && validExpenseDay(item.day) &&
+    typeof item.at === 'string' && Number.isFinite(Date.parse(item.at)) && validExpenseDay(item.day) &&
+    validExpenseDay(item.spent) && isInterval(item.interval) && item.interval > 0 &&
+    item.due === calendarPlus(item.spent,item.interval) &&
+    typeof item.memoPresent === 'boolean' && typeof item.photoPresent === 'boolean' &&
     (item.next === null || (item.value === 'unsure' && validExpenseDay(item.next) && item.next > item.day));
   return validEvent(d) && Array.isArray(d.history) && d.history.length > 0 &&
     d.history.every(validEvent) && d.history.at(-1).value === d.value &&
-    d.history.at(-1).next === d.next && Number.isInteger(d.postponements) && d.postponements >= 0 &&
+    d.history.at(-1).next === d.next && d.history.at(-1).at === d.at &&
+    d.postponements === d.history.filter(event=>event.next).length &&
     typeof d.note === 'string' && d.note.length <= 300 && Array.isArray(d.reasons) &&
     d.reasons.every(r=>reasons.includes(r));
 }
@@ -81,6 +88,7 @@ function withDecision(tx, input, now) {
   const changed = !old || old.value !== value || old.next !== next || source === 'retry';
   const decision = changed ? { ...event, history:[...(old?.history || []),event],
     postponements:(old?.postponements || 0) + (next ? 1 : 0) } : { ...old };
+  decision.updatedAt = at;
   decision.reasons = input.reasons ?? old?.reasons ?? [];
   decision.note = input.note ?? old?.note ?? '';
   const row = { ...tx, decision };

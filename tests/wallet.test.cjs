@@ -231,7 +231,7 @@ test('the worker uses generic messages and opens a pending-review route in proje
   listeners.get('push')({ data: { json: () => ({ kind: 'unknown' }) }, waitUntil() { assert.fail(); } });
   assert.equal(sent.length, 1);
   assert.equal(sent[0].title, 'Visual Wallet');
-  assert.equal(sent[0].body, '昨日のお金の使い方を振り返ってみませんか？');
+  assert.equal(sent[0].body, 'お金の使い方を振り返ってみませんか？');
   for (const kind of ['test', 'scheduled-test']) {
     listeners.get('push')({ data: { json: () => ({ kind }) }, waitUntil() {} });
   }
@@ -1303,5 +1303,26 @@ test('elapsed analysis uses initial local day, counts nondecisions once and neve
         result.byDay.size!==5 || result.byDay.get(7).memos!==1)) throw Error('elapsed');
     }
     true;
+  `));
+});
+
+test('backup validation protects initial response details, CSV distinguishes first and current decisions',()=>{
+  const {run}=wallet();
+  assert.ok(run(`
+    const data=createDefaultData(), now=new Date(2027,0,10,10);
+    const p=ensurePeriod(data,now,1000);
+    const t=createTransaction(p.id,100,'fun','昼食',now);
+    dateTransaction(data,t,{day:'2027-01-06',days:3},now);
+    const first=withDecision(t,{value:'unsure',next:'2027-01-17',source:'at-entry'},now);
+    const tx=withDecision(first,{value:'same',rating:1,source:'retry'},new Date(2027,0,17));
+    data.transactions.push(tx);
+    const csv=walletCsv(data,null);
+    if (!csv.includes('"まだ判断できない","'+now.toISOString()+'","同じ選択をする"') ||
+        !importDataJson(exportDataJson(data)).ok) throw Error('response export');
+    tx.decision.history[0].interval='<b>invalid</b>';
+    if (importDataJson(exportDataJson(data)).ok) throw Error('invalid interval');
+    tx.decision.history[0].interval=3;
+    tx.localDate=null;
+    !validDecision(tx) && !importDataJson(exportDataJson(data)).ok
   `));
 });

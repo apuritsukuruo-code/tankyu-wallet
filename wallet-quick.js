@@ -116,12 +116,12 @@ function recordWalletExpense(rawAmount, categoryId, memo, when = {}, continuing 
   selection.days = reviewInterval(appData, categoryId, selection.days);
   const dated = dateTransaction(candidate, tx, selection, now);
   if (!dated.ok) return dated;
-  if (expenseReady(tx,now) && selection.answer != null) {
+  if (expenseReady(tx,now) && !selection.choice && selection.answer != null) {
     if (!reviewChoices.some(([v]) => selection.answer === v)) return { ok: false, error: '回答を確認してください。' };
     tx.satisfaction = makeReviewAnswer(selection.answer, now, 'at-entry');
   }
   if (expenseReady(tx,now) && selection.choice) {
-    const row = withDecision(tx,{value:selection.choice,next:selection.next,source:'at-entry'},now);
+    const row = withDecision(tx,{value:selection.choice,next:selection.next,rating:selection.answer,source:'at-entry'},now);
     if (!row) return {ok:false,error:'再評価する日を選んでください。'};
     Object.assign(tx,row);
   }

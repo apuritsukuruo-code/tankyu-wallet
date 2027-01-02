@@ -478,15 +478,22 @@ function csvField(value) {
 function walletCsv(data, periodIds) {
   const periods = new Map(data.periods.map(period => [period.id, period.yearMonth]));
   const labels = { 1: '満足していない', 2: 'どちらともいえない', 3: '満足している' };
-  const rows = [['支出日', '支出・記録時刻', '支出金額', 'カテゴリー', 'メモ', '満足度', '満足度の回答状況', '満足度の回答日時', '対象年月', '時刻の種類', '記録日時']];
+  const rows = [['支出日', '支出・記録時刻', '支出金額', 'カテゴリー', 'メモ', '満足度', '満足度の回答状況', '満足度の回答日時', '対象年月', '時刻の種類', '記録日時',
+    '設定日数（0は対象外）', '初回予定日', '初回購入判断', '初回購入判断日時', '購入判断', '最終購入判断日時',
+    '再評価予定日', '延期回数', '初回購入判断時の内容あり', '初回購入判断時の写真あり']];
   data.transactions.forEach(tx => {
     if (tx.deletedAt != null || (periodIds && !periodIds.has(tx.periodId))) return;
     const time = reviewTime(tx)?.time || '';
     const sat = getSatisfactionObj(tx);
     const answered = sat.status === 'forgotten' || (sat.status === 'answered' && Object.hasOwn(labels, sat.value));
+    const decision = tx.decision;
+    const first = decision?.history[0];
     rows.push([tx.localDate, time, tx.amount, walletCategoryName(data, tx), tx.memo,
       sat.status === 'forgotten' ? '覚えていない' : answered ? labels[sat.value] : '', answered ? '回答済み' : '未回答',
-      answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7), reviewTime(tx)?.label || '', tx.createdAt || '']);
+      answered ? sat.answeredAt : '', periods.get(tx.periodId) || tx.localDate?.slice(0, 7), reviewTime(tx)?.label || '', tx.createdAt || '',
+      tx.reviewDays ?? 1, initialDue(tx), first && decisionNames[first.value], first?.at,
+      decisionNames[decisionState(tx)], decision?.at, decision?.next, decision?.postponements ?? 0,
+      first?.memoPresent, first?.photoPresent]);
   });
   return '\uFEFF' + rows.map(row => row.map(csvField).join(',')).join('\r\n') + '\r\n';
 }

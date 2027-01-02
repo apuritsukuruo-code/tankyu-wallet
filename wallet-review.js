@@ -163,7 +163,7 @@ function reviewButtons(tx, edit = false) {
 function buildReviewCardHtml(tx, count, now, data, position = 1) {
   return `<section class="review-card" id="review-card">
     <div class="review-progress">
-      <span>未回答の振り返り</span>
+      <span>${tx.decision?.value==='unsure' ? 'もう一度振り返る' : '未回答の振り返り'}</span>
       ${count > 1 ? `<span aria-label="${count}件中${position}件目">${position} / ${count}</span>` : ''}
     </div>
     ${reviewIdentity(tx, now, data)}
@@ -317,6 +317,7 @@ function decisionRows(data,list) {
     return `<li>
       <div><b dir="auto">${memo ? escapeWalletHtml(tx.memo) : category}</b>
         <small>${escapeWalletHtml(date)}${memo ? '　' + category : ''}</small>
+        ${tx.decision?.value==='unsure' ? '<small>' + (tx.decision.next ? '再評価 ' + expenseDayLabel(tx.decision.next) : '再通知なし') + '</small>' : ''}
       </div>
       <div><strong>${formatCurrency(tx.amount)}円</strong>
         <button type="button" class="edit-rating" data-tx-id="${escapeWalletHtml(tx.id)}">${tx.decision ? "回答を編集" : "回答を追加・変更"}</button>
@@ -406,6 +407,9 @@ function bindReviewHistory(periodId) {
     if (!tx || tx.deletedAt || tx.periodId!==periodId) return;
     openDecisionEditor(tx,()=>{
       showReviewScreen(periodId);
+      const state=decisionState(findTransaction(appData.transactions,tx.id));
+      const tab=document.querySelector(`[data-wallet-choice="${state}"]`);
+      if (tab?.getAttribute('aria-pressed')==='false') tab.click();
       const row=[...document.querySelectorAll('.rated-list .edit-rating')].find(el=>el.dataset.txId===tx.id);
       if (row) {
         for (let parent=row.closest('details'); parent; parent=parent.parentElement.closest('details')) parent.open=true;

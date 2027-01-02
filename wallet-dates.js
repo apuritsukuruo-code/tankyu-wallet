@@ -273,7 +273,7 @@ function bindExpenseWhen(form, initial = {}, original = null, templateCategory =
   const quick = !!form.closest('#quick-sheet');
   const target = form.querySelector('.edit-form__actions, #quick-save, #spend-submit-btn');
   target.before(group);
-  if(!quick) bindPhotoEntry(form,get('.entry-timing'),original);
+  if(!quick) bindPhotoEntry(form,get('.entry-timing'),original,initial.photoDraft);
   day.defaultValue = original?.localDate || (initial.batch && initial.day) || expenseDay();
   day.value = initial.day ?? day.defaultValue;
   const defaultTime = original ? expenseTime(original) : null;
@@ -283,7 +283,7 @@ function bindExpenseWhen(form, initial = {}, original = null, templateCategory =
   const retry = rating && bindRetry(group);
   const override = () => interval.value === '' ? null : Number(interval.value);
   const currentDays = () => reviewInterval(appData,form.querySelector('[data-cat][aria-pressed=true]')?.dataset.cat ||
-    form.querySelector('#quick-category')?.value || templateCategory,override());
+    form.querySelector('#quick-category')?.value || templateCategory || initial.draftCategory,override());
   interval.onchange = render;
   form.addEventListener('click',event=>{ if (event.target.closest('[data-cat]')) render(); });
   form.querySelector('#quick-category')?.addEventListener('change',render);

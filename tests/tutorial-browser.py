@@ -102,7 +102,11 @@ def fresh(page, url):
     screenshot(page, "05-change")
     page.tap("#tour-review")
     assert page.inner_text("#tour-counter") == "6 / 6"
+    assert "3日後" in page.inner_text(".tour-info-card")
     page.tap(".tour-ratings button")
+    page.tap(".practice-extra summary")
+    page.tap(".practice-extra button:last-child")
+    assert page.get_attribute(".practice-extra button:last-child","aria-pressed") == "true"
     page.tap("#tour-more")
     assert page.inner_text("#tour-counter") == "1 / 2"
     assert page.is_visible("#tour-install")
@@ -264,7 +268,7 @@ def rollover(page, url):
     page.tap("[data-cat=fun]")
     page.tap("#spend-submit-btn")
     wait(page, "appData.transactions.length === 1")
-    page.evaluate("handleSatisfactionAnswer(appData.transactions[0].id, 3)")
+    assert page.evaluate("saveReview(appData, appData.transactions[0].id, 3).ok")
     original = page.evaluate("localStorage.getItem(STORAGE_KEY)")
     for month, mode, carry in [(2, "full", 700), (4, "partial", 400), (8, "none", 0)]:
         page.clock.set_fixed_time(f"2026-0{month}-01T00:01:00Z")
